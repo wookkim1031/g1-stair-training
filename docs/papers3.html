@@ -1,0 +1,247 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: papers v3, fresh look</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><a href="index.html">Summary</a><a href="plan.html">Plan and decisions</a><a href="sonic.html">Tests on the pretrained model</a><a href="scratch.html">Tests from scratch</a><a href="method.html">How results were judged</a><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><b>Papers v3: fresh look</b></div><h1>Papers v3: a fresh look from nine directions</h1>
+<p class="sub">11 December 2026. Almost all work so far went into one line: train a policy from zero. The worry was that we only look in one direction. So a team started again from the beginning.</p>
+<div class="box"><b>Short answer</b><ul>
+<li>The current line is right at its core. No other direction has a measured result that beats the best policy (run V, 96 % on 17.9 cm steps going up).</li>
+<li>The 96 % is thinner than it looks: one training seed, one physics engine, short closed steps, and it needs the goal-rule command.</li>
+<li>The blind spot was not the training method. We tuned the policy and never asked where its inputs come from on the real robot. The policy reads a perfect height grid and its own body speed. The robot has neither today.</li>
+<li>The real hall stair was never tested: 17 steps with open risers. Training saw about 1 m of rise with closed steps.</li></ul></div>
+
+<h2>How the team worked</h2>
+<figure><svg viewBox="0 0 720 110" role="img" aria-label="How the team worked"><title>How the team worked</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">How the team worked</text>
+<text x="8" y="54" class="ax">23 agents</text>
+<rect x="96.0" y="30" width="105.6" height="54" rx="6" class="bxa"/>
+<text x="148.8" y="54.0" class="txs" text-anchor="middle">nine directions,</text>
+<text x="148.8" y="68.0" class="txs" text-anchor="middle">blind to each other</text>
+<line x1="204.6" y1="57.0" x2="219.6" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="223.6" y="30" width="105.6" height="54" rx="6" class="bx"/>
+<text x="276.4" y="47.0" class="txs" text-anchor="middle">one critic per</text>
+<text x="276.4" y="61.0" class="txs" text-anchor="middle">proposal, told</text>
+<text x="276.4" y="75.0" class="txs" text-anchor="middle">to refute it</text>
+<line x1="332.2" y1="57.0" x2="347.2" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="351.2" y="30" width="105.6" height="54" rx="6" class="bx"/>
+<text x="404.0" y="47.0" class="txs" text-anchor="middle">three judges:</text>
+<text x="404.0" y="61.0" class="txs" text-anchor="middle">result, examiner,</text>
+<text x="404.0" y="75.0" class="txs" text-anchor="middle">owner</text>
+<line x1="459.8" y1="57.0" x2="474.8" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="478.8" y="30" width="105.6" height="54" rx="6" class="bx"/>
+<text x="531.6" y="54.0" class="txs" text-anchor="middle">one lead</text>
+<text x="531.6" y="68.0" class="txs" text-anchor="middle">writes the plan</text>
+<line x1="587.4" y1="57.0" x2="602.4" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="606.4" y="30" width="105.6" height="54" rx="6" class="bx"/>
+<text x="659.2" y="61.0" class="txs" text-anchor="middle">gap check</text>
+</svg><figcaption>Each direction wrote a proposal with a first experiment and a number that means stop or continue. Each proposal then went to a critic whose job was to refute it. Agents could read our results and the literature, but could not start anything.</figcaption></figure>
+
+<h2>The nine directions and the verdict</h2>
+<table><tr><th>Direction</th><th>Verdict</th><th>Why</th><th>First test</th></tr>
+<tr><td>Attack on our own evidence</td><td><b>do now</b></td><td>New training seeds and the long stair decide whether 96 % holds.</td><td>Two new seeds of V: both at least 85 %. Long stair up at least 80 %.</td></tr>
+<tr><td>Sensing and transfer to the robot</td><td><b>do now</b></td><td>Gives the first number on how V copes with an imperfect height grid.</td><td>Pass rate against grid offset, lag, rotation, missing cells, no grid.</td></tr>
+<tr><td>From-zero training, redesigned</td><td>combine</td><td>Keep V. Add one switch: end the episode when the upper body leans too far.</td><td>At least 5 points better going down, at most 3 worse going up.</td></tr>
+<tr><td>The whole system</td><td>combine</td><td>A pass rate for the full trip (approach, climb, stop on top) is the number the goal needs.</td><td>Trip pass rate at least 85 %.</td></tr>
+<tr><td>Questioning the goal</td><td>do now, text only</td><td>Stair numbers measured with the old check are wrong and must not be quoted.</td><td>None.</td></tr>
+<tr><td>Specialists, then one policy</td><td>later</td><td>Its test cannot yet separate the effect from simply more practice going down.</td><td>After the posture runs.</td></tr>
+<tr><td>Adapting the pretrained controller</td><td>later</td><td>It climbs 0 % at 17.9 cm and stays the flat-ground walker.</td><td>Climbed at least 30 %; stop below 10 %.</td></tr>
+<tr><td>Human motion as a guide</td><td>drop for now</td><td>We have no stair clips. A style learned on flat walking would fight the posture stairs need.</td><td>Only with stair clips.</td></tr>
+<tr><td>No training at all</td><td>drop</td><td>A foreign checkpoint gives a result we cannot explain. The robot's own climbing mode is reported to stumble [16].</td><td>None.</td></tr></table>
+<p>The pass numbers are the team's own choice, set before the tests ran.</p>
+
+<h2>The blind spot: inputs</h2>
+<figure><svg viewBox="0 0 720 190" role="img" aria-label="What the best policy reads, and what the real robot can give today"><title>What the best policy reads, and what the real robot can give today</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">What the best policy reads, and what the real robot can give today</text>
+<text x="8" y="54" class="ax">policy V</text>
+<text x="8" y="68" class="ax">reads</text>
+<rect x="96.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="47.0" class="txs" text-anchor="middle">perfect height grid</text>
+<text x="164.8" y="61.0" class="txs" text-anchor="middle">1.6 x 1.0 m, also</text>
+<text x="164.8" y="75.0" class="txs" text-anchor="middle">under the feet</text>
+<line x1="236.5" y1="57.0" x2="251.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="324.2" y="54.0" class="txs" text-anchor="middle">own body speed</text>
+<text x="324.2" y="68.0" class="txs" text-anchor="middle">(forward, sideways)</text>
+<line x1="396.0" y1="57.0" x2="411.0" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="483.8" y="54.0" class="txs" text-anchor="middle">joint angles,</text>
+<text x="483.8" y="68.0" class="txs" text-anchor="middle">tilt, command</text>
+<line x1="555.5" y1="57.0" x2="570.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="30" width="137.5" height="54" rx="6" class="bxa"/>
+<text x="643.2" y="61.0" class="txs" text-anchor="middle">policy V</text>
+<text x="8" y="134" class="ax">real robot</text>
+<text x="8" y="148" class="ax">has</text>
+<rect x="96.0" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="134.0" class="txs" text-anchor="middle">LiDAR in the head,</text>
+<text x="164.8" y="148.0" class="txs" text-anchor="middle">blind near the feet</text>
+<line x1="236.5" y1="137.0" x2="251.5" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="324.2" y="127.0" class="txs" text-anchor="middle">depth camera in the</text>
+<text x="324.2" y="141.0" class="txs" text-anchor="middle">head, stream not</text>
+<text x="324.2" y="155.0" class="txs" text-anchor="middle">yet available to us</text>
+<line x1="396.0" y1="137.0" x2="411.0" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="483.8" y="134.0" class="txs" text-anchor="middle">joint angles,</text>
+<text x="483.8" y="148.0" class="txs" text-anchor="middle">tilt sensor</text>
+<line x1="555.5" y1="137.0" x2="570.5" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="110" width="137.5" height="54" rx="6" class="bxa"/>
+<text x="643.2" y="134.0" class="txs" text-anchor="middle">no height grid,</text>
+<text x="643.2" y="148.0" class="txs" text-anchor="middle">no body speed</text>
+</svg><figcaption>Top row: what run V gets in simulation. Bottom row: what exists on the robot today. The gap is the height grid and the body speed.</figcaption></figure>
+<figure><svg viewBox="0 0 720 270" role="img" aria-label="How real-robot stair papers feed the policy"><title>How real-robot stair papers feed the policy</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">How real-robot stair papers feed the policy</text>
+<text x="8" y="54" class="ax">map route</text>
+<text x="8" y="68" class="ax">[2][3][4]</text>
+<rect x="96.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="54.0" class="txs" text-anchor="middle">LiDAR or depth</text>
+<text x="164.8" y="68.0" class="txs" text-anchor="middle">camera + odometry</text>
+<line x1="236.5" y1="57.0" x2="251.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="324.2" y="47.0" class="txs" text-anchor="middle">height grid with</text>
+<text x="324.2" y="61.0" class="txs" text-anchor="middle">memory of the</text>
+<text x="324.2" y="75.0" class="txs" text-anchor="middle">blind area</text>
+<line x1="396.0" y1="57.0" x2="411.0" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="30" width="137.5" height="54" rx="6" class="bxa"/>
+<text x="483.8" y="47.0" class="txs" text-anchor="middle">trained with offset,</text>
+<text x="483.8" y="61.0" class="txs" text-anchor="middle">noise, rotation,</text>
+<text x="483.8" y="75.0" class="txs" text-anchor="middle">repeated old maps</text>
+<line x1="555.5" y1="57.0" x2="570.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="643.2" y="61.0" class="txs" text-anchor="middle">policy</text>
+<text x="8" y="134" class="ax">camera route</text>
+<text x="8" y="148" class="ax">[1]</text>
+<rect x="96.0" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="134.0" class="txs" text-anchor="middle">depth camera</text>
+<text x="164.8" y="148.0" class="txs" text-anchor="middle">in the head</text>
+<line x1="236.5" y1="137.0" x2="251.5" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="324.2" y="134.0" class="txs" text-anchor="middle">small depth image,</text>
+<text x="324.2" y="148.0" class="txs" text-anchor="middle">last 8 frames</text>
+<line x1="396.0" y1="137.0" x2="411.0" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="110" width="137.5" height="54" rx="6" class="bxa"/>
+<text x="483.8" y="134.0" class="txs" text-anchor="middle">trained with delay,</text>
+<text x="483.8" y="148.0" class="txs" text-anchor="middle">noise, holes, blur</text>
+<line x1="555.5" y1="137.0" x2="570.5" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="643.2" y="141.0" class="txs" text-anchor="middle">policy</text>
+<text x="8" y="214" class="ax">blind route</text>
+<text x="8" y="228" class="ax">[5]</text>
+<rect x="96.0" y="190" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="214.0" class="txs" text-anchor="middle">no terrain</text>
+<text x="164.8" y="228.0" class="txs" text-anchor="middle">sensing</text>
+<line x1="236.5" y1="217.0" x2="251.5" y2="217.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="190" width="137.5" height="54" rx="6" class="bxa"/>
+<text x="324.2" y="221.0" class="txs" text-anchor="middle">joint history only</text>
+<line x1="396.0" y1="217.0" x2="411.0" y2="217.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="190" width="137.5" height="54" rx="6" class="bx"/>
+<text x="483.8" y="214.0" class="txs" text-anchor="middle">feels the step</text>
+<text x="483.8" y="228.0" class="txs" text-anchor="middle">with the foot</text>
+<line x1="555.5" y1="217.0" x2="570.5" y2="217.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="190" width="137.5" height="54" rx="6" class="bx"/>
+<text x="643.2" y="221.0" class="txs" text-anchor="middle">policy</text>
+</svg><figcaption>Three ways published work closes this gap. All of them train with the errors the real sensor makes.</figcaption></figure>
+<table><tr><th>Paper</th><th>Robot and sensor</th><th>What the policy sees</th><th>Errors used in training</th><th>Real stairs</th></tr>
+<tr><td>Hiking in the Wild [1]</td><td>G1, head depth camera</td><td>32 x 18 depth image, 8 frames</td><td>one frame delay, noise, holes, blur</td><td>10 of 10 up, 10 of 10 down; step height not stated</td></tr>
+<tr><td>BeamDojo [2]</td><td>G1, head LiDAR</td><td>height grid</td><td>offset 3 cm, noise 3 cm per cell, rotation, old grid repeated 20 % of the time</td><td>15 cm steps: 8 of 10. Without these errors, stepping stones fell from 4 of 5 to 1 of 5</td></tr>
+<tr><td>Omnidirectional stairs [3]</td><td>G1, head LiDAR + odometry</td><td>grid 1.4 x 1.0 m, 5 frames, memory under the body</td><td>rays dropped on step faces</td><td>15 cm steps, no counts</td></tr>
+<tr><td>PIM [4]</td><td>H1, LiDAR + height mapping</td><td>height grid</td><td>not read</td><td>15 cm steps, "over 90 %", no counts</td></tr>
+<tr><td>Blind G1 [5]</td><td>G1, no terrain sensing</td><td>joint history</td><td>none needed</td><td>three 18 cm steps: 3 of 5 up, 2 of 5 down</td></tr>
+<tr><td>Ours, run V</td><td>G1, simulation only</td><td>perfect grid 1.6 x 1.0 m, also under the feet</td><td>2 cm noise only; no delay, no offset, no memory</td><td>none</td></tr></table>
+<figure><svg viewBox="0 0 720 110" role="img" aria-label="The known-stair idea (ours, under test)"><title>The known-stair idea (ours, under test)</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">The known-stair idea (ours, under test)</text>
+<text x="8" y="54" class="ax">robot</text>
+<rect x="96.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="47.0" class="txs" text-anchor="middle">camera or 3D map</text>
+<text x="164.8" y="61.0" class="txs" text-anchor="middle">matcher finds where</text>
+<text x="164.8" y="75.0" class="txs" text-anchor="middle">the stair is</text>
+<line x1="236.5" y1="57.0" x2="251.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="30" width="137.5" height="54" rx="6" class="bxa"/>
+<text x="324.2" y="47.0" class="txs" text-anchor="middle">measured stair model</text>
+<text x="324.2" y="61.0" class="txs" text-anchor="middle">placed at that</text>
+<text x="324.2" y="75.0" class="txs" text-anchor="middle">position</text>
+<line x1="396.0" y1="57.0" x2="411.0" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="483.8" y="54.0" class="txs" text-anchor="middle">height grid read</text>
+<text x="483.8" y="68.0" class="txs" text-anchor="middle">from the model</text>
+<line x1="555.5" y1="57.0" x2="570.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="643.2" y="61.0" class="txs" text-anchor="middle">policy V</text>
+</svg><figcaption>A fourth route that fits our case. The stairs in our hall are measured to about 1 cm, so the sensors only have to find where the stair is, not its shape. In simulation this equals the true height grid, shifted and turned by a small fixed error. Test running: errors from 1 cm and 1 degree up to 10 cm and 5 degrees.</figcaption></figure>
+
+<h2>What the directions found in the literature</h2>
+<table><tr><th>Direction</th><th>Finding</th><th>Meaning for us</th></tr>
+<tr><td>Human motion</td><td>On a G1, removing the motion prior gave 0 % going up [1]; but that prior contained stair clips. On another robot a plain motion prior was worse than plain training going down (82.6 against 85.6 %) [6].</td><td>A prior helps only with stair motion in it. Public sets with stairs carry non-commercial licences [14][15].</td></tr>
+<tr><td>Pretrained controller</td><td>A small add-on network on a frozen controller raised success from 58 to 92 % in simulation and 117 of 120 on a G1 [7]; step heights are not given. Another reports stairs only up to 15 cm [8].</td><td>Published wins are on lower steps than ours, or the step height is not given.</td></tr>
+<tr><td>Training recipe</td><td>Ending the episode on knee or body contact is a published method [10]. Keeping style limits active everywhere cut real success to 34 % there.</td><td>Run V's rule is a simple form of it. Add limits one at a time.</td></tr>
+<tr><td>Whole system</td><td>Switching between expert policies caused shaking; one merged network fixed it [11]. Hard switching on a G1 is unstable unless switching is practised in training [12].</td><td>The handover between our flat walker and the stair policy is an open risk.</td></tr>
+<tr><td>Outsider</td><td>Separate experts for up, down and other terrain, then copied into one policy, on a G1 [13]. No comparison against one policy trained on everything.</td><td>Worth a test later, with a fair control.</td></tr>
+<tr><td>Questioning the goal</td><td>Published success rules differ, and none checks facing, posture or shin contact.</td><td>Our strict check is a result in itself.</td></tr></table>
+<figure><svg viewBox="0 0 720 110" role="img" aria-label="Specialists first, then one policy (later)"><title>Specialists first, then one policy (later)</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">Specialists first, then one policy (later)</text>
+<text x="8" y="54" class="ax">training</text>
+<rect x="96.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="61.0" class="txs" text-anchor="middle">expert: up</text>
+<line x1="236.5" y1="57.0" x2="251.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="324.2" y="61.0" class="txs" text-anchor="middle">expert: down</text>
+<line x1="396.0" y1="57.0" x2="411.0" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="483.8" y="54.0" class="txs" text-anchor="middle">expert: flat</text>
+<text x="483.8" y="68.0" class="txs" text-anchor="middle">and slow</text>
+<line x1="555.5" y1="57.0" x2="570.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="30" width="137.5" height="54" rx="6" class="bxa"/>
+<text x="643.2" y="54.0" class="txs" text-anchor="middle">one student policy</text>
+<text x="643.2" y="68.0" class="txs" text-anchor="middle">copies all three</text>
+</svg><figcaption>The outsider's proposal. Kept for later.</figcaption></figure>
+
+<h2>What the critics corrected</h2>
+<ul><li>The lead's plan justified a two-stage training with a hardware result that mixed up two papers ([2] and [5]). That step is on hold until the papers are read again.</li>
+<li>The "seeds 2 and 3" in our strict check re-tested the same trained policy with other random starts. They are not new training seeds.</li>
+<li>The strict check may look circular: V was trained to end at shin contact, and the check rewards exactly that. The 50 N and 20 degree limits are our choice, not robot limits.</li>
+<li>Missing from every proposal: motor delay (zero in our simulator), shin friction (none), a second physics engine, a written plan for a first tethered test on the two-step stair, and whether the head camera sees the next step going down.</li></ul>
+
+<h2>What runs now</h2>
+<table><tr><th>Where</th><th>What</th></tr>
+<tr><td>Own server</td><td>One ordered queue: V with training seeds 2 and 3, V with steps up to 24 cm, then three runs that each change one thing against V (pelvis-tilt penalty, planner-style commands, straighter stance).</td></tr>
+<tr><td>Kaggle, two GPUs</td><td>V with training seeds 4 and 5, beside the long run already there.</td></tr>
+<tr><td>Colab</td><td>A second runtime with V seed 6, tall steps seed 2 and a run twice as long. Two runtimes at once is the limit we found; a third was refused.</td></tr>
+<tr><td>Evaluation only</td><td>Stress test of V: height-grid errors, the known-stair grid with position error, no body speed, motor delay, weaker motors, shin friction, the measured two-step stair (22 cm) and the measured long stair (17 steps, open risers).</td></tr></table>
+<p>Runs that changed several things at once were taken out of the queue. Results go on <a href="method.html">How results were judged</a>.</p>
+
+<h2>Sources</h2>
+<p>As cited by the nine directions. "Opened" means the direction or its critic read the page; the rest is from abstracts or search results.</p>
+<ol class="src">
+<li>Hiking in the Wild, <a href="https://arxiv.org/abs/2601.07718">arxiv.org/abs/2601.07718</a>, 2026. Opened.</li>
+<li>BeamDojo, <a href="https://arxiv.org/abs/2502.10363">arxiv.org/abs/2502.10363</a>, 2025. Opened.</li>
+<li>Omnidirectional humanoid stair climbing, <a href="https://arxiv.org/abs/2603.07928">arxiv.org/abs/2603.07928</a>, 2026. Opened.</li>
+<li>PIM, perceptive internal model, <a href="https://arxiv.org/abs/2411.14386">arxiv.org/abs/2411.14386</a>, 2024. Opened.</li>
+<li>Blind stair climbing on a G1, <a href="https://arxiv.org/abs/2510.14947">arxiv.org/abs/2510.14947</a>, 2025. Opened.</li>
+<li>T-GMP, <a href="https://arxiv.org/abs/2606.06944">arxiv.org/abs/2606.06944</a>, 2026. Opened.</li>
+<li>Perceptive add-on for a frozen whole-body controller, <a href="https://arxiv.org/abs/2611.35752">arxiv.org/abs/2611.35752</a>, 2026. Read as a summary.</li>
+<li>Perceptive behaviour foundation model, <a href="https://arxiv.org/abs/2606.08059">arxiv.org/abs/2606.08059</a>, 2026. Read as a summary.</li>
+<li>ResMimic, <a href="https://arxiv.org/abs/2510.05070">arxiv.org/abs/2510.05070</a>, 2025. Not opened.</li>
+<li>CaT, constraints as terminations, <a href="https://arxiv.org/abs/2403.18765">arxiv.org/abs/2403.18765</a>, 2024. Opened.</li>
+<li>FastStair, <a href="https://arxiv.org/abs/2601.10365">arxiv.org/abs/2601.10365</a>, 2026. Opened.</li>
+<li>Policy switching on a G1, <a href="https://arxiv.org/abs/2604.21355">arxiv.org/abs/2604.21355</a>, 2026. Abstract.</li>
+<li>RPL, experts distilled into one depth policy, <a href="https://arxiv.org/abs/2602.03002">arxiv.org/abs/2602.03002</a>, 2026. Opened.</li>
+<li>LAFAN1 motion data and licence, <a href="https://github.com/ubisoft/ubisoft-laforge-animation-dataset">github.com/ubisoft/ubisoft-laforge-animation-dataset</a>. Opened.</li>
+<li>AMASS licence, <a href="https://amass.is.tue.mpg.de/license.html">amass.is.tue.mpg.de/license.html</a>. Opened.</li>
+<li>Forum post on the G1 climbing mode, <a href="https://forum.mybotshop.de/t/unitree-g1-edu-climbing-mode/1602">forum.mybotshop.de</a>. One post, no replies.</li>
+<li>VideoMimic, <a href="https://github.com/hongsukchoi/VideoMimic">github.com/hongsukchoi/VideoMimic</a>, code. Opened.</li>
+<li>Symmetry in training: augmentation against a mirror loss, <a href="https://arxiv.org/abs/2403.04359">arxiv.org/abs/2403.04359</a>, 2024. Not opened.</li>
+</ol></body></html>

@@ -371,7 +371,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -393,6 +393,7 @@ cards = """<h2>More detail</h2><div class="cards">
 <a href="method.html"><b>How results were judged</b>The test cells, the old check and its faults, the strict check, the agent reviews, the shin shape test.</a>
 <a href="papers.html"><b>Papers v1: stair methods</b>What was read, how it was checked, the method families as diagrams, and the full source list.</a>
 <a href="papers2.html"><b>Papers v2: commands</b>How other groups tell a stair-walking policy where to go: velocity, goal point or waypoint. Diagrams, comparison tables, and what it means for us.</a>
+<a href="papers3.html"><b>Papers v3: fresh look</b>Nine teams looked at the problem again from zero, each in a different direction. What they found, what we had missed, and what runs now.</a>
 </div>"""
 page("index.html", "summary", intro + pics + cards)
 page("plan.html", "plan and decisions", "<h1>Plan and decisions</h1>" + pick("The setup", "Decision of 11 December", "What we are trying", "The plan"))
@@ -671,3 +672,95 @@ papers2 = f"""<h1>Papers v2: how the walking policy gets its commands</h1>
 <li>Explicit Stair Geometry Conditioning, <a href="https://arxiv.org/abs/2605.09944">arxiv.org/abs/2605.09944</a>, 2026. Abstract only.</li>
 </ol>"""
 page("papers2.html", "papers v2, commands", papers2)
+
+
+# ---------- papers v3: fresh look from nine directions ----------
+f1 = chain("How the team worked", [("23 agents", ["nine directions,|blind to each other", "one critic per|proposal, told|to refute it", "three judges:|result, examiner,|owner", "one lead|writes the plan", "gap check"], 0)])
+f2 = chain("What the best policy reads, and what the real robot can give today", [("policy V|reads", ["perfect height grid|1.6 x 1.0 m, also|under the feet", "own body speed|(forward, sideways)", "joint angles,|tilt, command", "policy V"], 3), ("real robot|has", ["LiDAR in the head,|blind near the feet", "depth camera in the|head, stream not|yet available to us", "joint angles,|tilt sensor", "no height grid,|no body speed"], 3)])
+f3 = chain("How real-robot stair papers feed the policy", [("map route|[2][3][4]", ["LiDAR or depth|camera + odometry", "height grid with|memory of the|blind area", "trained with offset,|noise, rotation,|repeated old maps", "policy"], 2), ("camera route|[1]", ["depth camera|in the head", "small depth image,|last 8 frames", "trained with delay,|noise, holes, blur", "policy"], 2), ("blind route|[5]", ["no terrain|sensing", "joint history only", "feels the step|with the foot", "policy"], 1)])
+f4 = chain("The known-stair idea (ours, under test)", [("robot", ["camera or 3D map|matcher finds where|the stair is", "measured stair model|placed at that|position", "height grid read|from the model", "policy V"], 1)])
+f5 = chain("Specialists first, then one policy (later)", [("training", ["expert: up", "expert: down", "expert: flat|and slow", "one student policy|copies all three"], 3)])
+
+papers3 = f"""<h1>Papers v3: a fresh look from nine directions</h1>
+<p class="sub">11 December 2026. Almost all work so far went into one line: train a policy from zero. The worry was that we only look in one direction. So a team started again from the beginning.</p>
+<div class="box"><b>Short answer</b><ul>
+<li>The current line is right at its core. No other direction has a measured result that beats the best policy (run V, 96 % on 17.9 cm steps going up).</li>
+<li>The 96 % is thinner than it looks: one training seed, one physics engine, short closed steps, and it needs the goal-rule command.</li>
+<li>The blind spot was not the training method. We tuned the policy and never asked where its inputs come from on the real robot. The policy reads a perfect height grid and its own body speed. The robot has neither today.</li>
+<li>The real hall stair was never tested: 17 steps with open risers. Training saw about 1 m of rise with closed steps.</li></ul></div>
+
+<h2>How the team worked</h2>
+{fig(f1, "Each direction wrote a proposal with a first experiment and a number that means stop or continue. Each proposal then went to a critic whose job was to refute it. Agents could read our results and the literature, but could not start anything.")}
+
+<h2>The nine directions and the verdict</h2>
+<table><tr><th>Direction</th><th>Verdict</th><th>Why</th><th>First test</th></tr>
+<tr><td>Attack on our own evidence</td><td><b>do now</b></td><td>New training seeds and the long stair decide whether 96 % holds.</td><td>Two new seeds of V: both at least 85 %. Long stair up at least 80 %.</td></tr>
+<tr><td>Sensing and transfer to the robot</td><td><b>do now</b></td><td>Gives the first number on how V copes with an imperfect height grid.</td><td>Pass rate against grid offset, lag, rotation, missing cells, no grid.</td></tr>
+<tr><td>From-zero training, redesigned</td><td>combine</td><td>Keep V. Add one switch: end the episode when the upper body leans too far.</td><td>At least 5 points better going down, at most 3 worse going up.</td></tr>
+<tr><td>The whole system</td><td>combine</td><td>A pass rate for the full trip (approach, climb, stop on top) is the number the goal needs.</td><td>Trip pass rate at least 85 %.</td></tr>
+<tr><td>Questioning the goal</td><td>do now, text only</td><td>Stair numbers measured with the old check are wrong and must not be quoted.</td><td>None.</td></tr>
+<tr><td>Specialists, then one policy</td><td>later</td><td>Its test cannot yet separate the effect from simply more practice going down.</td><td>After the posture runs.</td></tr>
+<tr><td>Adapting the pretrained controller</td><td>later</td><td>It climbs 0 % at 17.9 cm and stays the flat-ground walker.</td><td>Climbed at least 30 %; stop below 10 %.</td></tr>
+<tr><td>Human motion as a guide</td><td>drop for now</td><td>We have no stair clips. A style learned on flat walking would fight the posture stairs need.</td><td>Only with stair clips.</td></tr>
+<tr><td>No training at all</td><td>drop</td><td>A foreign checkpoint gives a result we cannot explain. The robot's own climbing mode is reported to stumble [16].</td><td>None.</td></tr></table>
+<p>The pass numbers are the team's own choice, set before the tests ran.</p>
+
+<h2>The blind spot: inputs</h2>
+{fig(f2, "Top row: what run V gets in simulation. Bottom row: what exists on the robot today. The gap is the height grid and the body speed.")}
+{fig(f3, "Three ways published work closes this gap. All of them train with the errors the real sensor makes.")}
+<table><tr><th>Paper</th><th>Robot and sensor</th><th>What the policy sees</th><th>Errors used in training</th><th>Real stairs</th></tr>
+<tr><td>Hiking in the Wild [1]</td><td>G1, head depth camera</td><td>32 x 18 depth image, 8 frames</td><td>one frame delay, noise, holes, blur</td><td>10 of 10 up, 10 of 10 down; step height not stated</td></tr>
+<tr><td>BeamDojo [2]</td><td>G1, head LiDAR</td><td>height grid</td><td>offset 3 cm, noise 3 cm per cell, rotation, old grid repeated 20 % of the time</td><td>15 cm steps: 8 of 10. Without these errors, stepping stones fell from 4 of 5 to 1 of 5</td></tr>
+<tr><td>Omnidirectional stairs [3]</td><td>G1, head LiDAR + odometry</td><td>grid 1.4 x 1.0 m, 5 frames, memory under the body</td><td>rays dropped on step faces</td><td>15 cm steps, no counts</td></tr>
+<tr><td>PIM [4]</td><td>H1, LiDAR + height mapping</td><td>height grid</td><td>not read</td><td>15 cm steps, "over 90 %", no counts</td></tr>
+<tr><td>Blind G1 [5]</td><td>G1, no terrain sensing</td><td>joint history</td><td>none needed</td><td>three 18 cm steps: 3 of 5 up, 2 of 5 down</td></tr>
+<tr><td>Ours, run V</td><td>G1, simulation only</td><td>perfect grid 1.6 x 1.0 m, also under the feet</td><td>2 cm noise only; no delay, no offset, no memory</td><td>none</td></tr></table>
+{fig(f4, "A fourth route that fits our case. The stairs in our hall are measured to about 1 cm, so the sensors only have to find where the stair is, not its shape. In simulation this equals the true height grid, shifted and turned by a small fixed error. Test running: errors from 1 cm and 1 degree up to 10 cm and 5 degrees.")}
+
+<h2>What the directions found in the literature</h2>
+<table><tr><th>Direction</th><th>Finding</th><th>Meaning for us</th></tr>
+<tr><td>Human motion</td><td>On a G1, removing the motion prior gave 0 % going up [1]; but that prior contained stair clips. On another robot a plain motion prior was worse than plain training going down (82.6 against 85.6 %) [6].</td><td>A prior helps only with stair motion in it. Public sets with stairs carry non-commercial licences [14][15].</td></tr>
+<tr><td>Pretrained controller</td><td>A small add-on network on a frozen controller raised success from 58 to 92 % in simulation and 117 of 120 on a G1 [7]; step heights are not given. Another reports stairs only up to 15 cm [8].</td><td>Published wins are on lower steps than ours, or the step height is not given.</td></tr>
+<tr><td>Training recipe</td><td>Ending the episode on knee or body contact is a published method [10]. Keeping style limits active everywhere cut real success to 34 % there.</td><td>Run V's rule is a simple form of it. Add limits one at a time.</td></tr>
+<tr><td>Whole system</td><td>Switching between expert policies caused shaking; one merged network fixed it [11]. Hard switching on a G1 is unstable unless switching is practised in training [12].</td><td>The handover between our flat walker and the stair policy is an open risk.</td></tr>
+<tr><td>Outsider</td><td>Separate experts for up, down and other terrain, then copied into one policy, on a G1 [13]. No comparison against one policy trained on everything.</td><td>Worth a test later, with a fair control.</td></tr>
+<tr><td>Questioning the goal</td><td>Published success rules differ, and none checks facing, posture or shin contact.</td><td>Our strict check is a result in itself.</td></tr></table>
+{fig(f5, "The outsider's proposal. Kept for later.")}
+
+<h2>What the critics corrected</h2>
+<ul><li>The lead's plan justified a two-stage training with a hardware result that mixed up two papers ([2] and [5]). That step is on hold until the papers are read again.</li>
+<li>The "seeds 2 and 3" in our strict check re-tested the same trained policy with other random starts. They are not new training seeds.</li>
+<li>The strict check may look circular: V was trained to end at shin contact, and the check rewards exactly that. The 50 N and 20 degree limits are our choice, not robot limits.</li>
+<li>Missing from every proposal: motor delay (zero in our simulator), shin friction (none), a second physics engine, a written plan for a first tethered test on the two-step stair, and whether the head camera sees the next step going down.</li></ul>
+
+<h2>What runs now</h2>
+<table><tr><th>Where</th><th>What</th></tr>
+<tr><td>Own server</td><td>One ordered queue: V with training seeds 2 and 3, V with steps up to 24 cm, then three runs that each change one thing against V (pelvis-tilt penalty, planner-style commands, straighter stance).</td></tr>
+<tr><td>Kaggle, two GPUs</td><td>V with training seeds 4 and 5, beside the long run already there.</td></tr>
+<tr><td>Colab</td><td>A second runtime with V seed 6, tall steps seed 2 and a run twice as long. Two runtimes at once is the limit we found; a third was refused.</td></tr>
+<tr><td>Evaluation only</td><td>Stress test of V: height-grid errors, the known-stair grid with position error, no body speed, motor delay, weaker motors, shin friction, the measured two-step stair (22 cm) and the measured long stair (17 steps, open risers).</td></tr></table>
+<p>Runs that changed several things at once were taken out of the queue. Results go on <a href="method.html">How results were judged</a>.</p>
+
+<h2>Sources</h2>
+<p>As cited by the nine directions. "Opened" means the direction or its critic read the page; the rest is from abstracts or search results.</p>
+<ol class="src">
+<li>Hiking in the Wild, <a href="https://arxiv.org/abs/2601.07718">arxiv.org/abs/2601.07718</a>, 2026. Opened.</li>
+<li>BeamDojo, <a href="https://arxiv.org/abs/2502.10363">arxiv.org/abs/2502.10363</a>, 2025. Opened.</li>
+<li>Omnidirectional humanoid stair climbing, <a href="https://arxiv.org/abs/2603.07928">arxiv.org/abs/2603.07928</a>, 2026. Opened.</li>
+<li>PIM, perceptive internal model, <a href="https://arxiv.org/abs/2411.14386">arxiv.org/abs/2411.14386</a>, 2024. Opened.</li>
+<li>Blind stair climbing on a G1, <a href="https://arxiv.org/abs/2510.14947">arxiv.org/abs/2510.14947</a>, 2025. Opened.</li>
+<li>T-GMP, <a href="https://arxiv.org/abs/2606.06944">arxiv.org/abs/2606.06944</a>, 2026. Opened.</li>
+<li>Perceptive add-on for a frozen whole-body controller, <a href="https://arxiv.org/abs/2611.35752">arxiv.org/abs/2611.35752</a>, 2026. Read as a summary.</li>
+<li>Perceptive behaviour foundation model, <a href="https://arxiv.org/abs/2606.08059">arxiv.org/abs/2606.08059</a>, 2026. Read as a summary.</li>
+<li>ResMimic, <a href="https://arxiv.org/abs/2510.05070">arxiv.org/abs/2510.05070</a>, 2025. Not opened.</li>
+<li>CaT, constraints as terminations, <a href="https://arxiv.org/abs/2403.18765">arxiv.org/abs/2403.18765</a>, 2024. Opened.</li>
+<li>FastStair, <a href="https://arxiv.org/abs/2601.10365">arxiv.org/abs/2601.10365</a>, 2026. Opened.</li>
+<li>Policy switching on a G1, <a href="https://arxiv.org/abs/2604.21355">arxiv.org/abs/2604.21355</a>, 2026. Abstract.</li>
+<li>RPL, experts distilled into one depth policy, <a href="https://arxiv.org/abs/2602.03002">arxiv.org/abs/2602.03002</a>, 2026. Opened.</li>
+<li>LAFAN1 motion data and licence, <a href="https://github.com/ubisoft/ubisoft-laforge-animation-dataset">github.com/ubisoft/ubisoft-laforge-animation-dataset</a>. Opened.</li>
+<li>AMASS licence, <a href="https://amass.is.tue.mpg.de/license.html">amass.is.tue.mpg.de/license.html</a>. Opened.</li>
+<li>Forum post on the G1 climbing mode, <a href="https://forum.mybotshop.de/t/unitree-g1-edu-climbing-mode/1602">forum.mybotshop.de</a>. One post, no replies.</li>
+<li>VideoMimic, <a href="https://github.com/hongsukchoi/VideoMimic">github.com/hongsukchoi/VideoMimic</a>, code. Opened.</li>
+<li>Symmetry in training: augmentation against a mirror loss, <a href="https://arxiv.org/abs/2403.04359">arxiv.org/abs/2403.04359</a>, 2024. Not opened.</li>
+</ol>"""
+page("papers3.html", "papers v3, fresh look", papers3)
