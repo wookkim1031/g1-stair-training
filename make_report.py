@@ -64,7 +64,7 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <ol><li>The old success rate counted robots that finished the motion clip while stepping on the spot in front of the stairs. Counted honestly, 0 to 4 % climb.</li>
 <li>SONIC alone climbs steps of 3 cm in 56 % of runs, 10 cm in 4 %, and 17.9 cm never.</li>
 <li>Small adapters inside the frozen SONIC model (eight training segments) never beat SONIC alone. Whenever the adapter changed SONIC's output, the robot learned to take shorter steps everywhere.</li>
-<li>Training a new policy from scratch with a stock task did not learn stairs either, but that task only had steps up to 10 cm. A task with our step heights is now being tested.</li></ol></div>
+<li>Training a new policy from scratch with a stock task did not learn stairs either, but that task only had steps up to 10 cm. A task with our step heights and a goal-reaching reward is now being tested.</li></ol></div>
 
 <h2>The setup</h2>
 <div class="flow">
@@ -73,6 +73,38 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <div><b>Route B: from scratch</b>A new policy trained with PPO on generated stair terrain, with a height scan as input and a velocity command.</div>
 </div>
 <p>All tests ran in simulation (Isaac Lab for route A, mjlab / MuJoCo-Warp for route B). No robot hardware was moved.</p>
+
+<h2>What we are trying: all approaches</h2>
+<table><tr><th>#</th><th>Approach</th><th>How it works</th><th>Simulator</th><th>State on 11 December</th></tr>
+<tr><td>1</td><td>SONIC alone</td><td>Pretrained whole-body motion tracker follows a stair-climbing motion clip. No view of the ground.</td><td>Isaac Lab</td><td><span class="bad">Fails</span> above 6 cm steps</td></tr>
+<tr><td>2</td><td>Add-on outside SONIC</td><td>SONIC stays frozen. A small network sees a height scan and corrects the 29 joint targets.</td><td>Isaac Lab</td><td><span class="bad">Fails</span>: finishes clips, 0 to 4 % climb</td></tr>
+<tr><td>3</td><td>Adapters inside SONIC (LoRA)</td><td>Small trainable layers inside the frozen SONIC network, trained on stair clips.</td><td>Isaac Lab</td><td><span class="bad">Fails</span>: eight segments, robot learns shorter steps</td></tr>
+<tr><td>4</td><td>New policy, speed command</td><td>Trained from scratch with PPO. Input: body state, height scan, wanted speed. Reward: match the wanted speed.</td><td>mjlab</td><td>Stock task: no stair progress. With our step heights: running, kept as the comparison</td></tr>
+<tr><td>5</td><td>New policy, goal reward</td><td>Same network and input, but the command points at a goal behind the stairs. Reward: getting closer to the goal and standing at it.</td><td>mjlab and Isaac Lab</td><td>Running since 11 December</td></tr>
+<tr><td>6</td><td>Goal reward with two critics</td><td>As 5, with two value networks: one judges the goal rewards, one judges the walking-style rewards. Their advantages are normalised separately and added.</td><td>mjlab</td><td>Load-tested, queued</td></tr>
+<tr><td>7</td><td>Camera or depth image instead of height scan</td><td>What a published goal-reaching stair method uses, together with a terrain decoder.</td><td>-</td><td>Not started. Only if 5 and 6 are not enough</td></tr></table>
+
+<h3>The policy in approaches 5 and 6</h3>
+<div class="flow">
+<div><b>Input</b>Body speed and tilt, joint angles and speeds, last action, a height scan of the ground around the robot, and a 3-value command (forward, sideways, turn) that always points at the goal.</div>
+<div><b>Policy network</b>A small fully connected network. Output: 29 joint position targets, 50 times per second.</div>
+<div><b>Terrain</b>Stairs up, stairs down and flat ground. Ten levels from 2 cm to 22 cm step height, 30 cm treads. Our 17.9 cm stair is about level 7.</div>
+<div><b>Reward</b>Speed toward the goal measured in the world, a bonus for standing at the goal, plus the usual terms for upright posture, smooth actions and clean foot placement.</div>
+<div><b>Curriculum</b>A robot that arrives moves to higher steps. A robot that covers less than half the way moves to lower steps.</div>
+</div>
+<p>Why the change from approach 4 to 5: a speed reward measured in the robot's own frame can be collected by stepping on the spot in front of a stair. A goal behind the stair cannot be reached without climbing it. The command keeps the same three values a navigation planner sends, so the policy can later be driven by the planner without changes.</p>
+<p>Training method for 4 to 6: PPO, 2048 simulated robots in parallel (4096 in Isaac Lab), free cloud GPUs (Kaggle, Colab) for mjlab and one local workstation GPU for Isaac Lab.</p>
+
+<h2>The plan</h2>
+<table><tr><th>Step</th><th>What</th><th>Pass rule</th><th>State</th></tr>
+<tr><td>1</td><td>Short tests of approaches 4, 5 and 6 (3000 iterations, about 2 hours each)</td><td>Stair level clearly above 1 and still rising; share of robots that reach the goal rises</td><td>Running</td></tr>
+<tr><td>2</td><td>Long run of the best variant</td><td>Stair level reaches 7 or more (17.9 cm)</td><td>Open</td></tr>
+<tr><td>3</td><td>Honest evaluation on fixed stairs of 17.9 cm and 22 cm, up and down, several seeds, with videos</td><td>"Climbed" counted by where the robot ends, not by a finished clip</td><td>Open</td></tr>
+<tr><td>4</td><td>Check the same policy in a second physics engine</td><td>Climb rate does not collapse</td><td>Open</td></tr>
+<tr><td>5</td><td>Match the robot model. The Isaac Lab run uses the stock G1 model with hands (37 joints); our robot has 29 joints.</td><td>Trained on the 29-joint model</td><td>Open</td></tr>
+<tr><td>6</td><td>Drive the policy from the navigation planner in the simulated hall</td><td>Robot follows planner commands across a stair</td><td>Open</td></tr>
+<tr><td>7</td><td>Hardware, only after steps 1 to 6 pass: a low two-step stair, robot secured on a gantry, started by a person</td><td>-</td><td>Not planned yet</td></tr></table>
+<p>If step 1 fails for all three variants, the next thing to try is approach 7 (camera input and terrain decoder), not a longer run of the same setup.</p>
 
 <h2>1. The success rate did not measure climbing</h2>
 <p>A test run counted as a success when the robot finished the motion clip while staying inside limits on body height, body orientation and limb positions. All of these are measured relative to the robot's own body, and the reference motion was placed on the ground under the robot. No rule asked where the robot was along the path. A robot that stayed on the start platform and stepped on the spot "finished the clip".</p>
@@ -135,10 +167,19 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <tr><td>Terrain columns</td><td>7, two of them stairs</td><td>3: stairs up, stairs down, flat</td></tr>
 <tr><td>Start level</td><td>random 0 to 5</td><td>0 or 1</td></tr>
 <tr><td>Noise on the height scan</td><td>&plusmn;10 cm</td><td>&plusmn;2 cm (one comparison run keeps &plusmn;10 cm)</td></tr></table>
-<p>Three short runs of 3000 iterations each started on the morning of 11 December: two on Kaggle (scan noise &plusmn;2 cm and &plusmn;10 cm) and one on Colab (&plusmn;2 cm, second seed). A run passes if the stair level rises clearly above 1 and is still rising at the end. Only then does a long run follow.</p>
+<p>Runs on 11 December, 3000 iterations each:</p>
+<table><tr><th>Run</th><th>Reward</th><th>Critics</th><th>Where</th><th>State at 10:40</th></tr>
+<tr><td>A</td><td>speed (approach 4), scan noise &plusmn;2 cm</td><td>1</td><td>Kaggle</td><td>running</td></tr>
+<tr><td>B</td><td>speed (approach 4), scan noise &plusmn;10 cm</td><td>1</td><td>Kaggle</td><td>running</td></tr>
+<tr><td>C</td><td>speed, second seed</td><td>1</td><td>Colab</td><td>stopped early to free the GPU for run D; not evaluated</td></tr>
+<tr><td>D</td><td>goal (approach 5)</td><td>1</td><td>Colab</td><td>running</td></tr>
+<tr><td>E</td><td>goal (approach 5)</td><td>1</td><td>Kaggle</td><td>queued behind A and B</td></tr>
+<tr><td>F</td><td>goal (approach 6)</td><td>2</td><td>Kaggle</td><td>queued behind A and B</td></tr>
+<tr><td>G</td><td>goal, Isaac Lab version</td><td>1</td><td>local workstation</td><td>running</td></tr></table>
+<p>No results yet for any of these. A run passes if the stair level rises clearly above 1 and is still rising at the end. Only then does a long run follow.</p>
 
 <h2>What we got wrong</h2>
-<ul><li>We reported a success rate for days without checking where the robots ended up.</li>
+<ul><li>The reward paid for matching a speed in the robot's own frame, which a robot can earn without getting anywhere. It took a day of failed runs to change it.</li><li>We reported a success rate for days without checking where the robots ended up.</li>
 <li>An 8-hour run was started on a stock task without reading its terrain settings first.</li>
 <li>A run was left on a machine that stops when the laptop sleeps.</li></ul>
 <h2>Limits of this report</h2>
