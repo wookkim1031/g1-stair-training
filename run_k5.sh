@@ -1,7 +1,7 @@
 #!/bin/bash
 # Trains the arms in parallel (one per GPU), then checks each at fixed step heights.
 # ARMS: "gpu name no_push seed iterations extra_env" separated by ; extra_env is VAR=VAL,VAR=VAL or -
-ARMS=${ARMS:-"0 F 0 1 3000 W_TRACK=2.0;1 G 0 1 3000 W_TRACK=2.0,LIMB_W=-1.0"}
+ARMS=${ARMS:-"0 S 0 3 3000 FACE=1,W_TRACK=2.0,LIMB_W=-1.0;1 T 0 3 3000 FACE=1,W_TRACK=2.0,LIMB_W=-1.0,LIMB_TERM=1,LIMB_TERM_S=0.5,LIMB_TERM_IT=300"}
 IFS=';' read -ra AR <<< "$ARMS"
 for a in "${AR[@]}"; do
   set -- $a

@@ -67,6 +67,7 @@ NO_PUSH = E("NO_PUSH", "0") == "1"         # switch off the random pushes
 SPREAD = float(E("GOAL_SPREAD", "30.0"))   # goal direction: a tile axis +- this many degrees
 PLANNER = int(E("PLANNER", "0"))           # eval only: 1 = constant vx, 2 = constant vx + yaw steering to the goal
 PLANNER_VX = float(E("PLANNER_VX", "0.5"))
+FACE = E("FACE", "0") == "1"   # command is forward speed + turn only (never backward/sideways); progress is paid only while facing the goal
 TORSO = r"^(pelvis|torso_link)$"
 LIMBS = r"^(left_knee_link|right_knee_link|.*wrist.*|.*elbow.*)$"
 LIMB_W = float(E("LIMB_W", "0.0"))         # weight per limb group in ground contact (negative = penalty)
@@ -143,6 +144,10 @@ class GoalCommand(UniformVelocityCommand):
     self.vel_command_b[:, 0] = ch * vx + sh * vy
     self.vel_command_b[:, 1] = -sh * vx + ch * vy
     self.vel_command_b[:, 2] = herr.clamp(-1.0, 1.0)
+    self.herr = herr
+    if FACE:
+      self.vel_command_b[:, 0] = self.goal_speed * torch.cos(herr).clamp(min=0.0) * (dist / 0.5).clamp(max=1.0)
+      self.vel_command_b[:, 1] = 0.0
     self.vel_command_b[dist < ARRIVE] = 0.0
     if PLANNER == 1:
       self.vel_command_b[:, 0], self.vel_command_b[:, 1], self.vel_command_b[:, 2] = PLANNER_VX, 0.0, 0.0
@@ -189,7 +194,10 @@ def goal_progress(env, command_name):
   t = env.command_manager.get_term(command_name)
   v = env.scene["robot"].data.root_link_lin_vel_w[:, :2]
   p = torch.sum(v * t.goal_dir_w, dim=1)
-  return torch.minimum(p, t.goal_speed).clamp(min=-0.5) * (t.goal_dist > ARRIVE)
+  out = torch.minimum(p, t.goal_speed).clamp(min=-0.5) * (t.goal_dist > ARRIVE)
+  if FACE and hasattr(t, "herr"):
+    out = torch.where(out > 0, out * torch.cos(t.herr).clamp(min=0.0), out)
+  return out
 
 
 def goal_reached(env, command_name):
@@ -397,7 +405,7 @@ def make(play=False):
     print("GOALCFG reward", MODE, "steps", (HMIN, HMAX), "goal_r", GOAL_R, "arrive", ARRIVE, "speed", SPEED,
           "weights prog/reach/track/fail", (W_PROG, W_REACH, W_TRACK, W_FAIL), "noise", NOISE, "init", INIT,
           "ep_s", EP_S, "no_push", NO_PUSH, "spread_deg", SPREAD, "two_critics", TWO, "gamma", (G_STAB, G_NAV),
-          "terrains", KEEP, "limb_w", LIMB_W, "limb_term", LIMB_TERM, "limb_term_s/it/level",
+          "terrains", KEEP, "face", FACE, "limb_w", LIMB_W, "limb_term", LIMB_TERM, "limb_term_s/it/level",
           (LIMB_TERM_S, LIMB_TERM_IT, LIMB_TERM_LEVEL), "limb_sus_s", LIMB_SUS_S, flush=True)
   return cfg
 
@@ -454,7 +462,7 @@ def run_eval():
   dz_end, dist_end, tilt_max = torch.zeros(n, device=dev), torch.zeros(n, device=dev), torch.zeros(n, device=dev)
   T = int(env.max_episode_length)
   with torch.inference_mode():
-    for _ in range(T):
+    for step_i in range(T):
       obs, _, dones, extras = wenv.step(policy(obs))
       done = dones.bool()
       term = env.termination_manager.terminated
@@ -483,7 +491,7 @@ def run_eval():
       hh0 = robot.data.heading_w
       he0 = torch.atan2(t.goal_dir_w[:, 1], t.goal_dir_w[:, 0]) - hh0
       he0 = torch.atan2(torch.sin(he0), torch.cos(he0)).abs()
-      mv0 = a & (t.goal_dist > ARRIVE) & (_ >= 50)
+      mv0 = a & (t.goal_dist > ARRIVE) & (step_i >= 50)
       if mv0.any(): herr_sum += he0[mv0].sum(); herr_n += mv0.sum()
       if E("EVAL_TRACE", "0") == "1" and a.any():
         hh = robot.data.heading_w
