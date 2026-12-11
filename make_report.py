@@ -116,7 +116,7 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <div><b>6. Two review teams</b>53 agents checked every run and read the papers. Verdict: good base, but no run passes a strict check yet.</div>
 </div>
 <figure>{g4}<figcaption>Top view. Blue arrow: where the robot faces. Orange arrow: where it moves. Before the fix the reward paid for getting closer to the goal in any way, and the command itself asked for slow backward motion whenever the robot faced away. Measured on 512 robots.</figcaption></figure>
-<figure>{g1}<figcaption>Each step of the day, tested the same way: stairs up 17.9 cm with a plain forward command, 1024 robots, old check. The letters are the run names. One seed per bar, except the face-the-goal recipe, which three seeds confirm.</figcaption></figure>
+<figure>{g1}<figcaption>Each step of the day, tested the same way: stairs up 17.9 cm with a plain forward command, 1024 robots, old check. The letters are the run names. One seed per bar, except the face-the-goal recipe, which a second seed confirms.</figcaption></figure>
 <figure>{g2}<figcaption>All four runs have the face-the-goal fix and a plain forward command of 0.5 m/s. The weak penalty changes nothing; five times the penalty cuts the touches to under a third. Old check, which misses some short knocks, so the true shares are higher.</figcaption></figure>
 <h3>What the review teams found</h3>
 <div class="flow">
