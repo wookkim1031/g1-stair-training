@@ -59,7 +59,7 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 </style></head><body>
 <p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 10-11 December 2026</p>
 <h1>Teaching the G1 to climb stairs: what two days of tests showed</h1>
-<p><b>Result in one line:</b> nothing we trained climbs a 17.9 cm stair, and the number we had been reporting as "85 % success" did not measure climbing at all.</p>
+<p><b>Result in one line:</b> the number we had been reporting as "85 % success" did not measure climbing at all, and nothing built on the pretrained model climbs a 17.9 cm stair. A policy trained from scratch with a goal-reaching reward reached 18 cm steps in simulation on 11 December; that result is being checked.</p>
 <div class="box"><b>The four findings</b>
 <ol><li>The old success rate counted robots that finished the motion clip while stepping on the spot in front of the stairs. Counted honestly, 0 to 4 % climb.</li>
 <li>SONIC alone climbs steps of 3 cm in 56 % of runs, 10 cm in 4 %, and 17.9 cm never.</li>
@@ -74,14 +74,62 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 </div>
 <p>All tests ran in simulation (Isaac Lab for route A, mjlab / MuJoCo-Warp for route B). No robot hardware was moved.</p>
 
+<h2>Decision of 11 December: which three tests run on the GPUs</h2>
+<p>By midday on 11 December seven runs were going at once and it was no longer clear what each would tell us. All GPU runs were stopped. Four agent teams then went through three rounds to choose exactly three tests, one per GPU machine: a research team (web search), an evaluation team (reads our code and logs and looks for mistakes), an improvement team (proposes tests) and a judge. In rounds 2 and 3 the teams had to attack the judge's previous pick.</p>
+
+<h3>What we knew when the runs were stopped</h3>
+<table><tr><th>Run</th><th>State when stopped</th><th>What it says</th></tr>
+<tr><td>Goal reward, Isaac Lab, 4096 robots</td><td>Iteration 504: stair level 8.1 going up (about 18 to 20 cm), 7.9 going down. Share that ended standing at the goal: 70 % up, 61 % down, 94 % flat. 27 % fell.</td><td><span class="ok">First sign of climbing.</span> Not confirmed: nobody watched a rollout, it is a 37-joint robot model with hands, and the numbers mix all step heights.</td></tr>
+<tr><td>Goal reward, mjlab, 2048 robots</td><td>Iteration 373: all levels 0, nobody at the goal, robots fell after about 86 steps.</td><td>Nothing. See round 1 below.</td></tr>
+<tr><td>Speed reward with our step heights, mjlab (two runs)</td><td>Cancelled after about an hour, no numbers read.</td><td>Nothing.</td></tr></table>
+
+<h3>Thought process, round by round</h3>
+<table><tr><th>Round</th><th>What the teams found</th><th>What the judge did with it</th></tr>
+<tr><td>1</td><td>
+<b>Evaluation:</b> the mjlab run was stopped after 18 million samples. The Isaac Lab run had seen the same number at iteration 187, when it was also still falling everywhere. So the mjlab "zero" is not a result. The mjlab task also had no penalty for falling, random pushes from the first step, and still paid for speed tracking.<br>
+<b>Evaluation:</b> the Isaac Lab "70 % at the goal" can be too high. "Arrived" does not check that the robot is upright, and the goal can lie close enough to the stair to count from the last tread.<br>
+<b>Research:</b> the published goal-reaching method needs the long horizon of the second critic, not the second critic as such: two critics with the same horizon scored 12 %, one critic 20 %, two horizons 81 %. Its sparse reward needed 20 000 updates. A dense "toward the goal" reward still scored 68 % on terrain.</td>
+<td>Picked: (1) check the Isaac Lab checkpoint at fixed step heights, then train the same recipe on our 29-joint robot; (2) a fair mjlab rerun, one critic against two critics; (3) a speed-reward run on Colab.</td></tr>
+<tr><td>2</td><td>
+All three teams found a mistake in the judge's round-1 rule: "climbed" asked for 6.5 risers on a stair that has 6 or 7, so every test could have read 0 %.<br>
+<b>Research and improvement:</b> drop the two-critic arm. Our code used the same horizon for both critics, which is exactly the variant that failed in the paper, and 3000 iterations are too few for it.<br>
+<b>Evaluation:</b> in the port to our robot, change only the robot, so that a failure can be traced.</td>
+<td>Fixed the "climbed" rule (number of risers taken from the generated terrain, both feet past the last riser, upright, no body contact). Replaced the two-critic arm by an arm with pushes. Cut the mjlab run from 6000 to 3000 iterations after correcting the sample count.</td></tr>
+<tr><td>3</td><td>
+<b>Research and evaluation:</b> the two simulators build different stairs from the same settings: 7 risers in Isaac Lab, 6 in mjlab. The check must count them per simulator.<br>
+<b>Research:</b> mjlab never ends an episode for kneeling or crawling; add a torso-contact stop and log knee and hand contact.<br>
+<b>Improvement:</b> the speed-reward test on Colab needs about 40 new untested lines and, at this length, a failure would only mean "too few samples".</td>
+<td>Replaced the Colab speed-reward test by a second seed of the mjlab test. A test whose failure cannot be read is waste; a second seed tells us whether the mjlab result is luck.</td></tr></table>
+
+<h3>The three tests</h3>
+<table><tr><th>Machine</th><th>Test</th><th>Question</th><th>Pass rule</th></tr>
+<tr><td>Local workstation (Isaac Lab)</td><td>Check the saved checkpoint at fixed heights (flat, 10, 17.9, 22 cm; up and down; 1024 episodes each). Then train the same recipe on the 29-joint G1, 4096 robots, 3000 iterations, and check it the same way.</td><td>Was level 8 real climbing, and does the recipe still work on our robot?</td><td>29-joint robot at 17.9 cm: lower 95 % bound of "climbed" at least 60 % up and 60 % down; flat: at least 95 % arrive, at most 2 % fall.</td></tr>
+<tr><td>Kaggle (2 GPUs)</td><td>mjlab goal task brought in line with the Isaac Lab recipe (fall penalty, no speed-tracking reward, same weights, 16 s episodes, goals within 30 degrees of a tile axis, torso-contact stop). Arm A without pushes, arm B with pushes. 2048 robots, 3000 iterations, then the same fixed-height check.</td><td>Does the 29-joint mjlab setup take off on stairs, and do pushes stop it?</td><td>Take-off: at least 30 % climb 10 cm. Pass: lower bound at 17.9 cm at least 50 % up and down, flat at least 95 %.</td></tr>
+<tr><td>Colab (1 GPU)</td><td>Arm A again with a second seed, 2800 iterations.</td><td>Is the mjlab result repeatable or seed luck?</td><td>At least 30 % climb 10 cm and the 17.9 cm value within 10 points of arm A.</td></tr></table>
+<p>The judge's own guesses before the results, so they can be checked later: the Isaac Lab checkpoint climbs 40 to 60 % going up at 17.9 cm; mjlab arm A takes off between iteration 1000 and 1500; pushes cost less than 10 points.</p>
+
+<h3>What was rejected, and why</h3>
+<ul><li><b>Sparse goal reward and two critics now:</b> needs separate horizons and about 10 000 or more iterations; at 3000 it would read 0 and prove nothing. It is the next long run if the mjlab test passes.</li>
+<li><b>Speed-tracking reward as one of the three:</b> published work says it can climb 18 to 23 cm with a height scan and a fall penalty, but the run we could afford here could not be read if it failed.</li>
+<li><b>Continuing the 37-joint Isaac Lab run as the main job:</b> it improves a robot we cannot deploy. Kept only as a diagnostic.</li>
+<li><b>Giving the Isaac Lab policy a speed command right away:</b> a second change before the first one (the robot) is proven.</li></ul>
+
+<h3>Open risks</h3>
+<ul><li>The 29-joint robot model may not load in Isaac Lab without a download; the fallback is to convert the mjlab model, which adds porting risk.</li>
+<li>The new torso-contact stop in mjlab could change early learning.</li>
+<li>One seed on the workstation.</li>
+<li>The workstation cannot render, so there is no video. Nothing counts as a winner before a replay in a second simulator.</li>
+<li>The Colab run dies if the laptop sleeps.</li>
+<li>The paper numbers above were collected by the research team through web search and were not re-checked against the papers by a second reader.</li></ul>
+
 <h2>What we are trying: all approaches</h2>
 <table><tr><th>#</th><th>Approach</th><th>How it works</th><th>Simulator</th><th>State on 11 December</th></tr>
 <tr><td>1</td><td>SONIC alone</td><td>Pretrained whole-body motion tracker follows a stair-climbing motion clip. No view of the ground.</td><td>Isaac Lab</td><td><span class="bad">Fails</span> above 6 cm steps</td></tr>
 <tr><td>2</td><td>Add-on outside SONIC</td><td>SONIC stays frozen. A small network sees a height scan and corrects the 29 joint targets.</td><td>Isaac Lab</td><td><span class="bad">Fails</span>: finishes clips, 0 to 4 % climb</td></tr>
 <tr><td>3</td><td>Adapters inside SONIC (LoRA)</td><td>Small trainable layers inside the frozen SONIC network, trained on stair clips.</td><td>Isaac Lab</td><td><span class="bad">Fails</span>: eight segments, robot learns shorter steps</td></tr>
 <tr><td>4</td><td>New policy, speed command</td><td>Trained from scratch with PPO. Input: body state, height scan, wanted speed. Reward: match the wanted speed.</td><td>mjlab</td><td>Stock task: no stair progress. With our step heights: running, kept as the comparison</td></tr>
-<tr><td>5</td><td>New policy, goal reward</td><td>Same network and input, but the command points at a goal behind the stairs. Reward: getting closer to the goal and standing at it.</td><td>mjlab and Isaac Lab</td><td>Running since 11 December</td></tr>
-<tr><td>6</td><td>Goal reward with two critics</td><td>As 5, with two value networks: one judges the goal rewards, one judges the walking-style rewards. Their advantages are normalised separately and added.</td><td>mjlab</td><td>Load-tested, queued</td></tr>
+<tr><td>5</td><td>New policy, goal reward</td><td>Same network and input, but the command points at a goal behind the stairs. Reward: getting closer to the goal and standing at it.</td><td>mjlab and Isaac Lab</td><td>Isaac Lab: reached stair level 8 (about 18 cm) at iteration 504, not yet confirmed. mjlab: being tested</td></tr>
+<tr><td>6</td><td>Goal reward with two critics</td><td>As 5, with two value networks: one judges the goal rewards, one judges the walking-style rewards. Their advantages are normalised separately and added.</td><td>mjlab</td><td>Written and load-tested. Set aside until a long run is possible (see decision)</td></tr>
 <tr><td>7</td><td>Camera or depth image instead of height scan</td><td>What a published goal-reaching stair method uses, together with a terrain decoder.</td><td>-</td><td>Not started. Only if 5 and 6 are not enough</td></tr></table>
 
 <h3>The policy in approaches 5 and 6</h3>
@@ -97,14 +145,14 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 
 <h2>The plan</h2>
 <table><tr><th>Step</th><th>What</th><th>Pass rule</th><th>State</th></tr>
-<tr><td>1</td><td>Short tests of approaches 4, 5 and 6 (3000 iterations, about 2 hours each)</td><td>Stair level clearly above 1 and still rising; share of robots that reach the goal rises</td><td>Running</td></tr>
+<tr><td>1</td><td>The three tests chosen on 11 December (approach 5 in both simulators)</td><td>See the decision section: share of robots that really climb at fixed 10, 17.9 and 22 cm</td><td>Running</td></tr>
 <tr><td>2</td><td>Long run of the best variant</td><td>Stair level reaches 7 or more (17.9 cm)</td><td>Open</td></tr>
 <tr><td>3</td><td>Honest evaluation on fixed stairs of 17.9 cm and 22 cm, up and down, several seeds, with videos</td><td>"Climbed" counted by where the robot ends, not by a finished clip</td><td>Open</td></tr>
 <tr><td>4</td><td>Check the same policy in a second physics engine</td><td>Climb rate does not collapse</td><td>Open</td></tr>
 <tr><td>5</td><td>Match the robot model. The Isaac Lab run uses the stock G1 model with hands (37 joints); our robot has 29 joints.</td><td>Trained on the 29-joint model</td><td>Open</td></tr>
 <tr><td>6</td><td>Drive the policy from the navigation planner in the simulated hall</td><td>Robot follows planner commands across a stair</td><td>Open</td></tr>
 <tr><td>7</td><td>Hardware, only after steps 1 to 6 pass: a low two-step stair, robot secured on a gantry, started by a person</td><td>-</td><td>Not planned yet</td></tr></table>
-<p>If step 1 fails for all three variants, the next thing to try is approach 7 (camera input and terrain decoder), not a longer run of the same setup.</p>
+<p>If the mjlab test passes, the next long run is approach 6 with separate horizons. If nothing climbs on the 29-joint robot, the next thing to try is approach 7 (camera input and terrain decoder), not a longer run of the same setup.</p>
 
 <h2>1. The success rate did not measure climbing</h2>
 <p>A test run counted as a success when the robot finished the motion clip while staying inside limits on body height, body orientation and limb positions. All of these are measured relative to the robot's own body, and the reference motion was placed on the ground under the robot. No rule asked where the robot was along the path. A robot that stayed on the start platform and stepped on the spot "finished the clip".</p>
@@ -167,19 +215,15 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <tr><td>Terrain columns</td><td>7, two of them stairs</td><td>3: stairs up, stairs down, flat</td></tr>
 <tr><td>Start level</td><td>random 0 to 5</td><td>0 or 1</td></tr>
 <tr><td>Noise on the height scan</td><td>&plusmn;10 cm</td><td>&plusmn;2 cm (one comparison run keeps &plusmn;10 cm)</td></tr></table>
-<p>Runs on 11 December, 3000 iterations each:</p>
-<table><tr><th>Run</th><th>Reward</th><th>Critics</th><th>Where</th><th>State at 10:40</th></tr>
-<tr><td>A</td><td>speed (approach 4), scan noise &plusmn;2 cm</td><td>1</td><td>Kaggle</td><td>running</td></tr>
-<tr><td>B</td><td>speed (approach 4), scan noise &plusmn;10 cm</td><td>1</td><td>Kaggle</td><td>running</td></tr>
-<tr><td>C</td><td>speed, second seed</td><td>1</td><td>Colab</td><td>stopped early to free the GPU for run D; not evaluated</td></tr>
-<tr><td>D</td><td>goal (approach 5)</td><td>1</td><td>Colab</td><td>running</td></tr>
-<tr><td>E</td><td>goal (approach 5)</td><td>1</td><td>Kaggle</td><td>queued behind A and B</td></tr>
-<tr><td>F</td><td>goal (approach 6)</td><td>2</td><td>Kaggle</td><td>queued behind A and B</td></tr>
-<tr><td>G</td><td>goal, Isaac Lab version</td><td>1</td><td>local workstation</td><td>running</td></tr></table>
-<p>No results yet for any of these. A run passes if the stair level rises clearly above 1 and is still rising at the end. Only then does a long run follow.</p>
+<p>The seven runs of the morning of 11 December were all stopped (see the decision section above). Running since the afternoon of 11 December:</p>
+<table><tr><th>Test</th><th>Where</th><th>State</th></tr>
+<tr><td>Fixed-height check of the saved checkpoint, then the 29-joint robot</td><td>local workstation, Isaac Lab</td><td>running</td></tr>
+<tr><td>mjlab goal task, arm A (no pushes) and arm B (pushes)</td><td>Kaggle</td><td>running</td></tr>
+<tr><td>mjlab goal task, arm A with a second seed</td><td>Colab</td><td>running</td></tr></table>
+<p>No results yet.</p>
 
 <h2>What we got wrong</h2>
-<ul><li>The reward paid for matching a speed in the robot's own frame, which a robot can earn without getting anywhere. It took a day of failed runs to change it.</li><li>We reported a success rate for days without checking where the robots ended up.</li>
+<ul><li>Seven runs were started in one morning without a rule for what each result would mean. They were all stopped and replaced by three chosen tests.</li><li>A run was called a failure at iteration 373 although it had seen fewer samples than the working run had when it was still falling.</li><li>The reward paid for matching a speed in the robot's own frame, which a robot can earn without getting anywhere. It took a day of failed runs to change it.</li><li>We reported a success rate for days without checking where the robots ended up.</li>
 <li>An 8-hour run was started on a stock task without reading its terrain settings first.</li>
 <li>A run was left on a machine that stops when the laptop sleeps.</li></ul>
 <h2>Limits of this report</h2>
