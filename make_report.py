@@ -15,7 +15,8 @@ def bars(title, labels, series, names, ymax, unit="", w=720, h=300, fmt="{:.2f}"
             v = s[i]
             if v is None: continue
             x = cx - bw * k / 2 + bw * j; bh = ph * min(v, ymax) / ymax
-            o.append(f'<rect x="{x+1:.1f}" y="{T+ph-bh:.1f}" width="{bw-2:.1f}" height="{max(bh,1):.1f}" class="s{j}" rx="2"/>')
+            tip = lab.replace("|", " ") + ": " + names[j] + " " + fmt.format(v) + unit
+            o.append(f'<rect x="{x+1:.1f}" y="{T+ph-bh:.1f}" width="{bw-2:.1f}" height="{max(bh,1):.1f}" class="s{j}" rx="2"><title>{tip}</title></rect>')
             o.append(f'<text x="{x+bw/2:.1f}" y="{T+ph-bh-4:.1f}" class="val" text-anchor="middle">{fmt.format(v)}</text>')
         for m, part in enumerate(lab.split("|")):
             o.append(f'<text x="{cx:.1f}" y="{T+ph+16+13*m}" class="ax" text-anchor="middle">{part}</text>')
@@ -42,11 +43,49 @@ c4 = bars("From-scratch stock task: stair level at start and after 10 000 iterat
 c5 = bars("Step heights: stock task, our stair, new task",
           ["stock task|highest step", "our stair", "new task|highest step"], [[10, 17.9, 22]], ["step height in cm"], 25, fmt="{:.1f}", w=560)
 
+g1 = bars("Stairs up 17.9 cm, plain forward command of 0.5 m/s: share of robots at the top",
+          ["goal reward|only (A)", "+ speed|reward (I)", "+ face the|goal (N)", "+ knee|rule (O)", "+ strong|penalty (U)"],
+          [[0.0, 0.0, 0.987, 0.994, 0.995], [0.0, 0.0, 0.001, 0.179, 0.751]],
+          ["reached the top", "reached the top with no knee, shin or arm touch"], 1.0)
+g2 = bars("Share of climbs up 17.9 cm with a knee or shin touch, by strength of the contact penalty",
+          ["no penalty|(P)", "penalty 1|(N)", "penalty 1 +|knee rule (O)", "penalty 5|(U)"],
+          [[0.999, 0.999, 0.845, 0.290]], ["climbs with a knee or shin touch"], 1.0, w=560)
+g3 = bars("Old check against the strict check, stairs up 17.9 cm, goal command, 256 robots",
+          ["A|(walks backwards)", "N|(face-the-goal fix)", "O|(fix + knee rule)"],
+          [[0.996, 0.008, 0.348], [0.996, 1.0, 1.0], [0.0, 0.0, 0.027]],
+          ["old check: climbed", "really reached the top", "strict pass: forward, upright, no knock"], 1.0)
+
+def topview():
+    o = ['<svg viewBox="0 0 720 250" role="img" aria-label="Top view: how the robot walked to the goal before and after the fix"><title>Top view: how the robot walked to the goal before and after the fix</title>',
+         '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>']
+    for k, (x0, title, face, lines) in enumerate([
+        (0, "Before: walks backwards", 150, ["faces about 150 degrees away from the goal", "moves backwards and sideways, 0.8 m/s", "plain forward command: spins on the spot"]),
+        (360, "After the fix: walks forward", 5, ["faces the goal within 2 to 7 degrees", "walks forward", "plain forward command: climbs (98.7 %)"])]):
+        cx, cy, gx = x0 + 80, 105, x0 + 300
+        o.append(f'<text x="{x0+14}" y="24" class="tt">{title}</text>')
+        for i in range(5):
+            xx = gx - 70 + i * 14
+            o.append(f'<line x1="{xx}" y1="50" x2="{xx}" y2="160" class="st"/>')
+        o.append(f'<text x="{gx-42}" y="176" class="ax" text-anchor="middle">stairs</text>')
+        o.append(f'<circle cx="{gx}" cy="{cy}" r="7" class="fb"/><text x="{gx}" y="{cy-13}" class="ax" text-anchor="middle">goal</text>')
+        import math
+        r = math.radians(face); fx, fy = math.cos(r), -math.sin(r)
+        o.append(f'<line x1="{cx+34}" y1="{cy}" x2="{gx-90}" y2="{cy}" class="sb" marker-end="url(#ah)"/><text x="{(cx+gx-56)/2}" y="{cy+18}" class="ax" text-anchor="middle">direction of travel</text>')
+        o.append(f'<circle cx="{cx}" cy="{cy}" r="20" class="lnm"/>')
+        o.append(f'<line x1="{cx}" y1="{cy}" x2="{cx+38*fx:.1f}" y2="{cy+38*fy:.1f}" class="sa" marker-end="url(#ah)"/>')
+        o.append(f'<text x="{cx}" y="{cy+40}" class="ax" text-anchor="middle">robot faces</text>')
+        for m, t in enumerate(lines):
+            o.append(f'<text x="{x0+14}" y="{200+16*m}" class="tx">{t}</text>')
+    o.append('<line x1="352" y1="12" x2="352" y2="240" class="grid"/></svg>')
+    return "\n".join(o)
+g4 = topview()
+
+
 html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>G1 stair training: tests of 10-11 December 2026</title>
 <style>
-:root{{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#8a93a3;--b:#1f6feb;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}}
-@media(prefers-color-scheme:dark){{:root{{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#6b7482;--b:#58a6ff;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}}}
+:root{{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}}
+@media(prefers-color-scheme:dark){{:root{{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}}}
 body{{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}}
 h1{{font-size:1.7rem;line-height:1.25;margin:.2em 0}} h2{{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em}} h3{{font-size:1.02rem;margin-top:1.5em}}
 .sub{{color:var(--mut)}} table{{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem}} th,td{{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}} th{{color:var(--mut);font-weight:600}}
@@ -54,17 +93,49 @@ td.n,th.n{{text-align:right;font-variant-numeric:tabular-nums}}
 .box{{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}}
 figure{{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px}} figcaption{{color:var(--mut);font-size:.88rem;padding:4px 6px}}
 svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-width:1}} .ax{{fill:var(--mut);font-size:11.5px}} .val{{fill:var(--fg);font-size:11px}}
-.s0{{fill:var(--a)}} .s1{{fill:var(--b)}} .bad{{color:var(--bad);font-weight:600}} .ok{{color:var(--ok);font-weight:600}} code{{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}}
+.s0{{fill:var(--a)}} .s1{{fill:var(--b)}} .s2{{fill:var(--c)}} .ln{{stroke:var(--fg);stroke-width:2;fill:none}} .lnm{{stroke:var(--mut);stroke-width:1.5;fill:none}} .st{{stroke:var(--line);stroke-width:2}} .fa{{fill:var(--a)}} .fb{{fill:var(--b)}} .sa{{stroke:var(--a);stroke-width:3;fill:none}} .sb{{stroke:var(--b);stroke-width:3;fill:none}} .tt{{fill:var(--fg);font-size:13px;font-weight:600}} .tx{{fill:var(--fg);font-size:12px}} .bad{{color:var(--bad);font-weight:600}} .ok{{color:var(--ok);font-weight:600}} code{{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}}
 .flow{{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0}} .flow div{{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem}} .flow b{{display:block;margin-bottom:3px}}
 </style></head><body>
 <p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 10-11 December 2026</p>
 <h1>Teaching the G1 to climb stairs: what two days of tests showed</h1>
-<p><b>Result in one line:</b> the number we had been reporting as "85 % success" did not measure climbing at all, and nothing built on the pretrained model climbs a 17.9 cm stair. A policy trained from scratch with a goal-reaching reward climbs 17.9 cm stairs in simulation, 99 % up and down in a fixed-height check (Isaac Lab, a 37-joint G1 model with hands). The port to our 29-joint G1 does not work yet.</p>
+<p><b>Result in one line (11 December, evening):</b> the number we had been reporting as "85 % success" did not measure climbing at all, and nothing built on the pretrained model climbs a 17.9 cm stair. A policy trained from scratch now walks forward and reaches the top of a 17.9 cm stair in 99 % of the episodes when it gets a plain forward command, in simulation. It is not finished: it knocks its shins on the step edges, it curves when told to go straight, and no run passes the strict check yet.</p>
 <div class="box"><b>The four findings</b>
 <ol><li>The old success rate counted robots that finished the motion clip while stepping on the spot in front of the stairs. Counted honestly, 0 to 4 % climb.</li>
 <li>SONIC alone climbs steps of 3 cm in 56 % of runs, 10 cm in 4 %, and 17.9 cm never.</li>
 <li>Small adapters inside the frozen SONIC model (eight training segments) never beat SONIC alone. Whenever the adapter changed SONIC's output, the robot learned to take shorter steps everywhere.</li>
 <li>Training a new policy from scratch with a stock task did not learn stairs either, but that task only had steps up to 10 cm. A task with our step heights and a goal-reaching reward is now being tested.</li></ol></div>
+
+<h2>11 December in pictures</h2>
+<p>This section sums up the day. The details and all tables are further down.</p>
+<div class="flow">
+<div><b>1. Morning: "99 % climbed"</b>A policy trained only to reach a goal climbed 17.9 cm stairs in 99 % of the episodes.</div>
+<div><b>2. It failed a plain command</b>With "0.5 m/s straight ahead" it did not climb at all. More speed only made it fall.</div>
+<div><b>3. Cause: it walked backwards</b>A trace showed the robot faced away from the goal and moved backwards. A forward command was new to it.</div>
+<div><b>4. Fix: face the goal</b>The command became forward speed plus turn only, and progress was paid only while facing the goal.</div>
+<div><b>5. Stronger contact penalty</b>Five times the penalty for knee, shin and arm contact: clean climbs rose from 0 to 75 %.</div>
+<div><b>6. Two review teams</b>53 agents checked every run and read the papers. Verdict: good base, but no run passes a strict check yet.</div>
+</div>
+<figure>{g4}<figcaption>Top view. Blue arrow: where the robot faces. Orange arrow: where it moves. Before the fix the reward paid for getting closer to the goal in any way, and the command itself asked for slow backward motion whenever the robot faced away. Measured on 512 robots.</figcaption></figure>
+<figure>{g1}<figcaption>Each step of the day, tested the same way: stairs up 17.9 cm with a plain forward command, 1024 robots, old check. The letters are the run names. One seed per bar, except the face-the-goal recipe, which three seeds confirm.</figcaption></figure>
+<figure>{g2}<figcaption>All four runs have the face-the-goal fix and a plain forward command of 0.5 m/s. The weak penalty changes nothing; five times the penalty cuts the touches to under a third. Old check, which misses some short knocks, so the true shares are higher.</figcaption></figure>
+<h3>What the review teams found</h3>
+<div class="flow">
+<div><b>Run review: 20 agents</b>One reviewer per finished run, five reviewers across all runs (check code, shin contact, command following, training curves, literature), a skeptic for every review, one judge.</div>
+<div><b>Paper review: 33 agents</b>Twelve angles read in full (papers and open code), a source critic per angle, six gap topics, a critic of our direction, one editor.</div>
+<div><b>Build team: 3 agents, running</b>A strict frozen check, a test of the shin shape in the robot model, and new training options.</div>
+</div>
+<figure>{g3}<figcaption>The old check was wrong in both directions. It counted a backward climb as a success (A), and it missed real climbs because it compared the pelvis height with the height at the start, while the robot stops lower at the goal (N, O). The strict check asks for: at the top, never fell, facing forward, upright, no knee, shin or arm knock above 50 N.</figcaption></figure>
+<table><tr><th>Question</th><th>Answer of the reviews</th></tr>
+<tr><td>Are the shin touches real?</td><td>Yes. Short knocks of 20 to 60 ms, about once per step, typically 120 N (the robot weighs 327 N). The shin of the standing leg hits the edge of the next step. It is not kneeling: the shin carries 0.3 to 4 % of the weight.</td></tr>
+<tr><td>Are they needed to climb?</td><td>No. With shin collisions switched off the policy still climbs 97 %.</td></tr>
+<tr><td>Does the robot crouch?</td><td>Not while climbing. But the pelvis is tipped 22 to 27 degrees, in one run the waist joint sits at its end stop, and the robot stops about 10 cm low at the goal.</td></tr>
+<tr><td>Can a path planner drive it today?</td><td>No. It follows forward speed, but with a zero turn command it curves left (about 180 degrees in 16 s). Stop and turn on the spot were never trained.</td></tr>
+<tr><td>What do the papers say?</td><td>No paper reports shin contact, crouch or lean on stairs, so there is no known recipe. Possible cheap causes in the simulator: the shin is modelled as a pill 4.5 cm in radius, and the reference pose has bent knees. Other stair papers train 8 000 to 50 000 iterations; ours train 3 000.</td></tr></table>
+<h3>What is running now (11 December, 19:30)</h3>
+<table><tr><th>Where</th><th>What</th><th>Why</th></tr>
+<tr><td>Workstation, one after another</td><td>Second and third seed of the strong-penalty run; penalty 10; a run that ends the episode at the first knee touch</td><td>One seed is not enough: two runs with the same seed already differ.</td></tr>
+<tr><td>Kaggle, 2 GPUs, about 8 hours</td><td>Long run of the strong-penalty recipe: 12 000 iterations, two seeds, checked at 3 000, 6 000 and 9 000</td><td>To see whether longer training alone helps.</td></tr>
+<tr><td>Build team</td><td>Strict check; shin shape test; options for a penalty per knock, a stand-tall reward and planner-style commands</td><td>The next runs are judged only by the strict check.</td></tr></table>
 
 <h2>The setup</h2>
 <div class="flow">
