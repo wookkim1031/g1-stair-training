@@ -326,7 +326,7 @@ All three teams found a mistake in the judge's round-1 rule: "climbed" asked for
 <tr><td>Terrain columns</td><td>7, two of them stairs</td><td>3: stairs up, stairs down, flat</td></tr>
 <tr><td>Start level</td><td>random 0 to 5</td><td>0 or 1</td></tr>
 <tr><td>Noise on the height scan</td><td>&plusmn;10 cm</td><td>&plusmn;2 cm (one comparison run keeps &plusmn;10 cm)</td></tr></table>
-<p>The seven runs of the morning of 11 December were all stopped (see the decision section above). The three chosen tests, state at 11:50 on 11 December:</p>
+<p>The seven runs of the morning of 11 December were all stopped (see the decision section above). The three chosen tests, state at 13:20 on 11 December:</p>
 
 <h3>Test 1: fixed-height check of the saved Isaac Lab checkpoint (37-joint robot, iteration 500)</h3>
 <p>1024 episodes per cell, goal 3.5 m away on the tile axis, no pushes, no curriculum. "Climbed" counts only if the pelvis rose or fell by at least 6.5 of the 7 risers, both feet passed the last riser, and no torso contact happened. "Strict" also rejects episodes where a knee, hand or the pelvis came within 3 cm of the ground. The lower bound is the 95 % Wilson bound.</p>
@@ -339,10 +339,12 @@ All three teams found a mistake in the judge's round-1 rule: "climbed" asked for
 <tr><td><b>down 17.9 cm</b></td><td><b>98.8 % (98.0)</b></td><td>95.4 % (93.9)</td><td>98.3 %</td><td>1.7 %</td></tr>
 <tr><td>down 22 cm</td><td>96.1 % (94.7)</td><td>79.3 % (76.7)</td><td>89.6 %</td><td>10.4 %</td></tr></table>
 <p><span class="ok">The loophole the teams feared is not there:</span> at 17.9 cm the old "reached" number and the strict "climbed" number agree within one point. Median time to the top is about 2.5 s. At 22 cm a knee comes close to the step in about a quarter of the episodes going up. The judge had guessed 40 to 60 % at 17.9 cm going up; the result is far better.</p>
+<p><span class="bad">Corrections after an independent review of this check:</span> the counting is right, but the result is weaker than it looks. (1) The robot does not walk, it sprints: 1.1 to 2.1 m/s, about 8 steps per second, torso leaning 30 to 34 degrees, knee joints at their speed limit. The reward paid for speeds up to 1.5 m/s. (2) In this robot model only the torso and the two feet have collision shapes, so shins and knees can pass through the step edges without the simulator noticing. (3) "Climbed" was not taken back when the robot fell afterwards. Counting "climbed and did not fall", 17.9 cm comes out at about 98 %. The 22 cm numbers do not hold. So this test shows that the reward recipe works, not that this policy is usable.</p>
 <p><b>Limits:</b> this is the 37-joint robot model with hands, not our 29-joint G1, and nobody has watched a rollout yet (the workstation cannot render). The contacts of knees and hands are checked geometrically because those links have no collision shape in this model.</p>
 
 <h3>Test 1, part 2: the same recipe on our 29-joint G1</h3>
-<p><span class="bad">Failing so far.</span> At iteration 1350 of 3000 every robot still fell after about 80 control steps (stair level 0, nobody at the goal). The 37-joint run stopped falling by iteration 200, so this points to a setup fault in the port (robot model, gains, joint order or the reset), not to slow learning. The run was stopped at iteration 1350 to find the cause before a restart.</p>
+<p><span class="ok">Update 13:20:</span> after the fault was found the run was restarted. At iteration 2716 of 3000 the robots stand at stair level 6 of 9, 98 % end at the goal and 1.8 % fall. The fixed-height check follows when training ends.</p>
+<p>First attempt: <span class="bad">failed.</span> At iteration 1350 of 3000 every robot still fell after about 80 control steps (stair level 0, nobody at the goal). The 37-joint run stopped falling by iteration 200, so this points to a setup fault in the port (robot model, gains, joint order or the reset), not to slow learning. The run was stopped at iteration 1350 to find the cause before a restart.</p>
 
 <h3>Tests 2 and 3: the mjlab goal task (29-joint G1), training numbers</h3>
 <p>These are curriculum numbers during training, pooled over all step heights. The fixed-height check runs after training.</p>
@@ -351,6 +353,27 @@ All three teams found a mistake in the judge's round-1 rule: "climbed" asked for
 <tr><td>Kaggle arm B, pushes, seed 1</td><td>about 1100 of 3000</td><td>6.1 / 7.0</td><td>50 %</td><td>58 %</td></tr>
 <tr><td>Colab, no pushes, seed 2</td><td>1207 of 2800</td><td>6.0 / 6.2</td><td>77 %</td><td>46 %</td></tr></table>
 <p>The take-off rule (at least 30 % climb 10 cm) looks likely to be met: robots are at mid levels and most reach the goal. Seed 2 behaves like seed 1, so the take-off is not luck. Knee or hand contact in about half of the episodes is the open risk: the strict count at 17.9 cm may come out well below the reached share.</p>
+
+<h3>Test 2, final check (Kaggle, 3000 iterations, 1024 episodes per cell)</h3>
+<p>Same "climbed" rule as above, 6 risers, goal 3.5 m away, speed 0.5 to 0.8 m/s. In mjlab the shins have collision shapes, so "clean" (climbed and no knee, shin or arm ever touched the stair) is a real measurement here. The lower bound is the 95 % Wilson bound.</p>
+<table><tr><th>Cell</th><th>A (no pushes): climbed (lower bound)</th><th>A: clean</th><th>A: fell</th><th>B (pushes): climbed (lower bound)</th><th>B: clean</th><th>B: fell</th></tr>
+<tr><td>flat, reached the goal standing</td><td>99.8 %</td><td>-</td><td>0.2 %</td><td>99.9 %</td><td>-</td><td>0.1 %</td></tr>
+<tr><td>up 10 cm</td><td>99.7 % (99.1)</td><td>85.8 %</td><td>0.2 %</td><td>94.5 % (93.0)</td><td>68.5 %</td><td>0.9 %</td></tr>
+<tr><td>down 10 cm</td><td>99.8 % (99.3)</td><td>98.8 %</td><td>0.2 %</td><td>99.3 % (98.6)</td><td>98.8 %</td><td>0.1 %</td></tr>
+<tr><td><b>up 17.9 cm</b></td><td><b>99.0 % (98.2)</b></td><td>36.3 %</td><td>0.9 %</td><td><b>99.4 % (98.7)</b></td><td>53.5 %</td><td>0.6 %</td></tr>
+<tr><td><b>down 17.9 cm</b></td><td><b>99.1 % (98.3)</b></td><td>92.4 %</td><td>0.4 %</td><td><b>98.7 % (97.8)</b></td><td>85.1 %</td><td>0.6 %</td></tr>
+<tr><td>up 22 cm</td><td>99.7 % (99.1)</td><td>12.0 %</td><td>0.3 %</td><td>99.4 % (98.7)</td><td>25.3 %</td><td>0.6 %</td></tr>
+<tr><td>down 22 cm</td><td>99.3 % (98.6)</td><td>80.1 %</td><td>1.1 %</td><td>98.4 % (97.5)</td><td>67.3 %</td><td>1.7 %</td></tr>
+<tr><td>up 17.9 cm, fixed command 0.5 m/s straight ahead</td><td>0 %</td><td>-</td><td>4.2 %</td><td>0 %</td><td>-</td><td>11.2 %</td></tr>
+<tr><td>down 17.9 cm, fixed command 0.5 m/s straight ahead</td><td>13.0 %</td><td>-</td><td>29.8 %</td><td>6.2 %</td><td>-</td><td>48.6 %</td></tr></table>
+<p>Judged by the rules fixed before the runs:</p>
+<ul><li><span class="ok">Take-off: passed.</span> At iteration 1000, 92 % (A) and 97 % (B) climbed 10 cm; the rule asked for 30 %.</li>
+<li><span class="ok">Main rule: passed by both arms.</span> Lower bound at 17.9 cm is 98 % up and down (rule: 50 %), flat 99.8 % (rule: 95 %). A policy trained from scratch in mjlab climbs the hall stair height and also 22 cm.</li>
+<li><span class="ok">Pushes cost nothing:</span> A and B differ by less than one point at 17.9 cm (rule: a gap counts from 10 points).</li>
+<li><span class="bad">Clean climbing: not reached.</span> Going up 17.9 cm, a knee, shin or arm touches the stair in 46 to 64 % of the episodes; at 22 cm in 75 to 88 %. The robot gets up, but it leans on the steps. Going down is much cleaner.</li>
+<li><span class="bad">Fixed-command check: failed.</span> With a constant "0.5 m/s straight ahead" instead of the goal command, the robot does not climb at all (0 %; rule: at least 40 % of the goal-cell value). The policy has learned to follow the goal command of training, not a plain speed command as a path planner would send it.</li></ul>
+<p><b>Test 3 (Colab, seed 2) is lost.</b> The free machine was taken away during training; the last reading was iteration 1207 of 2800 with numbers close to seed 1 at the same point. So the result above rests on one seed with two arms.</p>
+<p><b>What follows from this:</b> the next run keeps the recipe and adds a penalty for knee, shin and arm contact with the stair (already written and tested on the CPU), and the fixed-command failure has to be understood before the policy is connected to a path planner.</p>
 
 <h2>What we got wrong</h2>
 <ul><li>Seven runs were started in one morning without a rule for what each result would mean. They were all stopped and replaced by three chosen tests.</li><li>A run was called a failure at iteration 373 although it had seen fewer samples than the working run had when it was still falling.</li><li>The reward paid for matching a speed in the robot's own frame, which a robot can earn without getting anywhere. It took a day of failed runs to change it.</li><li>We reported a success rate for days without checking where the robots ended up.</li>
