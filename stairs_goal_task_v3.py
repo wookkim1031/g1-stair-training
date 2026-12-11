@@ -65,7 +65,8 @@ KEEP = tuple(E("KEEP", "flat,pyramid_stairs,pyramid_stairs_inv").split(","))
 EP_S = float(E("EP_S", "16.0"))            # episode length in seconds
 NO_PUSH = E("NO_PUSH", "0") == "1"         # switch off the random pushes
 SPREAD = float(E("GOAL_SPREAD", "30.0"))   # goal direction: a tile axis +- this many degrees
-PLANNER = E("PLANNER", "0") == "1"         # eval only: constant command vx=0.5 instead of the goal command
+PLANNER = int(E("PLANNER", "0"))           # eval only: 1 = constant vx, 2 = constant vx + yaw steering to the goal
+PLANNER_VX = float(E("PLANNER_VX", "0.5"))
 TORSO = r"^(pelvis|torso_link)$"
 LIMBS = r"^(left_knee_link|right_knee_link|.*wrist.*|.*elbow.*)$"
 LIMB_W = float(E("LIMB_W", "0.0"))         # weight per limb group in ground contact (negative = penalty)
@@ -143,8 +144,11 @@ class GoalCommand(UniformVelocityCommand):
     self.vel_command_b[:, 1] = -sh * vx + ch * vy
     self.vel_command_b[:, 2] = herr.clamp(-1.0, 1.0)
     self.vel_command_b[dist < ARRIVE] = 0.0
-    if PLANNER:
-      self.vel_command_b[:, 0], self.vel_command_b[:, 1], self.vel_command_b[:, 2] = 0.5, 0.0, 0.0
+    if PLANNER == 1:
+      self.vel_command_b[:, 0], self.vel_command_b[:, 1], self.vel_command_b[:, 2] = PLANNER_VX, 0.0, 0.0
+    elif PLANNER == 2:
+      self.vel_command_b[:, 0], self.vel_command_b[:, 1] = PLANNER_VX, 0.0
+      self.vel_command_b[:, 2] = herr.clamp(-1.0, 1.0)
 
 
 @dataclass(kw_only=True)
@@ -438,6 +442,10 @@ def run_eval():
   obs = wenv.get_observations()
   org = env.scene.env_origins.clone()
   z0 = robot.data.root_link_pos_w[:, 2].clone()
+  xy0 = robot.data.root_link_pos_w[:, :2].clone()
+  travel = torch.zeros(n, device=dev)
+  cmd_sum, cmd_n = torch.zeros(3, device=dev), 0
+  herr_sum, herr_n = torch.zeros((), device=dev), torch.zeros((), device=dev)
   B = lambda: torch.zeros(n, dtype=torch.bool, device=dev)
   active, climbed, clean, limb, torso, fell, arr_end = ~B(), B(), B(), B(), B(), B(), B()
   knee, arm, clean_sus = B(), B(), B()
@@ -471,6 +479,26 @@ def run_eval():
       clean |= ok & ~limb
       clean_sus |= ok & ~sus_now
       dz_end[a], dist_end[a] = dz[a], t.goal_dist[a]
+      travel[a] = torch.norm(p[a, :2] - xy0[a], dim=1)
+      hh0 = robot.data.heading_w
+      he0 = torch.atan2(t.goal_dir_w[:, 1], t.goal_dir_w[:, 0]) - hh0
+      he0 = torch.atan2(torch.sin(he0), torch.cos(he0)).abs()
+      mv0 = a & (t.goal_dist > ARRIVE) & (_ >= 50)
+      if mv0.any(): herr_sum += he0[mv0].sum(); herr_n += mv0.sum()
+      if E("EVAL_TRACE", "0") == "1" and a.any():
+        hh = robot.data.heading_w
+        vw = robot.data.root_link_lin_vel_w[:, :2]
+        vf = torch.cos(hh) * vw[:, 0] + torch.sin(hh) * vw[:, 1]
+        vl = -torch.sin(hh) * vw[:, 0] + torch.cos(hh) * vw[:, 1]
+        he = torch.atan2(t.goal_dir_w[:, 1], t.goal_dir_w[:, 0]) - hh
+        he = torch.atan2(torch.sin(he), torch.cos(he))
+        vg = (vw * t.goal_dir_w).sum(dim=1)
+        c = t.command
+        mv = a & (t.goal_dist > ARRIVE)
+        row = torch.stack([c[:, 0], c[:, 1], c[:, 2], he.abs(), he, vf, vl, robot.data.root_link_ang_vel_w[:, 2], vg, t.goal_dist], dim=1)
+        if not hasattr(run_eval, "_tr"): run_eval._tr = []
+        run_eval._tr.append(torch.cat([row[mv].mean(dim=0) if mv.any() else torch.zeros(10, device=dev), mv.float().mean()[None]]).cpu())
+      cmd_sum += t.command[a].abs().mean(dim=0) if a.any() else 0; cmd_n += 1
       tilt_max[a] = torch.maximum(tilt_max[a], tilt[a])
       arr_end[a] = t.goal_dist[a] < ARRIVE
       if not active.any():
@@ -482,7 +510,12 @@ def run_eval():
     return (p + z * z / (2 * n) - z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n)
 
   r = lambda x: round(float(x), 3)
-  res = {"ckpt": os.path.basename(E("CKPT")), "terrain": KEEP[0], "h": h, "planner": PLANNER, "n": n, "risers": nris,
+  if hasattr(run_eval, "_tr"):
+    tr = torch.stack(run_eval._tr); k = int(round(0.5 / env.step_dt))
+    print("TRACE t cmd_vx cmd_vy cmd_wz |herr| herr v_fwd v_lat yawrate v_to_goal dist share_still_walking")
+    for i in range(0, len(tr), k):
+      print("TRACE %.1f " % (i * env.step_dt) + " ".join("%.2f" % x for x in tr[i:i + k].mean(dim=0)), flush=True)
+  res = {"ckpt": os.path.basename(E("CKPT")), "terrain": KEEP[0], "h": h, "planner": bool(PLANNER), "planner_mode": PLANNER, "planner_vx": PLANNER_VX, "speed": SPEED, "n": n, "risers": nris,
          "arrived_standing": r(arrived.float().mean()), "climbed": r(climbed.float().mean()),
          "climbed_wilson_low": r(wil(int(climbed.sum()))), "climbed_no_limb_contact": r(clean.float().mean()),
          "fell": r(fell.float().mean()), "limb_contact": r(limb.float().mean()),
@@ -490,7 +523,7 @@ def run_eval():
          "arm_contact": r(arm.float().mean()), "limb_contact_nofall": r(limb[~fell].float().mean()) if (~fell).any() else None,
          "climbed_no_sustained_limb": r(clean_sus.float().mean()),
          "median_dz_end": r(dz_end.median()), "median_dz_arrived": r(dz_end[arrived].median()) if arrived.any() else None,
-         "mean_goal_dist_end": r(dist_end.mean()), "max_tilt_median": r(tilt_max.median())}
+         "mean_goal_dist_end": r(dist_end.mean()), "median_travel_end": r(travel.median()), "mean_abs_heading_err_deg": r(torch.rad2deg(herr_sum / herr_n.clamp(min=1))), "mean_abs_cmd": [r(x) for x in cmd_sum / max(cmd_n, 1)], "max_tilt_median": r(tilt_max.median())}
   print("EVALRESULT", json.dumps(res), flush=True)
 
 
