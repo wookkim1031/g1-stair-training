@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: plan and decisions</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><a href="index.html">Summary</a><b>Plan and decisions</b><a href="sonic.html">Tests on the pretrained model</a><a href="scratch.html">Tests from scratch</a><a href="method.html">How results were judged</a><a href="papers.html">Papers</a></div><h1>Plan and decisions</h1><h2>The setup</h2>
+<div class="flow">
+<div><b>Robot and target</b>Unitree G1, 29 joints. Target: a stair with 17.9 cm risers and 30 cm treads; a second test at 22 cm.</div>
+<div><b>Route A: SONIC + add-on</b>SONIC is a pretrained whole-body motion-tracking model. It stays frozen; a small trained add-on gets a height scan of the ground (121 values) and corrects the 29 joint targets.</div>
+<div><b>Route B: from scratch</b>A new policy trained with PPO on generated stair terrain, with a height scan as input and a velocity command.</div>
+</div>
+<p>All tests ran in simulation (Isaac Lab for route A, mjlab / MuJoCo-Warp for route B). No robot hardware was moved.</p>
+
+<h2>Decision of 11 December: which three tests run on the GPUs</h2>
+<p>By midday on 11 December seven runs were going at once and it was no longer clear what each would tell us. All GPU runs were stopped. Four agent teams then went through three rounds to choose exactly three tests, one per GPU machine: a research team (web search), an evaluation team (reads our code and logs and looks for mistakes), an improvement team (proposes tests) and a judge. In rounds 2 and 3 the teams had to attack the judge's previous pick.</p>
+
+<h3>What we knew when the runs were stopped</h3>
+<table><tr><th>Run</th><th>State when stopped</th><th>What it says</th></tr>
+<tr><td>Goal reward, Isaac Lab, 4096 robots</td><td>Iteration 504: stair level 8.1 going up (about 18 to 20 cm), 7.9 going down. Share that ended standing at the goal: 70 % up, 61 % down, 94 % flat. 27 % fell.</td><td><span class="ok">First sign of climbing.</span> Not confirmed: nobody watched a rollout, it is a 37-joint robot model with hands, and the numbers mix all step heights.</td></tr>
+<tr><td>Goal reward, mjlab, 2048 robots</td><td>Iteration 373: all levels 0, nobody at the goal, robots fell after about 86 steps.</td><td>Nothing. See round 1 below.</td></tr>
+<tr><td>Speed reward with our step heights, mjlab (two runs)</td><td>Cancelled after about an hour, no numbers read.</td><td>Nothing.</td></tr></table>
+
+<h3>Thought process, round by round</h3>
+<table><tr><th>Round</th><th>What the teams found</th><th>What the judge did with it</th></tr>
+<tr><td>1</td><td>
+<b>Evaluation:</b> the mjlab run was stopped after 18 million samples. The Isaac Lab run had seen the same number at iteration 187, when it was also still falling everywhere. So the mjlab "zero" is not a result. The mjlab task also had no penalty for falling, random pushes from the first step, and still paid for speed tracking.<br>
+<b>Evaluation:</b> the Isaac Lab "70 % at the goal" can be too high. "Arrived" does not check that the robot is upright, and the goal can lie close enough to the stair to count from the last tread.<br>
+<b>Research:</b> the published goal-reaching method needs the long horizon of the second critic, not the second critic as such: two critics with the same horizon scored 12 %, one critic 20 %, two horizons 81 %. Its sparse reward needed 20 000 updates. A dense "toward the goal" reward still scored 68 % on terrain.</td>
+<td>Picked: (1) check the Isaac Lab checkpoint at fixed step heights, then train the same recipe on our 29-joint robot; (2) a fair mjlab rerun, one critic against two critics; (3) a speed-reward run on Colab.</td></tr>
+<tr><td>2</td><td>
+All three teams found a mistake in the judge's round-1 rule: "climbed" asked for 6.5 risers on a stair that has 6 or 7, so every test could have read 0 %.<br>
+<b>Research and improvement:</b> drop the two-critic arm. Our code used the same horizon for both critics, which is exactly the variant that failed in the paper, and 3000 iterations are too few for it.<br>
+<b>Evaluation:</b> in the port to our robot, change only the robot, so that a failure can be traced.</td>
+<td>Fixed the "climbed" rule (number of risers taken from the generated terrain, both feet past the last riser, upright, no body contact). Replaced the two-critic arm by an arm with pushes. Cut the mjlab run from 6000 to 3000 iterations after correcting the sample count.</td></tr>
+<tr><td>3</td><td>
+<b>Research and evaluation:</b> the two simulators build different stairs from the same settings: 7 risers in Isaac Lab, 6 in mjlab. The check must count them per simulator.<br>
+<b>Research:</b> mjlab never ends an episode for kneeling or crawling; add a torso-contact stop and log knee and hand contact.<br>
+<b>Improvement:</b> the speed-reward test on Colab needs about 40 new untested lines and, at this length, a failure would only mean "too few samples".</td>
+<td>Replaced the Colab speed-reward test by a second seed of the mjlab test. A test whose failure cannot be read is waste; a second seed tells us whether the mjlab result is luck.</td></tr></table>
+
+<h3>The three tests</h3>
+<table><tr><th>Machine</th><th>Test</th><th>Question</th><th>Pass rule</th></tr>
+<tr><td>Local workstation (Isaac Lab)</td><td>Check the saved checkpoint at fixed heights (flat, 10, 17.9, 22 cm; up and down; 1024 episodes each). Then train the same recipe on the 29-joint G1, 4096 robots, 3000 iterations, and check it the same way.</td><td>Was level 8 real climbing, and does the recipe still work on our robot?</td><td>29-joint robot at 17.9 cm: lower 95 % bound of "climbed" at least 60 % up and 60 % down; flat: at least 95 % arrive, at most 2 % fall.</td></tr>
+<tr><td>Kaggle (2 GPUs)</td><td>mjlab goal task brought in line with the Isaac Lab recipe (fall penalty, no speed-tracking reward, same weights, 16 s episodes, goals within 30 degrees of a tile axis, torso-contact stop). Arm A without pushes, arm B with pushes. 2048 robots, 3000 iterations, then the same fixed-height check.</td><td>Does the 29-joint mjlab setup take off on stairs, and do pushes stop it?</td><td>Take-off: at least 30 % climb 10 cm. Pass: lower bound at 17.9 cm at least 50 % up and down, flat at least 95 %.</td></tr>
+<tr><td>Colab (1 GPU)</td><td>Arm A again with a second seed, 2800 iterations.</td><td>Is the mjlab result repeatable or seed luck?</td><td>At least 30 % climb 10 cm and the 17.9 cm value within 10 points of arm A.</td></tr></table>
+<p>The judge's own guesses before the results, so they can be checked later: the Isaac Lab checkpoint climbs 40 to 60 % going up at 17.9 cm; mjlab arm A takes off between iteration 1000 and 1500; pushes cost less than 10 points.</p>
+
+<h3>What was rejected, and why</h3>
+<ul><li><b>Sparse goal reward and two critics now:</b> needs separate horizons and about 10 000 or more iterations; at 3000 it would read 0 and prove nothing. It is the next long run if the mjlab test passes.</li>
+<li><b>Speed-tracking reward as one of the three:</b> published work says it can climb 18 to 23 cm with a height scan and a fall penalty, but the run we could afford here could not be read if it failed.</li>
+<li><b>Continuing the 37-joint Isaac Lab run as the main job:</b> it improves a robot we cannot deploy. Kept only as a diagnostic.</li>
+<li><b>Giving the Isaac Lab policy a speed command right away:</b> a second change before the first one (the robot) is proven.</li></ul>
+
+<h3>Open risks</h3>
+<ul><li>The 29-joint robot model may not load in Isaac Lab without a download; the fallback is to convert the mjlab model, which adds porting risk.</li>
+<li>The new torso-contact stop in mjlab could change early learning.</li>
+<li>One seed on the workstation.</li>
+<li>The workstation cannot render, so there is no video. Nothing counts as a winner before a replay in a second simulator.</li>
+<li>The Colab run dies if the laptop sleeps.</li>
+<li>The paper numbers above were collected by the research team through web search and were not re-checked against the papers by a second reader.</li></ul>
+
+<h2>What we are trying: all approaches</h2>
+<table><tr><th>#</th><th>Approach</th><th>How it works</th><th>Simulator</th><th>State on 11 December</th></tr>
+<tr><td>1</td><td>SONIC alone</td><td>Pretrained whole-body motion tracker follows a stair-climbing motion clip. No view of the ground.</td><td>Isaac Lab</td><td><span class="bad">Fails</span> above 6 cm steps</td></tr>
+<tr><td>2</td><td>Add-on outside SONIC</td><td>SONIC stays frozen. A small network sees a height scan and corrects the 29 joint targets.</td><td>Isaac Lab</td><td><span class="bad">Fails</span>: finishes clips, 0 to 4 % climb</td></tr>
+<tr><td>3</td><td>Adapters inside SONIC (LoRA)</td><td>Small trainable layers inside the frozen SONIC network, trained on stair clips.</td><td>Isaac Lab</td><td><span class="bad">Fails</span>: eight segments, robot learns shorter steps</td></tr>
+<tr><td>4</td><td>New policy, speed command</td><td>Trained from scratch with PPO. Input: body state, height scan, wanted speed. Reward: match the wanted speed.</td><td>mjlab</td><td>Stock task: no stair progress. With our step heights: running, kept as the comparison</td></tr>
+<tr><td>5</td><td>New policy, goal reward</td><td>Same network and input, but the command points at a goal behind the stairs. Reward: getting closer to the goal and standing at it.</td><td>mjlab and Isaac Lab</td><td>Isaac Lab, 37-joint robot: climbs 17.9 cm, 99 % up and down in the fixed-height check. 29-joint port: still falling, being fixed. mjlab: training at mid stair levels</td></tr>
+<tr><td>6</td><td>Goal reward with two critics</td><td>As 5, with two value networks: one judges the goal rewards, one judges the walking-style rewards. Their advantages are normalised separately and added.</td><td>mjlab</td><td>Written and load-tested. Set aside until a long run is possible (see decision)</td></tr>
+<tr><td>7</td><td>Camera or depth image instead of height scan</td><td>What a published goal-reaching stair method uses, together with a terrain decoder.</td><td>-</td><td>Not started. Only if 5 and 6 are not enough</td></tr></table>
+
+<h3>The policy in approaches 5 and 6</h3>
+<div class="flow">
+<div><b>Input</b>Body speed and tilt, joint angles and speeds, last action, a height scan of the ground around the robot, and a 3-value command (forward, sideways, turn) that always points at the goal.</div>
+<div><b>Policy network</b>A small fully connected network. Output: 29 joint position targets, 50 times per second.</div>
+<div><b>Terrain</b>Stairs up, stairs down and flat ground. Ten levels from 2 cm to 22 cm step height, 30 cm treads. Our 17.9 cm stair is about level 7.</div>
+<div><b>Reward</b>Speed toward the goal measured in the world, a bonus for standing at the goal, plus the usual terms for upright posture, smooth actions and clean foot placement.</div>
+<div><b>Curriculum</b>A robot that arrives moves to higher steps. A robot that covers less than half the way moves to lower steps.</div>
+</div>
+<p>Why the change from approach 4 to 5: a speed reward measured in the robot's own frame can be collected by stepping on the spot in front of a stair. A goal behind the stair cannot be reached without climbing it. The command keeps the same three values a navigation planner sends, so the policy can later be driven by the planner without changes.</p>
+<p>Training method for 4 to 6: PPO, 2048 simulated robots in parallel (4096 in Isaac Lab), free cloud GPUs (Kaggle, Colab) for mjlab and one local workstation GPU for Isaac Lab.</p>
+
+<h2>The plan</h2>
+<table><tr><th>Step</th><th>What</th><th>Pass rule</th><th>State</th></tr>
+<tr><td>1</td><td>The three tests chosen on 11 December (approach 5 in both simulators)</td><td>See the decision section: share of robots that really climb at fixed 10, 17.9 and 22 cm</td><td>Running</td></tr>
+<tr><td>2</td><td>Long run of the best variant</td><td>Stair level reaches 7 or more (17.9 cm)</td><td>Open</td></tr>
+<tr><td>3</td><td>Honest evaluation on fixed stairs of 17.9 cm and 22 cm, up and down, several seeds, with videos</td><td>"Climbed" counted by where the robot ends, not by a finished clip</td><td>Open</td></tr>
+<tr><td>4</td><td>Check the same policy in a second physics engine</td><td>Climb rate does not collapse</td><td>Open</td></tr>
+<tr><td>5</td><td>Match the robot model. The Isaac Lab run uses the stock G1 model with hands (37 joints); our robot has 29 joints.</td><td>Trained on the 29-joint model</td><td>Open</td></tr>
+<tr><td>6</td><td>Drive the policy from the navigation planner in the simulated hall</td><td>Robot follows planner commands across a stair</td><td>Open</td></tr>
+<tr><td>7</td><td>Hardware, only after steps 1 to 6 pass: a low two-step stair, robot secured on a gantry, started by a person</td><td>-</td><td>Not planned yet</td></tr></table>
+<p>If the mjlab test passes, the next long run is approach 6 with separate horizons. If nothing climbs on the 29-joint robot, the next thing to try is approach 7 (camera input and terrain decoder), not a longer run of the same setup.</p>
+
+</body></html>

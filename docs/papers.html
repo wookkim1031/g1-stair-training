@@ -1,0 +1,238 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: papers</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><a href="index.html">Summary</a><a href="plan.html">Plan and decisions</a><a href="sonic.html">Tests on the pretrained model</a><a href="scratch.html">Tests from scratch</a><a href="method.html">How results were judged</a><b>Papers</b></div><h1>Papers: what was read and what it means for the stair policy</h1>
+<p class="sub">Literature session of 11 December 2026. Numbers in square brackets point to the source list at the bottom.</p>
+<div class="box"><b>Read this first</b><ul>
+<li>Almost all G1 stair sources are preprints from 2025 and 2026 that have not been peer reviewed. Each tests its own method against its own baselines.</li>
+<li>Most numbers were read through a summarising tool, not from the PDF. They must be checked against the paper before anyone cites them.</li>
+<li>Sources marked "unchecked" in the list were not opened by the source critic.</li></ul></div>
+
+<h2>How the papers were read</h2>
+<div class="flow">
+<div><b>1. Twelve angles</b>One reader per angle: blind stairs, stairs with a camera or LiDAR, clearance and collision, posture, command following, terrain and curriculum, training recipe, real-robot transfer, pretrained controllers, open code, descending, evaluation.</div>
+<div><b>2. A critic per angle</b>A second agent opened the cited sources and checked each key claim. Claims that did not hold were dropped or corrected.</div>
+<div><b>3. Six gap topics</b>A second round on what the first missed: why policies crouch, constraints instead of penalties, motion priors, model-based methods, contact accuracy, safety. This round was not checked by a critic.</div>
+<div><b>4. Direction critic and editor</b>One agent challenged our own plan. One editor merged everything into a single report. 33 agents in total.</div>
+</div>
+
+<h2>The method families, as diagrams</h2>
+<p>These are simplified drawings of the families the papers fall into, not the exact network of any single paper. The box with the blue border is the part that is trained.</p>
+<figure><svg viewBox="0 0 720 110" role="img" aria-label="A. Blind policy: no view of the ground"><title>A. Blind policy: no view of the ground</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">A. Blind policy: no view of the ground</text>
+<text x="8" y="54" class="ax">on the</text>
+<text x="8" y="68" class="ax">robot</text>
+<rect x="96.0" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="47.0" class="tx" text-anchor="middle">joint sensors,</text>
+<text x="188.7" y="61.0" class="tx" text-anchor="middle">tilt sensor,</text>
+<text x="188.7" y="75.0" class="tx" text-anchor="middle">speed command</text>
+<line x1="284.3" y1="57.0" x2="307.3" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="30" width="185.3" height="54" rx="6" class="bxa"/>
+<text x="404.0" y="54.0" class="tx" text-anchor="middle">network with</text>
+<text x="404.0" y="68.0" class="tx" text-anchor="middle">memory</text>
+<line x1="499.7" y1="57.0" x2="522.7" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="54.0" class="tx" text-anchor="middle">29 joint</text>
+<text x="619.3" y="68.0" class="tx" text-anchor="middle">targets</text>
+</svg><figcaption>Used in [1] and as the blind baseline in [2] and [3]. The robot feels the steps through its recent sensor history, so it needs memory; a plain network did poorly in [1]. A blind biped did 8 of 10 real climbs in [1]; blind G1 results in simulation disagree widely (98 % in [3], 52 % in [2], with different rules).</figcaption></figure>
+<figure><svg viewBox="0 0 720 190" role="img" aria-label="B. Teacher and student: the most common design with a camera or LiDAR"><title>B. Teacher and student: the most common design with a camera or LiDAR</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">B. Teacher and student: the most common design with a camera or LiDAR</text>
+<text x="8" y="54" class="ax">training</text>
+<text x="8" y="68" class="ax">step 1</text>
+<rect x="96.0" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="54.0" class="tx" text-anchor="middle">exact ground heights</text>
+<text x="188.7" y="68.0" class="tx" text-anchor="middle">from the simulator</text>
+<line x1="284.3" y1="57.0" x2="307.3" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="30" width="185.3" height="54" rx="6" class="bxa"/>
+<text x="404.0" y="61.0" class="tx" text-anchor="middle">teacher policy</text>
+<line x1="499.7" y1="57.0" x2="522.7" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="54.0" class="tx" text-anchor="middle">29 joint</text>
+<text x="619.3" y="68.0" class="tx" text-anchor="middle">targets</text>
+<text x="8" y="134" class="ax">training</text>
+<text x="8" y="148" class="ax">step 2,</text>
+<text x="8" y="162" class="ax">robot</text>
+<rect x="96.0" y="110" width="131.5" height="54" rx="6" class="bx"/>
+<text x="161.8" y="134.0" class="tx" text-anchor="middle">camera or LiDAR,</text>
+<text x="161.8" y="148.0" class="tx" text-anchor="middle">noisy and delayed</text>
+<line x1="230.5" y1="137.0" x2="253.5" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="257.5" y="110" width="131.5" height="54" rx="6" class="bx"/>
+<text x="323.2" y="134.0" class="tx" text-anchor="middle">terrain encoder</text>
+<text x="323.2" y="148.0" class="tx" text-anchor="middle">rebuilds the heights</text>
+<line x1="392.0" y1="137.0" x2="415.0" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="419.0" y="110" width="131.5" height="54" rx="6" class="bxa"/>
+<text x="484.8" y="134.0" class="tx" text-anchor="middle">student policy</text>
+<text x="484.8" y="148.0" class="tx" text-anchor="middle">copies the teacher</text>
+<line x1="553.5" y1="137.0" x2="576.5" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="580.5" y="110" width="131.5" height="54" rx="6" class="bx"/>
+<text x="646.2" y="134.0" class="tx" text-anchor="middle">29 joint</text>
+<text x="646.2" y="148.0" class="tx" text-anchor="middle">targets</text>
+</svg><figcaption>Used in [12], [13], [14], [16] and [17]. A teacher learns with perfect ground heights. A student then learns to act the same way from noisy sensor data. The papers model the sensor errors in detail: gain and offset errors, dropouts, and 100 to 200 ms delay.</figcaption></figure>
+<figure><svg viewBox="0 0 720 190" role="img" aria-label="C. One policy with a height scan (what we train)"><title>C. One policy with a height scan (what we train)</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">C. One policy with a height scan (what we train)</text>
+<text x="8" y="54" class="ax">training</text>
+<text x="8" y="68" class="ax">and robot</text>
+<rect x="96.0" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="47.0" class="tx" text-anchor="middle">height scan with noise,</text>
+<text x="188.7" y="61.0" class="tx" text-anchor="middle">joint sensors,</text>
+<text x="188.7" y="75.0" class="tx" text-anchor="middle">forward speed + turn</text>
+<line x1="284.3" y1="57.0" x2="307.3" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="30" width="185.3" height="54" rx="6" class="bxa"/>
+<text x="404.0" y="61.0" class="tx" text-anchor="middle">one policy</text>
+<line x1="499.7" y1="57.0" x2="522.7" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="54.0" class="tx" text-anchor="middle">29 joint</text>
+<text x="619.3" y="68.0" class="tx" text-anchor="middle">targets</text>
+<text x="8" y="134" class="ax">training</text>
+<text x="8" y="148" class="ax">only</text>
+<rect x="96.0" y="110" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="134.0" class="tx" text-anchor="middle">exact state of the</text>
+<text x="188.7" y="148.0" class="tx" text-anchor="middle">robot and the ground</text>
+<line x1="284.3" y1="137.0" x2="307.3" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="110" width="185.3" height="54" rx="6" class="bx"/>
+<text x="404.0" y="134.0" class="tx" text-anchor="middle">critic: judges how</text>
+<text x="404.0" y="148.0" class="tx" text-anchor="middle">good a state is</text>
+<line x1="499.7" y1="137.0" x2="522.7" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="110" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="134.0" class="tx" text-anchor="middle">reward terms:</text>
+<text x="619.3" y="148.0" class="tx" text-anchor="middle">progress, contact, posture</text>
+</svg><figcaption>Our task, and close to [5] and to the stock tasks in [29], [31] and [32]. The policy reads a noisy height scan directly. The second row exists only in training. This is the simplest design; the teacher-and-student step in B becomes relevant once the scan comes from a real sensor.</figcaption></figure>
+<figure><svg viewBox="0 0 720 190" role="img" aria-label="D. Motion prior: human clips as a style teacher"><title>D. Motion prior: human clips as a style teacher</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">D. Motion prior: human clips as a style teacher</text>
+<text x="8" y="54" class="ax">training</text>
+<text x="8" y="68" class="ax">and robot</text>
+<rect x="96.0" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="54.0" class="tx" text-anchor="middle">sensors and</text>
+<text x="188.7" y="68.0" class="tx" text-anchor="middle">speed command</text>
+<line x1="284.3" y1="57.0" x2="307.3" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="30" width="185.3" height="54" rx="6" class="bxa"/>
+<text x="404.0" y="61.0" class="tx" text-anchor="middle">policy</text>
+<line x1="499.7" y1="57.0" x2="522.7" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="54.0" class="tx" text-anchor="middle">29 joint</text>
+<text x="619.3" y="68.0" class="tx" text-anchor="middle">targets</text>
+<text x="8" y="134" class="ax">training</text>
+<text x="8" y="148" class="ax">only</text>
+<rect x="96.0" y="110" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="134.0" class="tx" text-anchor="middle">recorded human</text>
+<text x="188.7" y="148.0" class="tx" text-anchor="middle">walking and stair clips</text>
+<line x1="284.3" y1="137.0" x2="307.3" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="110" width="185.3" height="54" rx="6" class="bxa"/>
+<text x="404.0" y="134.0" class="tx" text-anchor="middle">discriminator: does this</text>
+<text x="404.0" y="148.0" class="tx" text-anchor="middle">look like the clips?</text>
+<line x1="499.7" y1="137.0" x2="522.7" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="110" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="134.0" class="tx" text-anchor="middle">style reward</text>
+<text x="619.3" y="148.0" class="tx" text-anchor="middle">added to the task reward</text>
+</svg><figcaption>Used in [5], [20], [34] and based on [37]. A second network compares the robot's motion with human clips and pays a style reward. One paper reports 0 % on stairs up without it [20]. No paper reports pelvis height or knee angle with and without the prior, and stair clips with matching terrain are scarce.</figcaption></figure>
+<figure><svg viewBox="0 0 720 110" role="img" aria-label="E. Pretrained motion tracker with a terrain branch"><title>E. Pretrained motion tracker with a terrain branch</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">E. Pretrained motion tracker with a terrain branch</text>
+<text x="8" y="54" class="ax">robot</text>
+<rect x="96.0" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="54.0" class="tx" text-anchor="middle">reference motion or</text>
+<text x="188.7" y="68.0" class="tx" text-anchor="middle">motion generator</text>
+<line x1="284.3" y1="57.0" x2="307.3" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="30" width="185.3" height="54" rx="6" class="bxa"/>
+<text x="404.0" y="47.0" class="tx" text-anchor="middle">pretrained tracker</text>
+<text x="404.0" y="61.0" class="tx" text-anchor="middle">+ new height-map branch,</text>
+<text x="404.0" y="75.0" class="tx" text-anchor="middle">whole network retrained</text>
+<line x1="499.7" y1="57.0" x2="522.7" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="54.0" class="tx" text-anchor="middle">29 joint</text>
+<text x="619.3" y="68.0" class="tx" text-anchor="middle">targets</text>
+</svg><figcaption>Used in [57], [58] and [59]. Large motion trackers such as [61] and [62] are trained on flat ground and state no stair ability. The papers that put one on stairs add a height-map input and retrain the network. None does it with a small add-on beside a frozen model, which is the route that failed for us.</figcaption></figure>
+<figure><svg viewBox="0 0 720 190" role="img" aria-label="F. Planner as a teacher during training"><title>F. Planner as a teacher during training</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">F. Planner as a teacher during training</text>
+<text x="8" y="54" class="ax">training</text>
+<text x="8" y="68" class="ax">only</text>
+<rect x="96.0" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="61.0" class="tx" text-anchor="middle">exact ground heights</text>
+<line x1="284.3" y1="57.0" x2="307.3" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="30" width="185.3" height="54" rx="6" class="bxa"/>
+<text x="404.0" y="54.0" class="tx" text-anchor="middle">foothold planner picks</text>
+<text x="404.0" y="68.0" class="tx" text-anchor="middle">where the foot should land</text>
+<line x1="499.7" y1="57.0" x2="522.7" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="30" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="54.0" class="tx" text-anchor="middle">reward for landing there;</text>
+<text x="619.3" y="68.0" class="tx" text-anchor="middle">target shown to the critic</text>
+<text x="8" y="134" class="ax">robot</text>
+<rect x="96.0" y="110" width="185.3" height="54" rx="6" class="bx"/>
+<text x="188.7" y="134.0" class="tx" text-anchor="middle">height map and</text>
+<text x="188.7" y="148.0" class="tx" text-anchor="middle">joint sensors</text>
+<line x1="284.3" y1="137.0" x2="307.3" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="311.3" y="110" width="185.3" height="54" rx="6" class="bxa"/>
+<text x="404.0" y="134.0" class="tx" text-anchor="middle">policy alone,</text>
+<text x="404.0" y="148.0" class="tx" text-anchor="middle">no planner on board</text>
+<line x1="499.7" y1="137.0" x2="522.7" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="526.7" y="110" width="185.3" height="54" rx="6" class="bx"/>
+<text x="619.3" y="134.0" class="tx" text-anchor="middle">29 joint</text>
+<text x="619.3" y="148.0" class="tx" text-anchor="middle">targets</text>
+</svg><figcaption>Used in [10] and [71]. A simple planner picks foot targets during training and the policy is paid to hit them. On the robot the policy runs alone. Foothold search in [10] takes about 4 ms for 4096 robots.</figcaption></figure>
+<figure><svg viewBox="0 0 720 110" role="img" aria-label="G. Navigation on top of the walking policy"><title>G. Navigation on top of the walking policy</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">G. Navigation on top of the walking policy</text>
+<text x="8" y="54" class="ax">robot</text>
+<rect x="96.0" y="30" width="99.2" height="54" rx="6" class="bx"/>
+<text x="145.6" y="61.0" class="tx" text-anchor="middle">map and goal</text>
+<line x1="198.2" y1="57.0" x2="221.2" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="225.2" y="30" width="99.2" height="54" rx="6" class="bx"/>
+<text x="274.8" y="61.0" class="tx" text-anchor="middle">path planner</text>
+<line x1="327.4" y1="57.0" x2="350.4" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="354.4" y="30" width="99.2" height="54" rx="6" class="bx"/>
+<text x="404.0" y="54.0" class="tx" text-anchor="middle">forward speed</text>
+<text x="404.0" y="68.0" class="tx" text-anchor="middle">+ turn rate</text>
+<line x1="456.6" y1="57.0" x2="479.6" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="483.6" y="30" width="99.2" height="54" rx="6" class="bxa"/>
+<text x="533.2" y="54.0" class="tx" text-anchor="middle">walking and</text>
+<text x="533.2" y="68.0" class="tx" text-anchor="middle">stair policy</text>
+<line x1="585.8" y1="57.0" x2="608.8" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="612.8" y="30" width="99.2" height="54" rx="6" class="bx"/>
+<text x="662.4" y="54.0" class="tx" text-anchor="middle">29 joint</text>
+<text x="662.4" y="68.0" class="tx" text-anchor="middle">targets</text>
+</svg><figcaption>Used in [20], [39] and [40], and the layout we aim for with a standard path planner. Recent stair papers restrict the command to forward speed plus turn, which matches our face-the-goal fix.</figcaption></figure>
+
+<h2>What the papers say, by topic</h2>
+<table><tr><th>Topic</th><th>Main point</th><th>Meaning for us</th></tr>
+<tr><td>Shin and knee contact</td><td>Default humanoid tasks barely price it. Papers that do use weights from 0.001 to 15, on different scales [3][9][12][21][22][23]. No paper tests a shin penalty with and without.</td><td>Our contact penalty is a trial, not a known recipe. The strength matters: five times the weight cut touches from 100 to 29 %.</td></tr>
+<tr><td>Clearance before the touch</td><td>A penalty for moving the foot toward a riser or landing on an edge [5]; a shin-to-edge clearance term in an open repository [4].</td><td>Candidates for the next arms. The weights in [5] are not fully given.</td></tr>
+<tr><td>Posture</td><td>Upright gaits come from three terms: pelvis height, torso orientation, small penalties on hips, waist and arms [5][14][28]. A height reward measured above the standing feet works on stairs [4][14].</td><td>Built as an option (stand-tall reward, pelvis pitch penalty). No paper gives a lean limit.</td></tr>
+<tr><td>Command following</td><td>Forward speed plus turn only [20][39][41]. Wide tracking rewards let a slow robot earn almost full reward [73].</td><td>Matches our fix. A narrower tracking reward is built as an option.</td></tr>
+<tr><td>Terrain and curriculum</td><td>Move up a level after walking off the tile, down when covering less than half the commanded distance [23][29]. Other rules: three successes in a row [28].</td><td>"Move up only after a clean climb" is built as an option.</td></tr>
+<tr><td>Training length</td><td>1 500 to 50 000 iterations, often 8 000 or more for stairs [14][23][42][50].</td><td>Ours are 3 000. A 12 000-iteration run is going.</td></tr>
+<tr><td>Real G1 results</td><td>Short tests: 8 of 10 on 15 cm steps [28], all passed on 12 cm [41], 15 cm stairs shown without counts [5].</td><td>Nobody reports a real G1 on 17.9 cm risers with counts. Real trials are 5 to 30 per cell.</td></tr>
+<tr><td>Going down</td><td>The weaker direction in several papers [3][64]. Terms exist for sole overhang and touchdown position [51].</td><td>In our runs down is the easier direction so far.</td></tr>
+<tr><td>Evaluation</td><td>Success rules differ and none checks heading or style [1][6][20][23]. Simulation success can hide edge problems that cost 20 to 40 points on the real robot [20].</td><td>We need our own strict check; see <a href="method.html">How results were judged</a>.</td></tr>
+<tr><td>Constraints instead of penalties</td><td>End the episode with a probability that grows with the violation [65]; limits on contact probability [66][67]. Unchecked.</td><td>Held back; our "end at the first knee touch" arm is a crude version.</td></tr></table>
+
+<h2>What the source critics threw out</h2>
+<ul><li>An edge-penalty result attributed to [26] is not in the paper.</li>
+<li>Two "collision" weights quoted as shin penalties ([42] and [29]) are penalties for the robot touching itself.</li>
+<li>"Blind methods only reach 10 cm" [13] is contradicted by [1] and [3].</li>
+<li>A reading of [5] that its penalty speeds up the curriculum by 1 000 iterations was wrong.</li>
+<li>Several failure causes and one "0.32 m riser" claim could not be confirmed.</li>
+<li>One idea from the papers was tested by us and ruled out: that the thick shin shape in the robot model causes the knocks. See <a href="method.html">How results were judged</a>.</li></ul>
+
+<h2>What the direction critic said about our plan</h2>
+<ul><li>Training from scratch with a height scan is defensible and is what most G1 stair papers do.</li>
+<li>The open spot in the literature is a stair policy driven by a standard path planner, reported with honest contact and posture numbers.</li>
+<li>The real robot differs from the simulation in ways not yet modelled: sensor blind zones and delay, and motor torque limits.</li></ul>
+
+<h2>Sources</h2>
+<ol class="src"><li value="1">Blind Bipedal Stair Traversal via Sim-to-Real Reinforcement Learning (Siekmann et al.), <a href="https://arxiv.org/html/2105.08328">https://arxiv.org/html/2105.08328</a>, paper (RSS), 2021</li><li value="2">Explicit Stair Geometry Conditioning for Robust Humanoid Locomotion, <a href="https://arxiv.org/html/2605.09944">https://arxiv.org/html/2605.09944</a>, preprint, 2026</li><li value="3">Architecture Is All You Need: Diversity-Enabled Sweet Spots for Robust Humanoid Locomotion, <a href="https://arxiv.org/html/2510.14947">https://arxiv.org/html/2510.14947</a>, preprint, 2025</li><li value="4">mjlab_blind_perception (G1 blind stair climbing in mjlab), <a href="https://github.com/qiaomu-shen/mjlab_blind_perception">https://github.com/qiaomu-shen/mjlab_blind_perception</a>, code, 2026 (README checked; reward files unchecked)</li><li value="5">Omnidirectional Humanoid Locomotion on Stairs via Unsafe Stepping Penalty and Sparse LiDAR Elevation Mapping, <a href="https://arxiv.org/html/2603.07928v1">https://arxiv.org/html/2603.07928v1</a>, preprint, 2026</li><li value="6">Reinforcement Learning for Blind Stair Climbing with Legged and Wheeled-Legged Robots, <a href="https://arxiv.org/html/2402.06143v1">https://arxiv.org/html/2402.06143v1</a>, preprint, 2024</li><li value="7">Learning Vision-Based Bipedal Locomotion for Challenging Terrain (Duan et al.), <a href="https://arxiv.org/html/2309.14594">https://arxiv.org/html/2309.14594</a>, paper, 2023</li><li value="8">Learning Humanoid Locomotion with World Model Reconstruction (WMR), <a href="https://arxiv.org/html/2502.16230">https://arxiv.org/html/2502.16230</a>, preprint, 2025</li><li value="9">CAP: Continuously Adaptive Perception-Blind Humanoid Locomotion via Learned Denoising, <a href="https://arxiv.org/html/2609.11553">https://arxiv.org/html/2609.11553</a>, preprint, 2026</li><li value="10">FastStair: Learning to Run Up Stairs with Humanoid Robots, <a href="https://arxiv.org/html/2601.10365v1">https://arxiv.org/html/2601.10365v1</a>, preprint, 2026</li><li value="11">HugWBC: A Unified and General Humanoid Whole-Body Controller, <a href="https://arxiv.org/html/2502.03206v3">https://arxiv.org/html/2502.03206v3</a>, preprint, 2025 (unchecked; not cited for numbers)</li><li value="12">Humanoid Parkour Learning, <a href="https://arxiv.org/html/2406.10759">https://arxiv.org/html/2406.10759</a>, paper (CoRL), 2024</li><li value="13">Learning Humanoid Locomotion with Perceptive Internal Model (PIM), <a href="https://arxiv.org/html/2411.14386">https://arxiv.org/html/2411.14386</a>, preprint, 2024</li><li value="14">Gait-Adaptive Perceptive Humanoid Locomotion with Real-Time Under-Base Terrain Reconstruction, <a href="https://arxiv.org/html/2512.07464v1">https://arxiv.org/html/2512.07464v1</a>, preprint, 2025</li><li value="15">Gallant: Voxel Grid-based Humanoid Locomotion and Local-navigation across 3-D Constrained Terrains, <a href="https://arxiv.org/html/2511.14625v1">https://arxiv.org/html/2511.14625v1</a>, preprint, 2025</li><li value="16">Learning Perceptive Humanoid Locomotion over Challenging Terrain (HPC), <a href="https://arxiv.org/html/2503.00692v3">https://arxiv.org/html/2503.00692v3</a>, preprint, 2025</li><li value="17">RPL: Learning Robust Humanoid Perceptive Locomotion on Challenging Terrains, <a href="https://arxiv.org/html/2602.03002">https://arxiv.org/html/2602.03002</a>, preprint, 2026</li><li value="18">ADAPT: adaptive-radius elevation and vertical distance maps, <a href="https://arxiv.org/html/2603.16328">https://arxiv.org/html/2603.16328</a>, preprint, 2026</li><li value="19">SOLO: Stable Omni-terrain Long-Horizon Perceptive Humanoid Locomotion, <a href="https://arxiv.org/html/2608.26583">https://arxiv.org/html/2608.26583</a>, preprint, 2026</li><li value="20">Hiking in the Wild: A Scalable Perceptive Parkour Framework for Humanoids, <a href="https://arxiv.org/html/2601.07718">https://arxiv.org/html/2601.07718</a>, preprint, 2026</li><li value="21">Extreme Parkour with Legged Robots (paper and code), <a href="https://arxiv.org/html/2309.14341">https://arxiv.org/html/2309.14341</a>, paper (ICRA) and code, 2023</li><li value="22">Learning robust perceptive locomotion for quadrupedal robots in the wild (Miki et al.), <a href="https://ar5iv.labs.arxiv.org/html/2201.08117">https://ar5iv.labs.arxiv.org/html/2201.08117</a>, paper (Science Robotics), 2022</li><li value="23">Learning to Walk in Minutes Using Massively Parallel Deep RL (Rudin et al.), <a href="https://arxiv.org/html/2109.11978">https://arxiv.org/html/2109.11978</a>, paper (CoRL), 2021</li><li value="24">CBF-RL: Safety Filtering Reinforcement Learning in Training with Control Barrier Functions, <a href="https://arxiv.org/html/2510.14959">https://arxiv.org/html/2510.14959</a>, preprint, 2025</li><li value="25">World-Model-Augmented Visual Locomotion for Humanoids on Foothold-Constrained Terrain (WM-LOCO), <a href="https://arxiv.org/html/2609.02542">https://arxiv.org/html/2609.02542</a>, preprint, 2026</li><li value="26">TactileStep: Sole Tactile Learning for Humanoid Locomotion, <a href="https://arxiv.org/html/2609.28959">https://arxiv.org/html/2609.28959</a>, preprint, 2026</li><li value="27">UniPoint: Unified Point-Level Sensor Fusion for Humanoid Locomotion, <a href="https://arxiv.org/html/2609.23666">https://arxiv.org/html/2609.23666</a>, preprint, 2026</li><li value="28">BeamDojo: Learning Agile Humanoid Locomotion on Sparse Footholds, <a href="https://arxiv.org/html/2502.10363">https://arxiv.org/html/2502.10363</a>, paper (RSS), 2025</li><li value="29">mjlab (velocity task config, G1 config and constants, g1.xml, curriculums.py, terrain config, reward manager), <a href="https://github.com/mujocolab/mjlab">https://github.com/mujocolab/mjlab</a>, code, 2026 (main branch; parts unchecked)</li><li value="30">unitree_rl_gym G1 config, <a href="https://raw.githubusercontent.com/unitreerobotics/unitree_rl_gym/main/legged_gym/envs/g1/g1_config.py">https://raw.githubusercontent.com/unitreerobotics/unitree_rl_gym/main/legged_gym/envs/g1/g1_config.py</a>, code, 2024–2025</li><li value="31">unitree_rl_lab G1 29-DoF velocity config, <a href="https://github.com/unitreerobotics/unitree_rl_lab">https://github.com/unitreerobotics/unitree_rl_lab</a>, code, 2025</li><li value="32">Isaac Lab v2.1.0 G1 rough config and mdp rewards, <a href="https://github.com/isaac-sim/IsaacLab">https://github.com/isaac-sim/IsaacLab</a>, code, 2025</li><li value="33">legged_gym base environment, <a href="https://github.com/leggedrobotics/legged_gym">https://github.com/leggedrobotics/legged_gym</a>, code, 2021</li><li value="34">Multi-Gait Learning for Humanoid Robots Using RL with Selective Adversarial Motion Prior, <a href="https://arxiv.org/html/2604.19102">https://arxiv.org/html/2604.19102</a>, preprint, 2026</li><li value="35">Learning Bipedal Walking On Planned Footsteps For Humanoid Robots, <a href="https://arxiv.org/html/2207.12644">https://arxiv.org/html/2207.12644</a>, paper (Humanoids), 2022</li><li value="36">Visual Imitation Enables Contextual Humanoid Control (VideoMimic), <a href="https://arxiv.org/html/2505.03729v5">https://arxiv.org/html/2505.03729v5</a>, preprint, 2025</li><li value="37">AMP: Adversarial Motion Priors for Stylized Physics-Based Character Control, <a href="https://arxiv.org/html/2104.02180">https://arxiv.org/html/2104.02180</a>, paper (SIGGRAPH), 2021</li><li value="38">HuMBLE: Human Motion-Driven Behavior Learning for Embodied Locomotion, <a href="https://arxiv.org/html/2610.10489">https://arxiv.org/html/2610.10489</a>, preprint, 2026</li><li value="39">GuideWalk: Learning Unified Autonomous Navigation and Locomotion for Humanoid Robots across Versatile Terrains, <a href="https://arxiv.org/html/2606.10449">https://arxiv.org/html/2606.10449</a>, preprint, 2026</li><li value="40">Terrain Consistent Reference-Guided RL for Humanoid Navigation Autonomy, <a href="https://arxiv.org/html/2605.15517">https://arxiv.org/html/2605.15517</a>, preprint, 2026</li><li value="41">GLAD: Global-Local Attention Decomposition for Terrain Encoding in Humanoid Perceptive Locomotion, <a href="https://arxiv.org/html/2606.00637">https://arxiv.org/html/2606.00637</a>, preprint, 2026</li><li value="42">TACT-ful: Multi-Channel Terrain Affordance and Compliance Training for Payload-Robust Perceptive Humanoid Locomotion, <a href="https://arxiv.org/html/2606.20645">https://arxiv.org/html/2606.20645</a>, preprint, 2026</li><li value="43">PRIOR: perceptive humanoid locomotion with gait priors, <a href="https://arxiv.org/html/2603.18979">https://arxiv.org/html/2603.18979</a>, preprint, 2026</li><li value="44">STEP: perceptive humanoid locomotion (Noetix E1), <a href="https://arxiv.org/html/2611.08097">https://arxiv.org/html/2611.08097</a>, preprint, 2026</li><li value="45">SSR: Scaling Surefooted and Symmetric Humanoid Traversal, <a href="https://arxiv.org/html/2605.30770">https://arxiv.org/html/2605.30770</a>, preprint, 2026</li><li value="46">Scaling Rough Terrain Locomotion with Automatic Curriculum RL (LP-ACRL), <a href="https://arxiv.org/html/2601.17428v1">https://arxiv.org/html/2601.17428v1</a>, preprint, 2026</li><li value="47">PGTT: Phase-Guided Terrain Traversal for Perceptive Legged Locomotion, <a href="https://arxiv.org/html/2510.18348">https://arxiv.org/html/2510.18348</a>, preprint, 2025</li><li value="48">StairMaster (Go2, hollow stairs), <a href="https://arxiv.org/html/2606.25765">https://arxiv.org/html/2606.25765</a>, preprint, 2026</li><li value="49">Symmetry Considerations for Learning Task Symmetric Robot Policies, <a href="https://arxiv.org/html/2403.04359v1">https://arxiv.org/html/2403.04359v1</a>, preprint, 2024</li><li value="50">Echo in the Steps: Learning Perceptive Humanoid Parkour with Gated Memory, <a href="https://arxiv.org/html/2609.28960">https://arxiv.org/html/2609.28960</a>, preprint, 2026</li><li value="51">T-GMP: Terrain-conditioned Generative Motion Priors for Humanoid Locomotion, <a href="https://arxiv.org/html/2606.06944">https://arxiv.org/html/2606.06944</a>, preprint, 2026</li><li value="52">Gait-Conditioned RL with Multi-Phase Curriculum for Humanoid Locomotion, <a href="https://arxiv.org/html/2505.20619">https://arxiv.org/html/2505.20619</a>, preprint, 2025</li><li value="53">AGILE: A Comprehensive Workflow for Humanoid Loco-Manipulation Learning, <a href="https://arxiv.org/html/2603.20147">https://arxiv.org/html/2603.20147</a>, preprint, 2026</li><li value="54">ParkourFormer, <a href="https://arxiv.org/html/2605.25782">https://arxiv.org/html/2605.25782</a>, preprint, 2026</li><li value="55">ZEST: Zero-shot Embodied Skill Transfer, <a href="https://arxiv.org/html/2602.00401">https://arxiv.org/html/2602.00401</a>, preprint, 2026</li><li value="56">Humanoid-Gym: RL for Humanoid Robot with Zero-Shot Sim2Real Transfer, <a href="https://arxiv.org/html/2404.05695v1">https://arxiv.org/html/2404.05695v1</a>, preprint, 2024</li><li value="57">Perceptive Behavior Foundation Model, <a href="https://arxiv.org/html/2606.08059v2">https://arxiv.org/html/2606.08059v2</a>, preprint, 2026</li><li value="58">PGMT: Perceptive General Motion Tracking for Humanoid Robots, <a href="https://arxiv.org/html/2609.08511">https://arxiv.org/html/2609.08511</a>, preprint, 2026</li><li value="59">Learning Whole-Body Humanoid Locomotion via Motion Generation and Motion Tracking, <a href="https://arxiv.org/html/2604.17335">https://arxiv.org/html/2604.17335</a>, preprint, 2026</li><li value="60">ResMimic: From General Motion Tracking to Humanoid Whole-body Loco-Manipulation via Residual Learning, <a href="https://arxiv.org/html/2510.05070v2">https://arxiv.org/html/2510.05070v2</a>, preprint, 2025</li><li value="61">GMT: General Motion Tracking for Humanoid Whole-Body Control, <a href="https://arxiv.org/html/2506.14770">https://arxiv.org/html/2506.14770</a>, preprint, 2025</li><li value="62">SONIC: Supersizing Motion Tracking for Natural Humanoid Whole-Body Control, <a href="https://arxiv.org/html/2511.07820v2">https://arxiv.org/html/2511.07820v2</a>, preprint, 2025</li><li value="63">APEX: climbing 0.8 m platforms with a G1, <a href="https://arxiv.org/html/2602.11143">https://arxiv.org/html/2602.11143</a>, preprint, 2026</li><li value="64">CReF: Cross-modal and Recurrent Fusion for Depth-conditioned Humanoid Locomotion, <a href="https://arxiv.org/html/2603.29452v2">https://arxiv.org/html/2603.29452v2</a>, preprint, 2026</li><li value="65">CaT: Constraints as Terminations for Legged Locomotion RL (paper and code), <a href="https://arxiv.org/html/2403.18765">https://arxiv.org/html/2403.18765</a> and <a href="https://github.com/gepetto/constraints-as-terminations">https://github.com/gepetto/constraints-as-terminations</a>, paper and code, 2024–2025 (unchecked)</li><li value="66">Not Only Rewards But Also Constraints: Applications on Legged Robot Locomotion, <a href="https://arxiv.org/html/2308.12517v4">https://arxiv.org/html/2308.12517v4</a>, paper, 2023–2024 (unchecked)</li><li value="67">Evaluation of Constrained RL Algorithms for Legged Locomotion, <a href="https://arxiv.org/html/2309.15430">https://arxiv.org/html/2309.15430</a>, preprint, 2023 (unchecked)</li><li value="68">SoloParkour: Constrained RL for Visual Locomotion from Privileged Experience, <a href="https://arxiv.org/html/2409.13678">https://arxiv.org/html/2409.13678</a>, paper (CoRL), 2024 (unchecked)</li><li value="69">DeCap: Smoothness as a Constraint for Stable Humanoid Locomotion, <a href="https://arxiv.org/html/2609.24552">https://arxiv.org/html/2609.24552</a>, preprint, 2026 (unchecked)</li><li value="70">FootQuery: Future-Touchdown-Guided Retrieval from Depth History, <a href="https://arxiv.org/html/2609.21447">https://arxiv.org/html/2609.21447</a>, preprint, 2026 (unchecked)</li><li value="71">Mind Your Steps: A General Learning Framework for Accurate Humanoid Foothold Tracking, <a href="https://arxiv.org/html/2606.08253">https://arxiv.org/html/2606.08253</a>, preprint, 2026</li><li value="72">Accelerating and Scaling MPC-Guided RL for Humanoid Locomotion and Manipulation, <a href="https://arxiv.org/html/2606.05687">https://arxiv.org/html/2606.05687</a>, preprint, 2026 (unchecked)</li><li value="73">Beyond Reward Hacking: Proxy Divergence Across Four Layers of a Staged Humanoid Pipeline, <a href="https://arxiv.org/html/2610.03196v1">https://arxiv.org/html/2610.03196v1</a>, preprint, 2026 (unchecked)</li><li value="74">Adaptive Energy Regularization for Gait Transition and Energy-Efficient Quadruped Locomotion, <a href="https://arxiv.org/html/2403.20001v1">https://arxiv.org/html/2403.20001v1</a>, preprint, 2024 (unchecked)</li><li value="75">Revisiting Reward Design and Evaluation for Robust Humanoid Standing and Walking, <a href="https://arxiv.org/html/2404.19173">https://arxiv.org/html/2404.19173</a>, preprint, 2024 (unchecked; background only)</li><li value="76">Influence of stair dimensions and subject height on angular displacement of the trunk during stair climbing (Livingston et al.), <a href="https://ojs.ub.uni-konstanz.de/cpa/article/view/2996/2841">https://ojs.ub.uni-konstanz.de/cpa/article/view/2996/2841</a>, conference paper (biomechanics), year not on the PDF</li><li value="77">Knee kinematics review table, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7160724/">https://pmc.ncbi.nlm.nih.gov/articles/PMC7160724/</a>, review (biomechanics), 2020</li><li value="78">Stair code values (IRC R311.7.5) via ViewRail, <a href="https://resources.viewrail.com/code-compliance/stair-code/tread-depth-and-risers">https://resources.viewrail.com/code-compliance/stair-code/tread-depth-and-risers</a>, vendor docs, 2024–2026</li><li value="79">MuJoCo Menagerie Unitree G1 model, <a href="https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/unitree_g1/g1.xml">https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/unitree_g1/g1.xml</a>, code, 2025–2026 (unchecked)</li><li value="80">unitree_rl_mjlab, <a href="https://github.com/unitreerobotics/unitree_rl_mjlab">https://github.com/unitreerobotics/unitree_rl_mjlab</a>, code, 2026 (unchecked)</li><li value="81">Watch Your Step: Anticipated Perception for Humanoid Locomotion, <a href="https://arxiv.org/html/2610.29612">https://arxiv.org/html/2610.29612</a>, preprint, 2026 (background only)</li><li value="82">Continual Humanoid Motion Learning, <a href="https://arxiv.org/html/2610.04231">https://arxiv.org/html/2610.04231</a>, preprint, 2026 (background only)</li><li value="83">Measuring foot placement and clearance during stair descent (Muhaidat, Kerr, Skelton), <a href="https://strathprints.strath.ac.uk/id/eprint/39272">https://strathprints.strath.ac.uk/id/eprint/39272</a>, paper (abstract only), 2011</li><li value="84">WOLF-VLA (RH5 humanoid, stairs), <a href="https://arxiv.org/html/2606.25591">https://arxiv.org/html/2606.25591</a>, preprint, 2026</li><li value="85">Perceptive Humanoid Parkour, <a href="https://arxiv.org/html/2602.15827v2">https://arxiv.org/html/2602.15827v2</a>, preprint, 2026 (unchecked)</li><li value="86">Peak vs Continuous Torque in Humanoid Joints, <a href="https://humanoid.guide/?p=17008">https://humanoid.guide/?p=17008</a>, blog, 2025–2026 (unchecked)</li></ol></body></html>

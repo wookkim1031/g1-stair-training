@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: how results were judged</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><a href="index.html">Summary</a><a href="plan.html">Plan and decisions</a><a href="sonic.html">Tests on the pretrained model</a><a href="scratch.html">Tests from scratch</a><b>How results were judged</b><a href="papers.html">Papers</a></div><h1>How results were judged</h1>
+<p class="sub">The test cells, the two checks, the agent reviews and the shin shape test. Simulation only.</p>
+
+<h2>The test cells</h2>
+<p>Every trained policy is tested the same way after training. One cell is one terrain with one kind of command, run with 256 to 1024 robots at once.</p>
+<table><tr><th>Part</th><th>Values</th></tr>
+<tr><td>Terrain</td><td>Flat; stairs up and stairs down with risers of 10, 17.9 and 22 cm, 30 cm treads, 6 risers.</td></tr>
+<tr><td>Goal command</td><td>The robot gets a goal 3.5 m away; the task turns it into forward speed and turn.</td></tr>
+<tr><td>Plain command</td><td>"0.5 m/s straight ahead" (also 0.8 m/s), with no turn. This is what a path planner would send.</td></tr>
+<tr><td>Randomness</td><td>Pushes off and a fixed seed for the check. Two runs of the same cell still differ by about 2 points, because the GPU physics is not exactly repeatable.</td></tr></table>
+
+<h2>The old check and its faults</h2>
+<p>The old check counted a robot as "climbed" when its pelvis had risen by 5.5 risers, both feet were far from the start, the torso had no contact and the tilt was under 20 degrees at that moment. "Clean" added: no knee, shin or arm touch.</p>
+<figure><svg viewBox="0 0 720 300" role="img" aria-label="Old check against the strict check, stairs up 17.9 cm, goal command, 256 robots"><title>Old check against the strict check, stairs up 17.9 cm, goal command, 256 robots</title>
+<line x1="52" x2="708" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0.00</text>
+<line x1="52" x2="708" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">0.25</text>
+<line x1="52" x2="708" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">0.50</text>
+<line x1="52" x2="708" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">0.75</text>
+<line x1="52" x2="708" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">1.00</text>
+<rect x="93.3" y="34.8" width="44.0" height="201.2" class="s0" rx="2"><title>A (walks backwards): old check: climbed 1.00</title></rect>
+<text x="115.3" y="30.8" class="val" text-anchor="middle">1.00</text>
+<rect x="139.3" y="34.8" width="44.0" height="201.2" class="s1" rx="2"><title>A (walks backwards): really reached the top 1.00</title></rect>
+<text x="161.3" y="30.8" class="val" text-anchor="middle">1.00</text>
+<rect x="185.3" y="236.0" width="44.0" height="1.0" class="s2" rx="2"><title>A (walks backwards): strict pass: forward, upright, no knock 0.00</title></rect>
+<text x="207.3" y="232.0" class="val" text-anchor="middle">0.00</text>
+<text x="161.3" y="252" class="ax" text-anchor="middle">A</text>
+<text x="161.3" y="265" class="ax" text-anchor="middle">(walks backwards)</text>
+<rect x="312.0" y="234.4" width="44.0" height="1.6" class="s0" rx="2"><title>N (face-the-goal fix): old check: climbed 0.01</title></rect>
+<text x="334.0" y="230.4" class="val" text-anchor="middle">0.01</text>
+<rect x="358.0" y="34.0" width="44.0" height="202.0" class="s1" rx="2"><title>N (face-the-goal fix): really reached the top 1.00</title></rect>
+<text x="380.0" y="30.0" class="val" text-anchor="middle">1.00</text>
+<rect x="404.0" y="236.0" width="44.0" height="1.0" class="s2" rx="2"><title>N (face-the-goal fix): strict pass: forward, upright, no knock 0.00</title></rect>
+<text x="426.0" y="232.0" class="val" text-anchor="middle">0.00</text>
+<text x="380.0" y="252" class="ax" text-anchor="middle">N</text>
+<text x="380.0" y="265" class="ax" text-anchor="middle">(face-the-goal fix)</text>
+<rect x="530.7" y="165.7" width="44.0" height="70.3" class="s0" rx="2"><title>O (fix + knee rule): old check: climbed 0.35</title></rect>
+<text x="552.7" y="161.7" class="val" text-anchor="middle">0.35</text>
+<rect x="576.7" y="34.0" width="44.0" height="202.0" class="s1" rx="2"><title>O (fix + knee rule): really reached the top 1.00</title></rect>
+<text x="598.7" y="30.0" class="val" text-anchor="middle">1.00</text>
+<rect x="622.7" y="230.5" width="44.0" height="5.5" class="s2" rx="2"><title>O (fix + knee rule): strict pass: forward, upright, no knock 0.03</title></rect>
+<text x="644.7" y="226.5" class="val" text-anchor="middle">0.03</text>
+<text x="598.7" y="252" class="ax" text-anchor="middle">O</text>
+<text x="598.7" y="265" class="ax" text-anchor="middle">(fix + knee rule)</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">old check: climbed</text>
+<rect x="208" y="8" width="12" height="12" class="s1" rx="2"/><text x="225" y="18" class="ax">really reached the top</text>
+<rect x="392" y="8" width="12" height="12" class="s2" rx="2"/><text x="409" y="18" class="ax">strict pass: forward, upright, no knock</text>
+</svg><figcaption>The old check was wrong in both directions. It counted a backward climb as a success (A), and it missed real climbs because it compared the pelvis height with the height at the start, while the robot stops lower at the goal (N, O). The strict check asks for: at the top, never fell, facing forward, upright, no knee, shin or arm knock above 50 N.</figcaption></figure>
+<table><tr><th>Fault</th><th>Effect</th></tr>
+<tr><td>Height compared with the height at the start</td><td>The robot starts 7 cm higher than it walks and stops lower at the goal. Going up, real climbs were missed (0.8 % counted, 100 % real).</td></tr>
+<tr><td>No check of facing</td><td>A policy that climbed backwards scored 99.6 %.</td></tr>
+<tr><td>Tilt checked at one moment only</td><td>The pelvis tips 30 to 35 degrees during the climb and still passes.</td></tr>
+<tr><td>Climbed and later fell still counts</td><td>About 3 % in one cell.</td></tr>
+<tr><td>Contact read once per 20 ms step, without a force limit</td><td>Short knocks inside a step are missed; a touch at almost zero force counts as much as a hard hit.</td></tr>
+<tr><td>"Knee" means the whole shin</td><td>The numbers called knee contact are mostly shin knocks on step edges.</td></tr>
+<tr><td>Arrived at the goal ignores posture</td><td>A robot that sits in a deep squat at the goal counts as arrived.</td></tr></table>
+
+<h2>The strict check</h2>
+<p>A robot passes only if all of these hold: both feet on the top step of its own stair, never fell (also not afterwards), walked facing forward, stayed upright, and no knee, shin or arm knock above 50 N. Forces are averaged over the four physics sub-steps of each 20 ms step. It also reports pelvis height above the standing foot, torso and pelvis tilt, knocks per climb, and for plain commands the speed and the drift to the side.</p>
+<p>A first version exists and gave the numbers in the chart above. The frozen version, run on every policy with several seeds, is being finished.</p>
+
+<h2>The agent reviews</h2>
+<div class="flow">
+<div><b>One reviewer per run</b>Each read the training log, the test log and the reward settings of one run and replayed the policy.</div>
+<div><b>Five cross-run reviewers</b>The check code, shin contact, command following, training curves, and literature.</div>
+<div><b>A skeptic per review</b>Each skeptic tried to disprove one review with its own measurements. Several numbers were corrected this way.</div>
+<div><b>One judge</b>Merged the reviews into a verdict and a ranked list of next steps.</div>
+</div>
+<p>Examples of corrections by skeptics: shin forces of "500 to 1000 N" were 5 ms spikes; averaged over a step the peaks are 250 to 590 N, and the shin carries only 0.3 to 4 % of the weight. "The robot walks too slowly on flat ground" was wrong; it curves, and the straight-line distance hid that.</p>
+
+<h2>The shin shape test</h2>
+<p>The papers suggested that the shin in the robot model, a pill shape 4.5 cm in radius, might be thicker than the real shin and cause the knocks. We replayed three trained policies, unchanged, with five shin shapes. Stairs up, 256 robots, mean over three policies and both kinds of command.</p>
+<table><tr><th>Shin shape</th><th class="n">17.9 cm: robots with a knock above 50 N</th><th class="n">knocks per climb</th><th class="n">reached the top</th><th class="n">22 cm: reached the top</th></tr>
+<tr><td>Pill, 4.5 cm (as trained)</td><td class="n">75 %</td><td class="n">4.0</td><td class="n">99.3 %</td><td class="n">96.5 %</td></tr>
+<tr><td>Pill, 3.0 cm</td><td class="n">69 %</td><td class="n">2.7</td><td class="n">99.3 %</td><td class="n">89.5 %</td></tr>
+<tr><td>Pill, 2.0 cm</td><td class="n">68 %</td><td class="n">2.5</td><td class="n">98.6 %</td><td class="n">69.2 %</td></tr>
+<tr><td>True shape of the shin shell</td><td class="n">82 %</td><td class="n">4.8</td><td class="n">99.3 %</td><td class="n">97.4 %</td></tr>
+<tr><td>Shin collisions off</td><td class="n">0 %</td><td class="n">0</td><td class="n">98.5 %</td><td class="n">94.5 %</td></tr></table>
+<p><b>Result:</b> the knocks are real. The pill is not thicker at the front than the shin shell; with the true shape the robots knock slightly more. A thinner pill would only hide the problem. The reward is the lever: the policy with the strong contact penalty knocks about ten times less than the one with the weak penalty, with every shape (0.3 to 0.8 against 8 to 10 knocks per climb).</p>
+<p>Not checked: the shell in the model against a real G1 shin, and whether a policy retrained with the true shape behaves differently.</p>
+<h2>What we got wrong</h2>
+<ul><li>Seven runs were started in one morning without a rule for what each result would mean. They were all stopped and replaced by three chosen tests.</li><li>A run was called a failure at iteration 373 although it had seen fewer samples than the working run had when it was still falling.</li><li>The reward paid for matching a speed in the robot's own frame, which a robot can earn without getting anywhere. It took a day of failed runs to change it.</li><li>We reported a success rate for days without checking where the robots ended up.</li>
+<li>An 8-hour run was started on a stock task without reading its terrain settings first.</li>
+<li>A run was left on a machine that stops when the laptop sleeps.</li></ul>
+<h2>Limits of this report</h2>
+<ul><li>Everything is simulation. Nothing here says how any of these policies behave on the real robot.</li>
+<li>"Climbed" depends on a step counter with fixed thresholds; no videos were reviewed for the tables.</li>
+<li>The explanation for the short-step behaviour is a reading of the reward terms, not an experiment.</li>
+<li>Most checks use 48 clips and one to three seeds; differences of a few percent are within the seed spread.</li></ul>
+</body></html>

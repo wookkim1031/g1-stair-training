@@ -122,7 +122,7 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <div class="flow">
 <div><b>Run review: 20 agents</b>One reviewer per finished run, five reviewers across all runs (check code, shin contact, command following, training curves, literature), a skeptic for every review, one judge.</div>
 <div><b>Paper review: 33 agents</b>Twelve angles read in full (papers and open code), a source critic per angle, six gap topics, a critic of our direction, one editor.</div>
-<div><b>Build team: 3 agents, running</b>A strict frozen check, a test of the shin shape in the robot model, and new training options.</div>
+<div><b>Build team: 3 agents</b>A strict frozen check, a test of the shin shape in the robot model, and new training options.</div>
 </div>
 <figure>{g3}<figcaption>The old check was wrong in both directions. It counted a backward climb as a success (A), and it missed real climbs because it compared the pelvis height with the height at the start, while the robot stops lower at the goal (N, O). The strict check asks for: at the top, never fell, facing forward, upright, no knee, shin or arm knock above 50 N.</figcaption></figure>
 <table><tr><th>Question</th><th>Answer of the reviews</th></tr>
@@ -130,12 +130,14 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <tr><td>Are they needed to climb?</td><td>No. With shin collisions switched off the policy still climbs 97 %.</td></tr>
 <tr><td>Does the robot crouch?</td><td>Not while climbing. But the pelvis is tipped 22 to 27 degrees, in one run the waist joint sits at its end stop, and the robot stops about 10 cm low at the goal.</td></tr>
 <tr><td>Can a path planner drive it today?</td><td>No. It follows forward speed, but with a zero turn command it curves left (about 180 degrees in 16 s). Stop and turn on the spot were never trained.</td></tr>
-<tr><td>What do the papers say?</td><td>No paper reports shin contact, crouch or lean on stairs, so there is no known recipe. Possible cheap causes in the simulator: the shin is modelled as a pill 4.5 cm in radius, and the reference pose has bent knees. Other stair papers train 8 000 to 50 000 iterations; ours train 3 000.</td></tr></table>
-<h3>What is running now (11 December, 19:30)</h3>
+<tr><td>What do the papers say?</td><td>No paper reports shin contact, crouch or lean on stairs, so there is no known recipe. One idea, that the thick shin shape in the robot model causes the knocks, was tested and ruled out. The reference pose with bent knees is still a possible cause of the low stance. Other stair papers train 8 000 to 50 000 iterations; ours train 3 000.</td></tr></table>
+<h3>What is running now (11 December, 21:00)</h3>
 <table><tr><th>Where</th><th>What</th><th>Why</th></tr>
 <tr><td>Workstation, one after another</td><td>Second and third seed of the strong-penalty run; penalty 10; a run that ends the episode at the first knee touch</td><td>One seed is not enough: two runs with the same seed already differ.</td></tr>
 <tr><td>Kaggle, 2 GPUs, about 8 hours</td><td>Long run of the strong-penalty recipe: 12 000 iterations, two seeds, checked at 3 000, 6 000 and 9 000</td><td>To see whether longer training alone helps.</td></tr>
-<tr><td>Build team</td><td>Strict check; shin shape test; options for a penalty per knock, a stand-tall reward and planner-style commands</td><td>The next runs are judged only by the strict check.</td></tr></table>
+<tr><td>Workstation, after those</td><td>Four runs with the new options: penalty per knock, stand-tall reward, planner-style commands (stop, turn on the spot), and all combined</td><td>To remove the knocks and the low stance, and to make the policy drivable by a path planner.</td></tr>
+<tr><td>Colab, 1 GPU</td><td>Strong penalty with stair heights from 10 to 24 cm</td><td>To train at the height of our stair and above.</td></tr>
+<tr><td>Build team</td><td>Strict frozen check (still being finished)</td><td>The next runs are judged only by the strict check.</td></tr></table>
 
 <h2>The setup</h2>
 <div class="flow">
@@ -361,5 +363,200 @@ All three teams found a mistake in the judge's round-1 rule: "climbed" asked for
 <li>The explanation for the short-step behaviour is a reading of the reward terms, not an experiment.</li>
 <li>Most checks use 48 clips and one to three seeds; differences of a few percent are within the seed spread.</li></ul>
 </body></html>"""
-open("report/index.html", "w").write(html)
+
+# ---------- split into a short main page and subpages ----------
+import re, html as H
+head, body = html.split("<body>", 1)
+head += "<body>"
+body = body.replace("</body></html>", "")
+head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
+PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers")]
+def nav(cur):
+    return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
+def page(fname, title, content):
+    h = re.sub(r"<title>.*?</title>", f"<title>G1 stair training: {title}</title>", head)
+    open("report/" + fname, "w").write(h + nav(fname) + content + "</body></html>")
+
+parts = re.split(r"(?=<h2>)", body)
+intro, secs = parts[0], parts[1:]
+def pick(*keys):
+    return "".join(x for x in secs if any(x.startswith("<h2>" + k) for k in keys))
+pics = pick("11 December in pictures")
+i = pics.index("The old check was wrong in both directions"); f0 = pics.rfind("<figure>", 0, i); f1 = pics.index("</figure>", i) + 9
+fig_old_strict = pics[f0:f1]; pics = pics[:f0] + pics[f1:]
+
+cards = """<h2>More detail</h2><div class="cards">
+<a href="plan.html"><b>Plan and decisions</b>The setup, the two routes, and why three tests were chosen on 11 December.</a>
+<a href="sonic.html"><b>Tests on the pretrained model</b>The old success rate, what the pretrained model can do alone, and the adapters.</a>
+<a href="scratch.html"><b>Tests from scratch</b>Every from-scratch run with its numbers, up to the face-the-goal fix.</a>
+<a href="method.html"><b>How results were judged</b>The test cells, the old check and its faults, the strict check, the agent reviews, the shin shape test.</a>
+<a href="papers.html"><b>Papers</b>What was read, how it was checked, the method families as diagrams, and the full source list.</a>
+</div>"""
+page("index.html", "summary", intro + pics + cards)
+page("plan.html", "plan and decisions", "<h1>Plan and decisions</h1>" + pick("The setup", "Decision of 11 December", "What we are trying", "The plan"))
+page("sonic.html", "tests on the pretrained model", "<h1>Tests on the pretrained model</h1>" + pick("1. ", "2. ", "3. "))
+page("scratch.html", "tests from scratch", "<h1>Tests from scratch</h1>" + pick("4. ", "5. "))
+
+# ---------- diagrams ----------
+def chain(title, rows, note=None, w=720):
+    """rows: list of (row label, [box texts], index of highlighted box or None). Boxes are joined by arrows."""
+    bh, gap, top = 54, 26, 30
+    h = top + len(rows) * (bh + gap) + (18 if note else 0)
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{title}"><title>{title}</title>',
+         '<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>',
+         f'<text x="8" y="18" class="tt">{title}</text>']
+    for r, (lab, boxes, hi) in enumerate(rows):
+        y = top + r * (bh + gap); x0 = 96; n = len(boxes); ag = 30
+        bw = (w - x0 - 8 - ag * (n - 1)) / n
+        for m, part in enumerate(lab.split("|")):
+            o.append(f'<text x="8" y="{y+24+14*m}" class="ax">{part}</text>')
+        for k, b in enumerate(boxes):
+            x = x0 + k * (bw + ag)
+            o.append(f'<rect x="{x:.1f}" y="{y}" width="{bw:.1f}" height="{bh}" rx="6" class="{"bxa" if k == hi else "bx"}"/>')
+            ls = b.split("|"); yy = y + bh / 2 - 7 * (len(ls) - 1) + 4
+            for m, part in enumerate(ls):
+                o.append(f'<text x="{x+bw/2:.1f}" y="{yy+14*m:.1f}" class="tx" text-anchor="middle">{part}</text>')
+            if k < n - 1:
+                o.append(f'<line x1="{x+bw+3:.1f}" y1="{y+bh/2}" x2="{x+bw+ag-4:.1f}" y2="{y+bh/2}" class="ar" marker-end="url(#am)"/>')
+    if note:
+        o.append(f'<text x="8" y="{h-6}" class="ax">{note}</text>')
+    o.append("</svg>")
+    return "\n".join(o)
+
+J = "29 joint|targets"
+d1 = chain("A. Blind policy: no view of the ground", [("on the|robot", ["joint sensors,|tilt sensor,|speed command", "network with|memory", J], 1)])
+d2 = chain("B. Teacher and student: the most common design with a camera or LiDAR",
+           [("training|step 1", ["exact ground heights|from the simulator", "teacher policy", J], 1),
+            ("training|step 2,|robot", ["camera or LiDAR,|noisy and delayed", "terrain encoder|rebuilds the heights", "student policy|copies the teacher", J], 2)])
+d3 = chain("C. One policy with a height scan (what we train)",
+           [("training|and robot", ["height scan with noise,|joint sensors,|forward speed + turn", "one policy", J], 1),
+            ("training|only", ["exact state of the|robot and the ground", "critic: judges how|good a state is", "reward terms:|progress, contact, posture"], None)])
+d4 = chain("D. Motion prior: human clips as a style teacher",
+           [("training|and robot", ["sensors and|speed command", "policy", J], 1),
+            ("training|only", ["recorded human|walking and stair clips", "discriminator: does this|look like the clips?", "style reward|added to the task reward"], 1)])
+d5 = chain("E. Pretrained motion tracker with a terrain branch",
+           [("robot", ["reference motion or|motion generator", "pretrained tracker|+ new height-map branch,|whole network retrained", J], 1)])
+d6 = chain("F. Planner as a teacher during training",
+           [("training|only", ["exact ground heights", "foothold planner picks|where the foot should land", "reward for landing there;|target shown to the critic"], 1),
+            ("robot", ["height map and|joint sensors", "policy alone,|no planner on board", J], 1)])
+d7 = chain("G. Navigation on top of the walking policy",
+           [("robot", ["map and goal", "path planner", "forward speed|+ turn rate", "walking and|stair policy", J], 3)])
+
+def fig(svg, cap):
+    return f"<figure>{svg}<figcaption>{cap}</figcaption></figure>"
+
+# ---------- papers page ----------
+src = []
+for line in open("papers_sources.txt"):
+    m = re.match(r"- \[(\d+)\] (.*)", line.strip())
+    if not m: continue
+    t = H.escape(m.group(2))
+    t = re.sub(r"(https?://[^\s,]+)", r'<a href="\1">\1</a>', t)
+    src.append(f'<li value="{m.group(1)}">{t}</li>')
+papers = f"""<h1>Papers: what was read and what it means for the stair policy</h1>
+<p class="sub">Literature session of 11 December 2026. Numbers in square brackets point to the source list at the bottom.</p>
+<div class="box"><b>Read this first</b><ul>
+<li>Almost all G1 stair sources are preprints from 2025 and 2026 that have not been peer reviewed. Each tests its own method against its own baselines.</li>
+<li>Most numbers were read through a summarising tool, not from the PDF. They must be checked against the paper before anyone cites them.</li>
+<li>Sources marked "unchecked" in the list were not opened by the source critic.</li></ul></div>
+
+<h2>How the papers were read</h2>
+<div class="flow">
+<div><b>1. Twelve angles</b>One reader per angle: blind stairs, stairs with a camera or LiDAR, clearance and collision, posture, command following, terrain and curriculum, training recipe, real-robot transfer, pretrained controllers, open code, descending, evaluation.</div>
+<div><b>2. A critic per angle</b>A second agent opened the cited sources and checked each key claim. Claims that did not hold were dropped or corrected.</div>
+<div><b>3. Six gap topics</b>A second round on what the first missed: why policies crouch, constraints instead of penalties, motion priors, model-based methods, contact accuracy, safety. This round was not checked by a critic.</div>
+<div><b>4. Direction critic and editor</b>One agent challenged our own plan. One editor merged everything into a single report. 33 agents in total.</div>
+</div>
+
+<h2>The method families, as diagrams</h2>
+<p>These are simplified drawings of the families the papers fall into, not the exact network of any single paper. The box with the blue border is the part that is trained.</p>
+{fig(d1, "Used in [1] and as the blind baseline in [2] and [3]. The robot feels the steps through its recent sensor history, so it needs memory; a plain network did poorly in [1]. A blind biped did 8 of 10 real climbs in [1]; blind G1 results in simulation disagree widely (98 % in [3], 52 % in [2], with different rules).")}
+{fig(d2, "Used in [12], [13], [14], [16] and [17]. A teacher learns with perfect ground heights. A student then learns to act the same way from noisy sensor data. The papers model the sensor errors in detail: gain and offset errors, dropouts, and 100 to 200 ms delay.")}
+{fig(d3, "Our task, and close to [5] and to the stock tasks in [29], [31] and [32]. The policy reads a noisy height scan directly. The second row exists only in training. This is the simplest design; the teacher-and-student step in B becomes relevant once the scan comes from a real sensor.")}
+{fig(d4, "Used in [5], [20], [34] and based on [37]. A second network compares the robot's motion with human clips and pays a style reward. One paper reports 0 % on stairs up without it [20]. No paper reports pelvis height or knee angle with and without the prior, and stair clips with matching terrain are scarce.")}
+{fig(d5, "Used in [57], [58] and [59]. Large motion trackers such as [61] and [62] are trained on flat ground and state no stair ability. The papers that put one on stairs add a height-map input and retrain the network. None does it with a small add-on beside a frozen model, which is the route that failed for us.")}
+{fig(d6, "Used in [10] and [71]. A simple planner picks foot targets during training and the policy is paid to hit them. On the robot the policy runs alone. Foothold search in [10] takes about 4 ms for 4096 robots.")}
+{fig(d7, "Used in [20], [39] and [40], and the layout we aim for with a standard path planner. Recent stair papers restrict the command to forward speed plus turn, which matches our face-the-goal fix.")}
+
+<h2>What the papers say, by topic</h2>
+<table><tr><th>Topic</th><th>Main point</th><th>Meaning for us</th></tr>
+<tr><td>Shin and knee contact</td><td>Default humanoid tasks barely price it. Papers that do use weights from 0.001 to 15, on different scales [3][9][12][21][22][23]. No paper tests a shin penalty with and without.</td><td>Our contact penalty is a trial, not a known recipe. The strength matters: five times the weight cut touches from 100 to 29 %.</td></tr>
+<tr><td>Clearance before the touch</td><td>A penalty for moving the foot toward a riser or landing on an edge [5]; a shin-to-edge clearance term in an open repository [4].</td><td>Candidates for the next arms. The weights in [5] are not fully given.</td></tr>
+<tr><td>Posture</td><td>Upright gaits come from three terms: pelvis height, torso orientation, small penalties on hips, waist and arms [5][14][28]. A height reward measured above the standing feet works on stairs [4][14].</td><td>Built as an option (stand-tall reward, pelvis pitch penalty). No paper gives a lean limit.</td></tr>
+<tr><td>Command following</td><td>Forward speed plus turn only [20][39][41]. Wide tracking rewards let a slow robot earn almost full reward [73].</td><td>Matches our fix. A narrower tracking reward is built as an option.</td></tr>
+<tr><td>Terrain and curriculum</td><td>Move up a level after walking off the tile, down when covering less than half the commanded distance [23][29]. Other rules: three successes in a row [28].</td><td>"Move up only after a clean climb" is built as an option.</td></tr>
+<tr><td>Training length</td><td>1 500 to 50 000 iterations, often 8 000 or more for stairs [14][23][42][50].</td><td>Ours are 3 000. A 12 000-iteration run is going.</td></tr>
+<tr><td>Real G1 results</td><td>Short tests: 8 of 10 on 15 cm steps [28], all passed on 12 cm [41], 15 cm stairs shown without counts [5].</td><td>Nobody reports a real G1 on 17.9 cm risers with counts. Real trials are 5 to 30 per cell.</td></tr>
+<tr><td>Going down</td><td>The weaker direction in several papers [3][64]. Terms exist for sole overhang and touchdown position [51].</td><td>In our runs down is the easier direction so far.</td></tr>
+<tr><td>Evaluation</td><td>Success rules differ and none checks heading or style [1][6][20][23]. Simulation success can hide edge problems that cost 20 to 40 points on the real robot [20].</td><td>We need our own strict check; see <a href="method.html">How results were judged</a>.</td></tr>
+<tr><td>Constraints instead of penalties</td><td>End the episode with a probability that grows with the violation [65]; limits on contact probability [66][67]. Unchecked.</td><td>Held back; our "end at the first knee touch" arm is a crude version.</td></tr></table>
+
+<h2>What the source critics threw out</h2>
+<ul><li>An edge-penalty result attributed to [26] is not in the paper.</li>
+<li>Two "collision" weights quoted as shin penalties ([42] and [29]) are penalties for the robot touching itself.</li>
+<li>"Blind methods only reach 10 cm" [13] is contradicted by [1] and [3].</li>
+<li>A reading of [5] that its penalty speeds up the curriculum by 1 000 iterations was wrong.</li>
+<li>Several failure causes and one "0.32 m riser" claim could not be confirmed.</li>
+<li>One idea from the papers was tested by us and ruled out: that the thick shin shape in the robot model causes the knocks. See <a href="method.html">How results were judged</a>.</li></ul>
+
+<h2>What the direction critic said about our plan</h2>
+<ul><li>Training from scratch with a height scan is defensible and is what most G1 stair papers do.</li>
+<li>The open spot in the literature is a stair policy driven by a standard path planner, reported with honest contact and posture numbers.</li>
+<li>The real robot differs from the simulation in ways not yet modelled: sensor blind zones and delay, and motor torque limits.</li></ul>
+
+<h2>Sources</h2>
+<ol class="src">{"".join(src)}</ol>"""
+page("papers.html", "papers", papers)
+
+# ---------- method page ----------
+method = f"""<h1>How results were judged</h1>
+<p class="sub">The test cells, the two checks, the agent reviews and the shin shape test. Simulation only.</p>
+
+<h2>The test cells</h2>
+<p>Every trained policy is tested the same way after training. One cell is one terrain with one kind of command, run with 256 to 1024 robots at once.</p>
+<table><tr><th>Part</th><th>Values</th></tr>
+<tr><td>Terrain</td><td>Flat; stairs up and stairs down with risers of 10, 17.9 and 22 cm, 30 cm treads, 6 risers.</td></tr>
+<tr><td>Goal command</td><td>The robot gets a goal 3.5 m away; the task turns it into forward speed and turn.</td></tr>
+<tr><td>Plain command</td><td>"0.5 m/s straight ahead" (also 0.8 m/s), with no turn. This is what a path planner would send.</td></tr>
+<tr><td>Randomness</td><td>Pushes off and a fixed seed for the check. Two runs of the same cell still differ by about 2 points, because the GPU physics is not exactly repeatable.</td></tr></table>
+
+<h2>The old check and its faults</h2>
+<p>The old check counted a robot as "climbed" when its pelvis had risen by 5.5 risers, both feet were far from the start, the torso had no contact and the tilt was under 20 degrees at that moment. "Clean" added: no knee, shin or arm touch.</p>
+{fig_old_strict}
+<table><tr><th>Fault</th><th>Effect</th></tr>
+<tr><td>Height compared with the height at the start</td><td>The robot starts 7 cm higher than it walks and stops lower at the goal. Going up, real climbs were missed (0.8 % counted, 100 % real).</td></tr>
+<tr><td>No check of facing</td><td>A policy that climbed backwards scored 99.6 %.</td></tr>
+<tr><td>Tilt checked at one moment only</td><td>The pelvis tips 30 to 35 degrees during the climb and still passes.</td></tr>
+<tr><td>Climbed and later fell still counts</td><td>About 3 % in one cell.</td></tr>
+<tr><td>Contact read once per 20 ms step, without a force limit</td><td>Short knocks inside a step are missed; a touch at almost zero force counts as much as a hard hit.</td></tr>
+<tr><td>"Knee" means the whole shin</td><td>The numbers called knee contact are mostly shin knocks on step edges.</td></tr>
+<tr><td>Arrived at the goal ignores posture</td><td>A robot that sits in a deep squat at the goal counts as arrived.</td></tr></table>
+
+<h2>The strict check</h2>
+<p>A robot passes only if all of these hold: both feet on the top step of its own stair, never fell (also not afterwards), walked facing forward, stayed upright, and no knee, shin or arm knock above 50 N. Forces are averaged over the four physics sub-steps of each 20 ms step. It also reports pelvis height above the standing foot, torso and pelvis tilt, knocks per climb, and for plain commands the speed and the drift to the side.</p>
+<p>A first version exists and gave the numbers in the chart above. The frozen version, run on every policy with several seeds, is being finished.</p>
+
+<h2>The agent reviews</h2>
+<div class="flow">
+<div><b>One reviewer per run</b>Each read the training log, the test log and the reward settings of one run and replayed the policy.</div>
+<div><b>Five cross-run reviewers</b>The check code, shin contact, command following, training curves, and literature.</div>
+<div><b>A skeptic per review</b>Each skeptic tried to disprove one review with its own measurements. Several numbers were corrected this way.</div>
+<div><b>One judge</b>Merged the reviews into a verdict and a ranked list of next steps.</div>
+</div>
+<p>Examples of corrections by skeptics: shin forces of "500 to 1000 N" were 5 ms spikes; averaged over a step the peaks are 250 to 590 N, and the shin carries only 0.3 to 4 % of the weight. "The robot walks too slowly on flat ground" was wrong; it curves, and the straight-line distance hid that.</p>
+
+<h2>The shin shape test</h2>
+<p>The papers suggested that the shin in the robot model, a pill shape 4.5 cm in radius, might be thicker than the real shin and cause the knocks. We replayed three trained policies, unchanged, with five shin shapes. Stairs up, 256 robots, mean over three policies and both kinds of command.</p>
+<table><tr><th>Shin shape</th><th class="n">17.9 cm: robots with a knock above 50 N</th><th class="n">knocks per climb</th><th class="n">reached the top</th><th class="n">22 cm: reached the top</th></tr>
+<tr><td>Pill, 4.5 cm (as trained)</td><td class="n">75 %</td><td class="n">4.0</td><td class="n">99.3 %</td><td class="n">96.5 %</td></tr>
+<tr><td>Pill, 3.0 cm</td><td class="n">69 %</td><td class="n">2.7</td><td class="n">99.3 %</td><td class="n">89.5 %</td></tr>
+<tr><td>Pill, 2.0 cm</td><td class="n">68 %</td><td class="n">2.5</td><td class="n">98.6 %</td><td class="n">69.2 %</td></tr>
+<tr><td>True shape of the shin shell</td><td class="n">82 %</td><td class="n">4.8</td><td class="n">99.3 %</td><td class="n">97.4 %</td></tr>
+<tr><td>Shin collisions off</td><td class="n">0 %</td><td class="n">0</td><td class="n">98.5 %</td><td class="n">94.5 %</td></tr></table>
+<p><b>Result:</b> the knocks are real. The pill is not thicker at the front than the shin shell; with the true shape the robots knock slightly more. A thinner pill would only hide the problem. The reward is the lever: the policy with the strong contact penalty knocks about ten times less than the one with the weak penalty, with every shape (0.3 to 0.8 against 8 to 10 knocks per climb).</p>
+<p>Not checked: the shell in the model against a real G1 shin, and whether a policy retrained with the true shape behaves differently.</p>
+""" + pick("What we got wrong", "Limits of this report")
+page("method.html", "how results were judged", method)
+
 print(len(html))

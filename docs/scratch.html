@@ -1,0 +1,149 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: tests from scratch</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><a href="index.html">Summary</a><a href="plan.html">Plan and decisions</a><a href="sonic.html">Tests on the pretrained model</a><b>Tests from scratch</b><a href="method.html">How results were judged</a><a href="papers.html">Papers</a></div><h1>Tests from scratch</h1><h2>4. From scratch with the stock task</h2>
+<p>Task <code>Mjlab-Velocity-Rough-Unitree-G1</code> from mjlab 1.6.1, unchanged. Two seeds on Kaggle (one T4 GPU each, 2048 robots, 10 000 iterations, 8 h 14 min) and one run on Colab that was lost when the machine disconnected at about iteration 1158.</p>
+<figure><svg viewBox="0 0 560 300" role="img" aria-label="From-scratch stock task: stair level at start and after 10 000 iterations"><title>From-scratch stock task: stair level at start and after 10 000 iterations</title>
+<line x1="52" x2="548" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0.0</text>
+<line x1="52" x2="548" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">2.2</text>
+<line x1="52" x2="548" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">4.5</text>
+<line x1="52" x2="548" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">6.8</text>
+<line x1="52" x2="548" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">9.0</text>
+<rect x="89.7" y="179.9" width="44.0" height="56.1" class="s0" rx="2"><title>stairs up: average start level 2.5</title></rect>
+<text x="111.7" y="175.9" class="val" text-anchor="middle">2.5</text>
+<rect x="135.7" y="181.5" width="44.0" height="54.5" class="s1" rx="2"><title>stairs up: level after 10 000 iterations (top level is 9) 2.4</title></rect>
+<text x="157.7" y="177.5" class="val" text-anchor="middle">2.4</text>
+<text x="134.7" y="252" class="ax" text-anchor="middle">stairs up</text>
+<rect x="255.0" y="179.9" width="44.0" height="56.1" class="s0" rx="2"><title>stairs down: average start level 2.5</title></rect>
+<text x="277.0" y="175.9" class="val" text-anchor="middle">2.5</text>
+<rect x="301.0" y="186.8" width="44.0" height="49.2" class="s1" rx="2"><title>stairs down: level after 10 000 iterations (top level is 9) 2.2</title></rect>
+<text x="323.0" y="182.8" class="val" text-anchor="middle">2.2</text>
+<text x="300.0" y="252" class="ax" text-anchor="middle">stairs down</text>
+<rect x="420.3" y="179.9" width="44.0" height="56.1" class="s0" rx="2"><title>all terrain: average start level 2.5</title></rect>
+<text x="442.3" y="175.9" class="val" text-anchor="middle">2.5</text>
+<rect x="466.3" y="147.3" width="44.0" height="88.7" class="s1" rx="2"><title>all terrain: level after 10 000 iterations (top level is 9) 4.0</title></rect>
+<text x="488.3" y="143.3" class="val" text-anchor="middle">4.0</text>
+<text x="465.3" y="252" class="ax" text-anchor="middle">all terrain</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">average start level</text>
+<rect x="215" y="8" width="12" height="12" class="s1" rx="2"/><text x="232" y="18" class="ax">level after 10 000 iterations (top level is 9)</text>
+</svg><figcaption>Terrain level per robot, averaged. Robots start on a random level from 0 to 5 (average 2.5). After 10 000 iterations the stair robots are where they started.</figcaption></figure>
+<figure><svg viewBox="0 0 560 300" role="img" aria-label="Step heights: stock task, our stair, new task"><title>Step heights: stock task, our stair, new task</title>
+<line x1="52" x2="548" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0.0</text>
+<line x1="52" x2="548" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">6.2</text>
+<line x1="52" x2="548" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">12.5</text>
+<line x1="52" x2="548" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">18.8</text>
+<line x1="52" x2="548" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">25.0</text>
+<rect x="112.7" y="155.2" width="44.0" height="80.8" class="s0" rx="2"><title>stock task highest step: step height in cm 10.0</title></rect>
+<text x="134.7" y="151.2" class="val" text-anchor="middle">10.0</text>
+<text x="134.7" y="252" class="ax" text-anchor="middle">stock task</text>
+<text x="134.7" y="265" class="ax" text-anchor="middle">highest step</text>
+<rect x="278.0" y="91.4" width="44.0" height="144.6" class="s0" rx="2"><title>our stair: step height in cm 17.9</title></rect>
+<text x="300.0" y="87.4" class="val" text-anchor="middle">17.9</text>
+<text x="300.0" y="252" class="ax" text-anchor="middle">our stair</text>
+<rect x="443.3" y="58.2" width="44.0" height="177.8" class="s0" rx="2"><title>new task highest step: step height in cm 22.0</title></rect>
+<text x="465.3" y="54.2" class="val" text-anchor="middle">22.0</text>
+<text x="465.3" y="252" class="ax" text-anchor="middle">new task</text>
+<text x="465.3" y="265" class="ax" text-anchor="middle">highest step</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">step height in cm</text>
+</svg><figcaption>The stock task's stairs stop at 10 cm. Even a perfect result would not have reached our stair.</figcaption></figure>
+<table><tr><th>Setting of the stock task</th><th>Value</th><th>Consequence</th></tr>
+<tr><td>Step height</td><td>0 to 10 cm over 10 levels</td><td>Cannot reach 17.9 cm</td></tr>
+<tr><td>Stair share</td><td>2 of 7 terrain columns</td><td>Most experience is not stairs</td></tr>
+<tr><td>Start level</td><td>random 0 to 5</td><td>A mean of 2.4 is not progress</td></tr>
+<tr><td>Noise on the height scan</td><td>&plusmn;10 cm</td><td>As large as the highest step; small steps may be invisible (not verified)</td></tr>
+<tr><td>Top level</td><td>robot is sent to a random level</td><td>The mean never reaches 9</td></tr></table>
+<p>Early training on Colab looked normal: falls per report dropped from 294 to 11 and the mean episode grew from 8 to 377 steps by iteration 1158. The policy learned to walk; it did not learn stairs.</p>
+
+<h2>5. What is running now</h2>
+<table><tr><th></th><th>Stock task</th><th>New task</th></tr>
+<tr><td>Step height</td><td>0 to 10 cm</td><td>2 to 22 cm (17.9 cm is about level 7)</td></tr>
+<tr><td>Terrain columns</td><td>7, two of them stairs</td><td>3: stairs up, stairs down, flat</td></tr>
+<tr><td>Start level</td><td>random 0 to 5</td><td>0 or 1</td></tr>
+<tr><td>Noise on the height scan</td><td>&plusmn;10 cm</td><td>&plusmn;2 cm (one comparison run keeps &plusmn;10 cm)</td></tr></table>
+<p>The seven runs of the morning of 11 December were all stopped (see the decision section above). The three chosen tests, state at 13:20 on 11 December:</p>
+
+<h3>Test 1: fixed-height check of the saved Isaac Lab checkpoint (37-joint robot, iteration 500)</h3>
+<p>1024 episodes per cell, goal 3.5 m away on the tile axis, no pushes, no curriculum. "Climbed" counts only if the pelvis rose or fell by at least 6.5 of the 7 risers, both feet passed the last riser, and no torso contact happened. "Strict" also rejects episodes where a knee, hand or the pelvis came within 3 cm of the ground. The lower bound is the 95 % Wilson bound.</p>
+<table><tr><th>Cell</th><th>Climbed (lower bound)</th><th>Strict (lower bound)</th><th>Reached goal, old rule</th><th>Fell</th></tr>
+<tr><td>flat</td><td>-</td><td>-</td><td>99.9 %</td><td>0.1 %</td></tr>
+<tr><td>up 10 cm</td><td>99.9 % (99.4)</td><td>99.9 % (99.4)</td><td>99.9 %</td><td>0.1 %</td></tr>
+<tr><td><b>up 17.9 cm</b></td><td><b>99.2 % (98.5)</b></td><td>99.2 % (98.5)</td><td>98.8 %</td><td>1.2 %</td></tr>
+<tr><td>up 22 cm</td><td>93.1 % (91.3)</td><td>69.7 % (66.8)</td><td>91.6 %</td><td>8.4 %</td></tr>
+<tr><td>down 10 cm</td><td>99.9 % (99.4)</td><td>99.8 % (99.3)</td><td>99.8 %</td><td>0.2 %</td></tr>
+<tr><td><b>down 17.9 cm</b></td><td><b>98.8 % (98.0)</b></td><td>95.4 % (93.9)</td><td>98.3 %</td><td>1.7 %</td></tr>
+<tr><td>down 22 cm</td><td>96.1 % (94.7)</td><td>79.3 % (76.7)</td><td>89.6 %</td><td>10.4 %</td></tr></table>
+<p><span class="ok">The loophole the teams feared is not there:</span> at 17.9 cm the old "reached" number and the strict "climbed" number agree within one point. Median time to the top is about 2.5 s. At 22 cm a knee comes close to the step in about a quarter of the episodes going up. The judge had guessed 40 to 60 % at 17.9 cm going up; the result is far better.</p>
+<p><span class="bad">Corrections after an independent review of this check:</span> the counting is right, but the result is weaker than it looks. (1) The robot does not walk, it sprints: 1.1 to 2.1 m/s, about 8 steps per second, torso leaning 30 to 34 degrees, knee joints at their speed limit. The reward paid for speeds up to 1.5 m/s. (2) In this robot model only the torso and the two feet have collision shapes, so shins and knees can pass through the step edges without the simulator noticing. (3) "Climbed" was not taken back when the robot fell afterwards. Counting "climbed and did not fall", 17.9 cm comes out at about 98 %. The 22 cm numbers do not hold. So this test shows that the reward recipe works, not that this policy is usable.</p>
+<p><b>Limits:</b> this is the 37-joint robot model with hands, not our 29-joint G1, and nobody has watched a rollout yet (the workstation cannot render). The contacts of knees and hands are checked geometrically because those links have no collision shape in this model.</p>
+
+<h3>Test 1, part 2: the same recipe on our 29-joint G1</h3>
+<p><span class="ok">Update 13:20:</span> after the fault was found the run was restarted. At iteration 2716 of 3000 the robots stand at stair level 6 of 9, 98 % end at the goal and 1.8 % fall. The fixed-height check follows when training ends.</p>
+<p><span class="bad">Result of the fixed-height check: failed, 0 % climbed.</span> The robot reaches the goal in 96 to 97 % of the episodes at every step height, but it does so on hands and knees: the pelvis drops to about 0.2 m, a knee touches in 95 to 98 % and a hand in over 99 % of the episodes. The "98 % at the goal" during training was crawling. Nothing in the task forbids it: the only fall rule is torso contact. The 37-joint model above could not crawl like this because its knees and hands have no collision shapes, which is why it looked so good. Flat ground also misses the rule (3.1 % falls, allowed 2 %).</p>
+<p>What changed for the restart: the first attempt used a robot file with 14 extra finger joints, feet spawned 3.5 cm inside the ground and gains meant for arm work. The restart uses the same 29-joint model as the mjlab runs (collision shapes on shins, thighs, arms) and caps the paid speed at 0.8 m/s.</p>
+<p>First attempt: <span class="bad">failed.</span> At iteration 1350 of 3000 every robot still fell after about 80 control steps (stair level 0, nobody at the goal). The 37-joint run stopped falling by iteration 200, so this points to a setup fault in the port (robot model, gains, joint order or the reset), not to slow learning. The run was stopped at iteration 1350 to find the cause before a restart.</p>
+
+<h3>Tests 2 and 3: the mjlab goal task (29-joint G1), training numbers</h3>
+<p>These are curriculum numbers during training, pooled over all step heights. The fixed-height check runs after training.</p>
+<table><tr><th>Run</th><th>Iteration</th><th>Stair level down / up</th><th>Reached the goal</th><th>Knee or hand contact in the episode</th></tr>
+<tr><td>Kaggle arm A, no pushes, seed 1</td><td>about 1100 of 3000</td><td>6.2 / 6.4</td><td>69 %</td><td>54 %</td></tr>
+<tr><td>Kaggle arm B, pushes, seed 1</td><td>about 1100 of 3000</td><td>6.1 / 7.0</td><td>50 %</td><td>58 %</td></tr>
+<tr><td>Colab, no pushes, seed 2</td><td>1207 of 2800</td><td>6.0 / 6.2</td><td>77 %</td><td>46 %</td></tr></table>
+<p>The take-off rule (at least 30 % climb 10 cm) looks likely to be met: robots are at mid levels and most reach the goal. Seed 2 behaves like seed 1, so the take-off is not luck. Knee or hand contact in about half of the episodes is the open risk: the strict count at 17.9 cm may come out well below the reached share.</p>
+
+<h3>Test 2, final check (Kaggle, 3000 iterations, 1024 episodes per cell)</h3>
+<p>Same "climbed" rule as above, 6 risers, goal 3.5 m away, speed 0.5 to 0.8 m/s. In mjlab the shins have collision shapes, so "clean" (climbed and no knee, shin or arm ever touched the stair) is a real measurement here. The lower bound is the 95 % Wilson bound.</p>
+<table><tr><th>Cell</th><th>A (no pushes): climbed (lower bound)</th><th>A: clean</th><th>A: fell</th><th>B (pushes): climbed (lower bound)</th><th>B: clean</th><th>B: fell</th></tr>
+<tr><td>flat, reached the goal standing</td><td>99.8 %</td><td>-</td><td>0.2 %</td><td>99.9 %</td><td>-</td><td>0.1 %</td></tr>
+<tr><td>up 10 cm</td><td>99.7 % (99.1)</td><td>85.8 %</td><td>0.2 %</td><td>94.5 % (93.0)</td><td>68.5 %</td><td>0.9 %</td></tr>
+<tr><td>down 10 cm</td><td>99.8 % (99.3)</td><td>98.8 %</td><td>0.2 %</td><td>99.3 % (98.6)</td><td>98.8 %</td><td>0.1 %</td></tr>
+<tr><td><b>up 17.9 cm</b></td><td><b>99.0 % (98.2)</b></td><td>36.3 %</td><td>0.9 %</td><td><b>99.4 % (98.7)</b></td><td>53.5 %</td><td>0.6 %</td></tr>
+<tr><td><b>down 17.9 cm</b></td><td><b>99.1 % (98.3)</b></td><td>92.4 %</td><td>0.4 %</td><td><b>98.7 % (97.8)</b></td><td>85.1 %</td><td>0.6 %</td></tr>
+<tr><td>up 22 cm</td><td>99.7 % (99.1)</td><td>12.0 %</td><td>0.3 %</td><td>99.4 % (98.7)</td><td>25.3 %</td><td>0.6 %</td></tr>
+<tr><td>down 22 cm</td><td>99.3 % (98.6)</td><td>80.1 %</td><td>1.1 %</td><td>98.4 % (97.5)</td><td>67.3 %</td><td>1.7 %</td></tr>
+<tr><td>up 17.9 cm, fixed command 0.5 m/s straight ahead</td><td>0 %</td><td>-</td><td>4.2 %</td><td>0 %</td><td>-</td><td>11.2 %</td></tr>
+<tr><td>down 17.9 cm, fixed command 0.5 m/s straight ahead</td><td>13.0 %</td><td>-</td><td>29.8 %</td><td>6.2 %</td><td>-</td><td>48.6 %</td></tr></table>
+<p>Judged by the rules fixed before the runs:</p>
+<ul><li><span class="ok">Take-off: passed.</span> At iteration 1000, 92 % (A) and 97 % (B) climbed 10 cm; the rule asked for 30 %.</li>
+<li><span class="ok">Main rule: passed by both arms.</span> Lower bound at 17.9 cm is 98 % up and down (rule: 50 %), flat 99.8 % (rule: 95 %). A policy trained from scratch in mjlab climbs the hall stair height and also 22 cm.</li>
+<li><span class="ok">Pushes cost nothing:</span> A and B differ by less than one point at 17.9 cm (rule: a gap counts from 10 points).</li>
+<li><span class="bad">Clean climbing: not reached.</span> Going up 17.9 cm, a knee, shin or arm touches the stair in 46 to 64 % of the episodes; at 22 cm in 75 to 88 %. The robot gets up, but it leans on the steps. Going down is much cleaner.</li>
+<li><span class="bad">Fixed-command check: failed.</span> With a constant "0.5 m/s straight ahead" instead of the goal command, the robot does not climb at all (0 %; rule: at least 40 % of the goal-cell value). The policy has learned to follow the goal command of training, not a plain speed command as a path planner would send it.</li></ul>
+<p><span class="bad">Correction, 14:10: the policy walks to the goal backwards.</span> A trace of arm A (512 robots, command and motion every half second) shows that during a successful run the robot faces about 150 degrees away from the goal the whole time. It moves backwards and sideways (-0.65 m/s forward, +0.45 m/s sideways in its own frame, 0.8 m/s toward the goal) and ignores the turn command, which stays at its maximum for the whole walk. This holds on flat ground and on the 17.9 cm stairs. So the 99 % above is real climbing by height, but backwards. The reward only paid for getting closer to the goal, not for facing it.</p>
+<p>This also explains the failed fixed-command check. In training the policy only ever saw a small backward command with a full turn command. A plain "forward" command is new to it: at 0.5 m/s it spins on the spot at about 150 degrees per second and moves 0.8 m in 16 s; at 0.8 m/s it spins faster and falls in 31 % of the episodes on flat ground. Fixing the speed of the goal command at 0.5 or at 0.8 m/s changes nothing (99.8 % and 98.8 % climbed), so speed is not the cause.</p>
+<h3>The fix: face the goal (16:20)</h3>
+<p>Two runs that only added a reward for matching the commanded speed (weight 1.0 and 2.0) did not help: the robot still walked backwards and a plain forward command still failed. The reason is that the command itself asked for slow backward motion whenever the robot faced away from the goal. The fix has two parts: the command is now forward speed plus turn only, as a path planner sends it, and progress toward the goal is paid only while the robot faces the goal.</p>
+<p>First run with the fix (one seed, 3000 iterations, 1024 episodes per cell, contact penalty on):</p>
+<table><tr><th>Cell</th><th>Climbed (lower bound)</th><th>Fell</th><th>Knee or shin touched</th><th>Touch longer than 0.2 s</th></tr>
+<tr><td>flat, plain forward 0.5 m/s</td><td>walks, 4.6 m</td><td>0 %</td><td>0 %</td><td>0 %</td></tr>
+<tr><td>flat, plain forward 0.8 m/s</td><td>walks, 12 m</td><td>0 %</td><td>0 %</td><td>0 %</td></tr>
+<tr><td><b>up 17.9 cm, plain forward 0.5 m/s</b></td><td><b>98.7 % (97.8)</b></td><td>2.1 %</td><td>99.9 %</td><td>0.7 %</td></tr>
+<tr><td>up 17.9 cm, plain forward 0.8 m/s</td><td>97.4 % (96.2)</td><td>4.4 %</td><td>99.9 %</td><td>0.3 %</td></tr>
+<tr><td><b>down 17.9 cm, plain forward 0.5 m/s</b></td><td><b>99.6 % (99.0)</b></td><td>3.1 %</td><td>44 %</td><td>1.4 %</td></tr>
+<tr><td>down 17.9 cm, goal command</td><td>99.2 % (98.5)</td><td>0.9 %</td><td>2.4 %</td><td>0 %</td></tr>
+<tr><td>down 22 cm, goal command</td><td>95.9 % (94.5)</td><td>5.1 %</td><td>3.9 %</td><td>0.1 %</td></tr></table>
+<p><span class="ok">The robot now faces where it walks</span> (heading error 2 to 7 degrees with the goal command) <span class="ok">and climbs with a plain forward command</span>, which is what a path planner sends. <span class="bad">Open:</span> going up, a knee or shin touches a step in every episode. The touch is short (longer than 0.2 s in under 1 % of the episodes), so it is a shin brushing the step edge and not kneeling, but it is not clean. With the goal command going up, the robot reaches the goal in 99.8 % of the episodes, but the "climbed" rule does not fire because the robot stops in a crouch about 17 cm low right at the top edge; that cell needs a corrected rule and is left out of the table. Runs with a hard rule against knee contact and a second seed are in progress.</p>
+<p><b>Test 3 (Colab, seed 2) is lost.</b> The free machine was taken away during training; the last reading was iteration 1207 of 2800 with numbers close to seed 1 at the same point. So the result above rests on one seed with two arms.</p>
+<p><b>What follows from this:</b> the reward must also pay for facing the goal and for moving as commanded. A run with a penalty for knee, shin and arm contact was started before the backward walking was found; it has the same flaw.</p>
+
+</body></html>
