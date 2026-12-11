@@ -369,9 +369,9 @@ import re, html as H
 head, body = html.split("<body>", 1)
 head += "<body>"
 body = body.replace("</body></html>", "")
-head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
+head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -391,7 +391,8 @@ cards = """<h2>More detail</h2><div class="cards">
 <a href="sonic.html"><b>Tests on the pretrained model</b>The old success rate, what the pretrained model can do alone, and the adapters.</a>
 <a href="scratch.html"><b>Tests from scratch</b>Every from-scratch run with its numbers, up to the face-the-goal fix.</a>
 <a href="method.html"><b>How results were judged</b>The test cells, the old check and its faults, the strict check, the agent reviews, the shin shape test.</a>
-<a href="papers.html"><b>Papers</b>What was read, how it was checked, the method families as diagrams, and the full source list.</a>
+<a href="papers.html"><b>Papers v1: stair methods</b>What was read, how it was checked, the method families as diagrams, and the full source list.</a>
+<a href="papers2.html"><b>Papers v2: commands</b>How other groups tell a stair-walking policy where to go: velocity, goal point or waypoint. Diagrams, comparison tables, and what it means for us.</a>
 </div>"""
 page("index.html", "summary", intro + pics + cards)
 page("plan.html", "plan and decisions", "<h1>Plan and decisions</h1>" + pick("The setup", "Decision of 11 December", "What we are trying", "The plan"))
@@ -407,7 +408,7 @@ def chain(title, rows, note=None, w=720):
          '<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>',
          f'<text x="8" y="18" class="tt">{title}</text>']
     for r, (lab, boxes, hi) in enumerate(rows):
-        y = top + r * (bh + gap); x0 = 96; n = len(boxes); ag = 30
+        y = top + r * (bh + gap); x0 = 96; n = len(boxes); ag = 30 if n < 4 else 22; tc = "tx" if n < 4 else "txs"
         bw = (w - x0 - 8 - ag * (n - 1)) / n
         for m, part in enumerate(lab.split("|")):
             o.append(f'<text x="8" y="{y+24+14*m}" class="ax">{part}</text>')
@@ -416,7 +417,7 @@ def chain(title, rows, note=None, w=720):
             o.append(f'<rect x="{x:.1f}" y="{y}" width="{bw:.1f}" height="{bh}" rx="6" class="{"bxa" if k == hi else "bx"}"/>')
             ls = b.split("|"); yy = y + bh / 2 - 7 * (len(ls) - 1) + 4
             for m, part in enumerate(ls):
-                o.append(f'<text x="{x+bw/2:.1f}" y="{yy+14*m:.1f}" class="tx" text-anchor="middle">{part}</text>')
+                o.append(f'<text x="{x+bw/2:.1f}" y="{yy+14*m:.1f}" class="{tc}" text-anchor="middle">{part}</text>')
             if k < n - 1:
                 o.append(f'<line x1="{x+bw+3:.1f}" y1="{y+bh/2}" x2="{x+bw+ag-4:.1f}" y2="{y+bh/2}" class="ar" marker-end="url(#am)"/>')
     if note:
@@ -560,3 +561,113 @@ method = f"""<h1>How results were judged</h1>
 page("method.html", "how results were judged", method)
 
 print(len(html))
+
+
+# ---------- papers v2: command interfaces ----------
+e1 = chain("1. Planner sends a clamped velocity command", [("robot", ["map and goal", "planner: path|and obstacle|limits", "clamp to a box:|forward -0.3..0.8|turn +-0.8", "walking and|stair policy|(depth camera)", J], 3)])
+e2 = chain("2. Velocity command computed from a goal by a fixed rule (ours today)", [("training|and robot", ["goal point|a few metres away", "rule: speed from|distance ahead, turn|from angle to goal", "walking and|stair policy", J], 2)])
+e3 = chain("3. Goal position goes straight into the policy", [("training|and robot", ["goal relative to the robot|+ time left|+ LiDAR voxels", "one policy: chooses speed,|path and steps itself", J], 1)])
+e4 = chain("4. Two learned levels", [("robot", ["goal", "high-level|policy, slow|(about 5 Hz)", "velocity or|position target", "low-level|walking policy,|frozen (50 Hz)", J], 1)])
+e5 = chain("5. Language model on top", [("robot", ["instruction|+ camera", "vision-language|model,|about 1 Hz", "three fixed|commands: 0.5 m/s,|turn, stop", "walking policy", J], 1)])
+e6 = chain("6. Heading target instead of a turn rate", [("training|and robot", ["waypoint or|wanted heading", "small controller:|turn = gain x|heading error", "walking policy", J], 2)])
+e7 = chain("7. What the direction critic proposes for us", [("flat|ground", ["path planner|(reacts to people)", "reshape command:|clamp, snap slow|speeds to 0 or 0.4", "walking policy", J], 1), ("stairs", ["planner stops at|the foot of the|stair, aligned", "rule 2 with a goal|at the top", "stair policy", J], 1)])
+
+papers2 = f"""<h1>Papers v2: how the walking policy gets its commands</h1>
+<p class="sub">Second literature session of 11 December 2026. Question: should our stair policy keep a velocity command (forward speed and turn rate), or should that be replaced by a goal point or a waypoint?</p>
+<div class="box"><b>Short answer</b><ul>
+<li>Both designs are in use on a G1 with stairs: a clamped velocity command from a planner [4], and a goal position fed straight into one policy [2].</li>
+<li>Velocity commands are the majority in the stair papers we opened. Our own rule, a velocity command computed from a goal point, is a published design [3].</li>
+<li>The one direct comparison favours a goal position, but it is on a four-legged robot in simulation against a fixed 1 m/s command [1]. Two humanoid papers show that on stairs the interface changes success by under 2 points [3][5].</li>
+<li>Our numbers do not show that the velocity command is the problem. They show that our policy saw only a narrow set of commands in training.</li></ul></div>
+
+<h2>How this session was run</h2>
+<div class="flow">
+<div><b>Seven researchers</b>Command types in stair papers; goal-driven policies; planners above learned policies; learned navigation on top; training settings for robust command following; open code; safety.</div>
+<div><b>Source critic</b>Opened the cited papers and code files again and checked about 40 claims. 30 held, 7 were corrected, 3 were dropped.</div>
+<div><b>Direction critic</b>Challenged our plan to replace the velocity command.</div>
+</div>
+<p>Limits: the critic read pages through a summarising tool. The open-code survey and the safety survey were not checked by the critic. "Not found" below means not found in about six searches per researcher, not that it does not exist.</p>
+
+<h2>The interfaces, as diagrams</h2>
+<p>Simplified drawings. The box with the blue border is the part the paper trains or designs.</p>
+{fig(e1, "Used in [4] on a G1 and in one public repository that runs a standard navigation stack over a learned policy [20]. The paper shows 15 stairs in a row and a 70 m route with two staircases, as single showcase runs without counts.")}
+{fig(e2, "Used in [3] on a G1, in [6] on an H1, and in our task. In [3] a small share of robots is trained on pure turning, and the design cannot walk backwards or sideways.")}
+{fig(e3, "Used in [1] on a four-legged robot and in [2] on a G1. The reward is paid for being at the goal near the end of the episode, with a penalty for standing still far from it. The authors of [2] argue that this lets the policy use the terrain; they do not test a velocity version.")}
+{fig(e4, "Used in [7] and in a standard open navigation task [18]. In [7], giving the high level the time left and the wanted heading raised success from 81 to 98 % on one course.")}
+{fig(e5, "Used in [8]. The language model is slow and sends only three fixed commands. Stairs are shown only as a picture; the walking policy was not trained on stairs.")}
+{fig(e6, "Built into the common open training codes [14][15][16] and used with waypoints in [9]. The gain differs between codes: 0.5, 0.8 or 1.0.")}
+{fig(e7, "A proposal, not a result. It keeps the planner's reaction to people on flat ground and uses the rule only where the 96 % was measured. It needs the test described below before anything is built.")}
+
+<h2>Comparison of the interfaces</h2>
+<table><tr><th>Interface</th><th>Good</th><th>Bad</th><th>Evidence on stairs</th></tr>
+<tr><td>1. Clamped velocity from a planner</td><td>Works with a standard navigation stack. A safety layer can slow the robot near people.</td><td>The policy must follow every command in the box, also slow ones and stops.</td><td>G1 hardware, showcase runs only [4].</td></tr>
+<tr><td>2. Velocity from a goal by a rule</td><td>Simple. Commands in use match the ones in training.</td><td>No backward or sideways walking. Needs a goal position on the robot.</td><td>G1 simulation: stairs 100 % against 99.7 % for random velocity commands; faster by about 1 s [3].</td></tr>
+<tr><td>3. Goal position in the policy</td><td>The policy picks its own speed and path; can wait or detour.</td><td>Sparse reward, training can fail with another seed; forward only; sensitive to errors in the goal position; no speed handle for a safety layer.</td><td>Four-legged, simulation: 0.40 m steps against 0.22 m [1]. G1 simulation: 96 % up, 98 % down [2].</td></tr>
+<tr><td>4. Two learned levels</td><td>The high level learns what the low level can do.</td><td>Two trainings. Hand-placed targets did much worse than learned ones in [7].</td><td>Four-legged parkour [7].</td></tr>
+<tr><td>5. Language model on top</td><td>Follows spoken instructions.</td><td>Slow and coarse; cannot recover from drift.</td><td>None measured [8].</td></tr>
+<tr><td>6. Heading target</td><td>Already in our training code. Removes drift at zero turn command.</td><td>Needs a heading estimate on the robot.</td><td>Not measured separately.</td></tr></table>
+
+<h2>The numbers that compare interfaces</h2>
+<table><tr><th>Paper</th><th>Robot</th><th>Compared</th><th>Result</th><th>Limit</th></tr>
+<tr><td>Rudin 2022 [1]</td><td>four-legged, simulation</td><td>goal position against a constant 1 m/s command</td><td>steps 0.40 m against 0.22 m; gap 1.2 m against 0.15 m, at 95 % success</td><td>The velocity side is one fixed speed, not a planner. A variant with reward at every step was worse than velocity on stairs.</td></tr>
+<tr><td>Hiking in the Wild [3]</td><td>G1, simulation</td><td>velocity from a goal rule against random velocity commands</td><td>stairs up 100 against 99.7 %, down 99.95 against 100 %; small box 99.1 against 90.7 %</td><td>Same interface, different way of making the commands.</td></tr>
+<tr><td>GuideWalk [5]</td><td>humanoid</td><td>with and without navigation guidance</td><td>stairs up 96.8 against 96.2 %, down 98.5 against 96.4 %; obstacles 99.0 against 69.9 %</td><td>Hardware: 10 of 10 down, 7 of 10 up.</td></tr>
+<tr><td>Gallant [2]</td><td>G1, simulation</td><td>no velocity version tested</td><td>96.2 % up, 97.9 % down</td><td>LiDAR delay of 100 to 200 ms named as the main failure on hardware.</td></tr>
+<tr><td>Ours, run V</td><td>G1, simulation, strict check</td><td>rule from a goal against a plain constant command</td><td>up 17.9 cm: 96 % against 81 %; at 0.2 m/s 26 %</td><td>One seed. The plain command has no heading correction, so this is not a fair test of the interface.</td></tr></table>
+
+<h2>How standard training codes make a policy follow any command</h2>
+<table><tr><th>Code</th><th>New command every</th><th>Share of robots told to stand</th><th>Speed range forward</th><th>Turn range</th><th>Other</th></tr>
+<tr><td>mjlab velocity task [16]</td><td>3 to 8 s</td><td>10 %</td><td>-1 to 1 m/s, widened later</td><td>+-0.5 rad/s</td><td>30 % of robots get a heading target</td></tr>
+<tr><td>Unitree G1 29-joint task [17]</td><td>10 s</td><td>2 %</td><td>starts at +-0.1, grows to -0.5..1.0</td><td>+-0.2 rad/s</td><td>ranges grow with tracking success</td></tr>
+<tr><td>legged_gym [14]</td><td>10 s</td><td>none</td><td>-1 to 1 m/s</td><td>+-1 rad/s</td><td>commands below 0.2 m/s are set to zero</td></tr>
+<tr><td>Humanoid-Gym [19]</td><td>8 s</td><td>none</td><td>-0.3 to 0.6 m/s</td><td>+-0.3 rad/s</td><td>extra rewards for low speed and exact tracking</td></tr>
+<tr><td>Ours until today</td><td>never, follows the goal</td><td>only at the goal</td><td>0.5 to 0.8 m/s, scaled by the rule</td><td>from the rule</td><td>no stop, no turn on the spot, no slow walking</td></tr></table>
+<p>None of these codes limits commands on stairs. Two of them remove slow commands instead of asking the policy to creep.</p>
+
+<h2>What the source critic corrected or threw out</h2>
+<ul><li>"Goal position beats velocity on stairs" must carry its limits: four-legged robot, simulation, fixed 1 m/s baseline [1].</li>
+<li>A claim that one paper says velocity commands "track poorly" [10] is not in that paper. Dropped.</li>
+<li>"31 % success at 26 cm steps" in [11] is one of four robots; the others reach 43 to 99 %.</li>
+<li>"The planner does not model stairs" in [4] is our reading; the paper only describes obstacle limits.</li>
+<li>"10 of 17 stair papers use velocity commands" comes from a sample that was not systematic. Read it as "the majority".</li>
+<li>Details from search results only, not used for decisions: stair modes of commercial robots, safety filters [12][13], and several speed figures.</li></ul>
+
+<h2>What the direction critic said</h2>
+<ul><li>Keep the velocity command. Widen what the policy accepts, and limit what the planner may send.</li>
+<li>Do not remove the planner's controller in the whole hall: it is the part that reacts to people, and the velocity command is the handle for slowing down near them.</li>
+<li>On stairs use a fixed step: align at the foot of the stair, then climb straight with the rule and a goal at the top.</li>
+<li>For flat ground, train stop, turn on the spot and slow walking as a short extra training.</li>
+<li>Useful and missing in the papers: a measured table of which commands a stair policy can take (speed, turn rate, approach angle, stopping on a step).</li>
+<li>Still open on our side: going down, stopping on the stairs, and a goal that comes from localisation instead of the simulator.</li></ul>
+
+<h2>What we do next</h2>
+<p>A test on the frozen best policy, with no training: constant speed with a heading hold, a point that moves ahead of the robot, approaches at 15 and 30 degrees and 0.3 m to the side, speeds from 0.2 to 0.8 m/s, a 3-second stop on the third step, the same going down, and stop, turn and slow walking on flat ground. If heading hold alone reaches 90 %, the interface is fine and only a clamp is needed. The result goes on <a href="method.html">How results were judged</a>.</p>
+
+<h2>Sources</h2>
+<ol class="src">
+<li>Rudin et al., Advanced Skills by Learning Locomotion and Local Navigation End-to-End, <a href="https://arxiv.org/abs/2209.12827">arxiv.org/abs/2209.12827</a>, 2022. Checked.</li>
+<li>Gallant: Voxel Grid-based Humanoid Locomotion and Local-navigation, <a href="https://arxiv.org/abs/2511.14625">arxiv.org/abs/2511.14625</a>, 2025. Checked.</li>
+<li>Hiking in the Wild, <a href="https://arxiv.org/abs/2601.07718">arxiv.org/abs/2601.07718</a>, 2026. Checked.</li>
+<li>Terrain Consistent Reference-Guided RL for Humanoid Navigation Autonomy, <a href="https://arxiv.org/abs/2605.15517">arxiv.org/abs/2605.15517</a>, 2026. Checked.</li>
+<li>GuideWalk, <a href="https://arxiv.org/abs/2606.10449">arxiv.org/abs/2606.10449</a>, 2026. Checked; robot type not confirmed.</li>
+<li>Humanoid Parkour Learning, <a href="https://arxiv.org/abs/2406.10759">arxiv.org/abs/2406.10759</a>, 2024.</li>
+<li>ANYmal Parkour, <a href="https://arxiv.org/abs/2306.14874">arxiv.org/abs/2306.14874</a>, 2023. Read as a summary.</li>
+<li>NaVILA, <a href="https://arxiv.org/abs/2412.04453">arxiv.org/abs/2412.04453</a>, 2024. Checked.</li>
+<li>Extreme Parkour with Legged Robots, <a href="https://arxiv.org/abs/2309.14341">arxiv.org/abs/2309.14341</a>, 2023.</li>
+<li>Skill-Nav, <a href="https://arxiv.org/abs/2506.21853">arxiv.org/abs/2506.21853</a>, 2025. Abstract only.</li>
+<li>Reinforcement Learning for Blind Stair Climbing with Legged and Wheeled-Legged Robots, <a href="https://arxiv.org/abs/2402.06143">arxiv.org/abs/2402.06143</a>, 2024. Checked.</li>
+<li>Agile But Safe, <a href="https://arxiv.org/abs/2401.17583">arxiv.org/abs/2401.17583</a>, 2024. Search results only.</li>
+<li>Layered perception-based safety filter for legged robots, <a href="https://arxiv.org/abs/2603.00338">arxiv.org/abs/2603.00338</a>, 2026. Abstract only.</li>
+<li>legged_gym, <a href="https://github.com/leggedrobotics/legged_gym">github.com/leggedrobotics/legged_gym</a>, code. Checked.</li>
+<li>extreme-parkour, <a href="https://github.com/chengxuxin/extreme-parkour">github.com/chengxuxin/extreme-parkour</a>, code. Not checked by the critic.</li>
+<li>mjlab velocity task, <a href="https://github.com/mujocolab/mjlab">github.com/mujocolab/mjlab</a>, code, main branch of 11 December 2026. Checked.</li>
+<li>unitree_rl_lab, G1 29-joint velocity task, <a href="https://github.com/unitreerobotics/unitree_rl_lab">github.com/unitreerobotics/unitree_rl_lab</a>, code. Checked.</li>
+<li>Isaac Lab, navigation task and command classes, <a href="https://github.com/isaac-sim/IsaacLab">github.com/isaac-sim/IsaacLab</a>, code. Command class checked; navigation task not checked by the critic.</li>
+<li>Humanoid-Gym, <a href="https://github.com/roboterax/humanoid-gym">github.com/roboterax/humanoid-gym</a>, code. Checked.</li>
+<li>rl_hnav, navigation stack over a learned G1 policy, <a href="https://github.com/uleroboticsgroup/rl_hnav">github.com/uleroboticsgroup/rl_hnav</a>, code, README only. Not checked by the critic.</li>
+<li>Zhang et al., Learning Agile Locomotion on Risky Terrains, <a href="https://arxiv.org/abs/2311.10484">arxiv.org/abs/2311.10484</a>, 2023.</li>
+<li>BeamDojo, <a href="https://arxiv.org/abs/2502.10363">arxiv.org/abs/2502.10363</a>, 2025.</li>
+<li>FastStair, <a href="https://arxiv.org/abs/2601.10365">arxiv.org/abs/2601.10365</a>, 2026.</li>
+<li>Explicit Stair Geometry Conditioning, <a href="https://arxiv.org/abs/2605.09944">arxiv.org/abs/2605.09944</a>, 2026. Abstract only.</li>
+</ol>"""
+page("papers2.html", "papers v2, commands", papers2)
