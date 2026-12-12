@@ -60,7 +60,7 @@ def topview():
          '<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>']
     for k, (x0, title, face, lines) in enumerate([
         (0, "Before: walks backwards", 150, ["faces about 150 degrees away from the goal", "moves backwards and sideways, 0.8 m/s", "plain forward command: spins on the spot"]),
-        (360, "After the fix: walks forward", 5, ["faces the goal within 2 to 7 degrees", "walks forward", "plain forward command: climbs (98.7 %)"])]):
+        (360, "After the fix: walks forward", 5, ["faces the goal within 2 to 7 degrees", "walks forward", "plain forward command: climbs (98.7 %, old check)"])]):
         cx, cy, gx = x0 + 80, 105, x0 + 300
         o.append(f'<text x="{x0+14}" y="24" class="tt">{title}</text>')
         for i in range(5):
@@ -98,7 +98,7 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 </style></head><body>
 <p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 10-11 December 2026</p>
 <h1>Teaching the G1 to climb stairs: what two days of tests showed</h1>
-<p><b>Result in one line (11 December, evening):</b> the number we had been reporting as "85 % success" did not measure climbing at all, and nothing built on the pretrained model climbs a 17.9 cm stair. A policy trained from scratch now walks forward and reaches the top of a 17.9 cm stair in 99 % of the episodes when it gets a plain forward command, in simulation. It is not finished: it knocks its shins on the step edges, it curves when told to go straight, and no run passes the strict check yet.</p>
+<p><b>Result in one line (11 December, evening):</b> the number we had been reporting as "85 % success" did not measure climbing at all, and nothing built on the pretrained model climbs a 17.9 cm stair. A policy trained from scratch now walks forward and reaches the top of a 17.9 cm stair in 99 % of the episodes when it gets a plain forward command, in simulation. It is not finished: it knocks its shins on the step edges, and it curves when told to go straight. <b>Update 12 Dec:</b> a later run, V, passes the strict check on 17.9 cm stairs: 96 to 99 % going up over three training seeds, 66 to 85 % going down. It fails on models of our two real stairs and under robot-like sensing. See the <a href="log.html">log of 11-12 Dec</a>.</p>
 <div class="box"><b>The four findings</b>
 <ol><li>The old success rate counted robots that finished the motion clip while stepping on the spot in front of the stairs. Counted honestly, 0 to 4 % climb.</li>
 <li>SONIC alone climbs steps of 3 cm in 56 % of runs, 10 cm in 4 %, and 17.9 cm never.</li>
@@ -112,8 +112,8 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <div><b>2. It failed a plain command</b>With "0.5 m/s straight ahead" it did not climb at all. More speed only made it fall.</div>
 <div><b>3. Cause: it walked backwards</b>A trace showed the robot faced away from the goal and moved backwards. A forward command was new to it.</div>
 <div><b>4. Fix: face the goal</b>The command became forward speed plus turn only, and progress was paid only while facing the goal.</div>
-<div><b>5. Stronger contact penalty</b>Five times the penalty for knee, shin and arm contact: clean climbs rose from 0 to 75 %.</div>
-<div><b>6. Two review teams</b>53 agents checked every run and read the papers. Verdict: good base, but no run passes a strict check yet.</div>
+<div><b>5. Stronger contact penalty</b>Five times the penalty for knee, shin and arm contact: clean climbs rose from 0 to 75 % in the old check (strict check: 66 %).</div>
+<div><b>6. Two review teams</b>53 agents checked every run and read the papers. Verdict on 11 Dec: good base, but no run passed a strict check yet. Run V passed it later that day.</div>
 </div>
 <figure>{g4}<figcaption>Top view. Blue arrow: where the robot faces. Orange arrow: where it moves. Before the fix the reward paid for getting closer to the goal in any way, and the command itself asked for slow backward motion whenever the robot faced away. Measured on 512 robots.</figcaption></figure>
 <figure>{g1}<figcaption>Each step of the day, tested the same way: stairs up 17.9 cm with a plain forward command, 1024 robots, old check. The letters are the run names. One seed per bar, except the face-the-goal recipe, which a second seed confirms.</figcaption></figure>
@@ -126,10 +126,10 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 </div>
 <figure>{g3}<figcaption>The old check was wrong in both directions. It counted a backward climb as a success (A), and it missed real climbs because it compared the pelvis height with the height at the start, while the robot stops lower at the goal (N, O). The strict check asks for: at the top, never fell, facing forward, upright, no knee, shin or arm knock above 50 N.</figcaption></figure>
 <table><tr><th>Question</th><th>Answer of the reviews</th></tr>
-<tr><td>Are the shin touches real?</td><td>Yes. Short knocks of 20 to 60 ms, about once per step, typically 120 N (the robot weighs 327 N). The shin of the standing leg hits the edge of the next step. It is not kneeling: the shin carries 0.3 to 4 % of the weight.</td></tr>
+<tr><td>Are the shin touches real?</td><td>Yes. Short knocks of 20 to 60 ms, about once per step. Counting only knocks above 50 N, run N has about 9 per climb with a median peak near 570 N (the robot weighs 327 N). The shin of the standing leg hits the edge of the next step. It is not kneeling: the shin carries 0.3 to 4 % of the weight.</td></tr>
 <tr><td>Are they needed to climb?</td><td>No. With shin collisions switched off the policy still climbs 97 %.</td></tr>
 <tr><td>Does the robot crouch?</td><td>Not while climbing. But the pelvis is tipped 22 to 27 degrees, in one run the waist joint sits at its end stop, and the robot stops about 10 cm low at the goal.</td></tr>
-<tr><td>Can a path planner drive it today?</td><td>No. It follows forward speed, but with a zero turn command it curves left (about 180 degrees in 16 s). Stop and turn on the spot were never trained.</td></tr>
+<tr><td>Can a path planner drive it today?</td><td>No. It follows forward speed, but with a zero turn command it curves left (about 180 degrees in 16 s). Stop and turn on the spot were never trained. <b>Update 12 Dec, run V:</b> holding the heading at 0.5 m/s works as well as the training command (95 % up, 88 % down). A zero command on a step does not stop the robot; it walks on about 1 m and 23 % fall within 6 s. Turning on the spot fails.</td></tr>
 <tr><td>What do the papers say?</td><td>No paper reports shin contact, crouch or lean on stairs, so there is no known recipe. One idea, that the thick shin shape in the robot model causes the knocks, was tested and ruled out. The reference pose with bent knees is still a possible cause of the low stance. Other stair papers train 8 000 to 50 000 iterations; ours train 3 000.</td></tr></table>
 <h3>What is running now (11 December, 21:00)</h3>
 <table><tr><th>Where</th><th>What</th><th>Why</th></tr>
@@ -137,7 +137,7 @@ svg{{width:100%;height:auto;display:block}} .grid{{stroke:var(--line);stroke-wid
 <tr><td>Kaggle, 2 GPUs, about 8 hours</td><td>Long run of the strong-penalty recipe: 12 000 iterations, two seeds, checked at 3 000, 6 000 and 9 000</td><td>To see whether longer training alone helps.</td></tr>
 <tr><td>Workstation, after those</td><td>Four runs with the new options: penalty per knock, stand-tall reward, planner-style commands (stop, turn on the spot), and all combined</td><td>To remove the knocks and the low stance, and to make the policy drivable by a path planner.</td></tr>
 <tr><td>Colab, 1 GPU</td><td>Strong penalty with stair heights from 10 to 24 cm</td><td>To train at the height of our stair and above.</td></tr>
-<tr><td>Build team</td><td>Strict frozen check (still being finished)</td><td>The next runs are judged only by the strict check.</td></tr></table>
+<tr><td>Build team</td><td>Strict frozen check (finished on 11 Dec)</td><td>The next runs are judged only by the strict check.</td></tr></table>
 
 <h2>The setup</h2>
 <div class="flow">
@@ -201,7 +201,7 @@ All three teams found a mistake in the judge's round-1 rule: "climbed" asked for
 <tr><td>2</td><td>Add-on outside SONIC</td><td>SONIC stays frozen. A small network sees a height scan and corrects the 29 joint targets.</td><td>Isaac Lab</td><td><span class="bad">Fails</span>: finishes clips, 0 to 4 % climb</td></tr>
 <tr><td>3</td><td>Adapters inside SONIC (LoRA)</td><td>Small trainable layers inside the frozen SONIC network, trained on stair clips.</td><td>Isaac Lab</td><td><span class="bad">Fails</span>: eight segments, robot learns shorter steps</td></tr>
 <tr><td>4</td><td>New policy, speed command</td><td>Trained from scratch with PPO. Input: body state, height scan, wanted speed. Reward: match the wanted speed.</td><td>mjlab</td><td>Stock task: no stair progress. With our step heights: running, kept as the comparison</td></tr>
-<tr><td>5</td><td>New policy, goal reward</td><td>Same network and input, but the command points at a goal behind the stairs. Reward: getting closer to the goal and standing at it.</td><td>mjlab and Isaac Lab</td><td>Isaac Lab, 37-joint robot: climbs 17.9 cm, 99 % up and down in the fixed-height check. 29-joint port: still falling, being fixed. mjlab: training at mid stair levels</td></tr>
+<tr><td>5</td><td>New policy, goal reward</td><td>Same network and input, but the command points at a goal behind the stairs. Reward: getting closer to the goal and standing at it.</td><td>mjlab and Isaac Lab</td><td>Isaac Lab, 37-joint robot: climbs 17.9 cm, 99 % up and down in the old fixed-height check (withdrawn: the old check also counted backward walking). 29-joint port: still falling, being fixed. mjlab: training at mid stair levels</td></tr>
 <tr><td>6</td><td>Goal reward with two critics</td><td>As 5, with two value networks: one judges the goal rewards, one judges the walking-style rewards. Their advantages are normalised separately and added.</td><td>mjlab</td><td>Written and load-tested. Set aside until a long run is possible (see decision)</td></tr>
 <tr><td>7</td><td>Camera or depth image instead of height scan</td><td>What a published goal-reaching stair method uses, together with a terrain decoder.</td><td>-</td><td>Not started. Only if 5 and 6 are not enough</td></tr></table>
 
@@ -319,6 +319,7 @@ All three teams found a mistake in the judge's round-1 rule: "climbed" asked for
 <p>The take-off rule (at least 30 % climb 10 cm) looks likely to be met: robots are at mid levels and most reach the goal. Seed 2 behaves like seed 1, so the take-off is not luck. Knee or hand contact in about half of the episodes is the open risk: the strict count at 17.9 cm may come out well below the reached share.</p>
 
 <h3>Test 2, final check (Kaggle, 3000 iterations, 1024 episodes per cell)</h3>
+<p><b>Note of 12 Dec:</b> these are old-check numbers. One of the two runs walked backwards; the strict check gives 0 % for that.</p>
 <p>Same "climbed" rule as above, 6 risers, goal 3.5 m away, speed 0.5 to 0.8 m/s. In mjlab the shins have collision shapes, so "clean" (climbed and no knee, shin or arm ever touched the stair) is a real measurement here. The lower bound is the 95 % Wilson bound.</p>
 <table><tr><th>Cell</th><th>A (no pushes): climbed (lower bound)</th><th>A: clean</th><th>A: fell</th><th>B (pushes): climbed (lower bound)</th><th>B: clean</th><th>B: fell</th></tr>
 <tr><td>flat, reached the goal standing</td><td>99.8 %</td><td>-</td><td>0.2 %</td><td>99.9 %</td><td>-</td><td>0.1 %</td></tr>
@@ -339,6 +340,7 @@ All three teams found a mistake in the judge's round-1 rule: "climbed" asked for
 <p><span class="bad">Correction, 14:10: the policy walks to the goal backwards.</span> A trace of arm A (512 robots, command and motion every half second) shows that during a successful run the robot faces about 150 degrees away from the goal the whole time. It moves backwards and sideways (-0.65 m/s forward, +0.45 m/s sideways in its own frame, 0.8 m/s toward the goal) and ignores the turn command, which stays at its maximum for the whole walk. This holds on flat ground and on the 17.9 cm stairs. So the 99 % above is real climbing by height, but backwards. The reward only paid for getting closer to the goal, not for facing it.</p>
 <p>This also explains the failed fixed-command check. In training the policy only ever saw a small backward command with a full turn command. A plain "forward" command is new to it: at 0.5 m/s it spins on the spot at about 150 degrees per second and moves 0.8 m in 16 s; at 0.8 m/s it spins faster and falls in 31 % of the episodes on flat ground. Fixing the speed of the goal command at 0.5 or at 0.8 m/s changes nothing (99.8 % and 98.8 % climbed), so speed is not the cause.</p>
 <h3>The fix: face the goal (16:20)</h3>
+<p><b>Note of 12 Dec:</b> the numbers in this section are from the old check. The strict check of run N gives 0.4 % up with the plain command, 72 % down with the plain command, 79 % down with the goal rule and 61 % down on 22 cm.</p>
 <p>Two runs that only added a reward for matching the commanded speed (weight 1.0 and 2.0) did not help: the robot still walked backwards and a plain forward command still failed. The reason is that the command itself asked for slow backward motion whenever the robot faced away from the goal. The fix has two parts: the command is now forward speed plus turn only, as a path planner sends it, and progress toward the goal is paid only while the robot faces the goal.</p>
 <p>First run with the fix (one seed, 3000 iterations, 1024 episodes per cell, contact penalty on):</p>
 <table><tr><th>Cell</th><th>Climbed (lower bound)</th><th>Fell</th><th>Knee or shin touched</th><th>Touch longer than 0.2 s</th></tr>
@@ -538,7 +540,7 @@ method = f"""<h1>How results were judged</h1>
 
 <h2>The strict check</h2>
 <p>A robot passes only if all of these hold: both feet on the top step of its own stair, never fell (also not afterwards), walked facing forward, stayed upright, and no knee, shin or arm knock above 50 N. Forces are averaged over the four physics sub-steps of each 20 ms step. It also reports pelvis height above the standing foot, torso and pelvis tilt, knocks per climb, and for plain commands the speed and the drift to the side.</p>
-<p>A first version exists and gave the numbers in the chart above. The frozen version, run on every policy with several seeds, is being finished.</p>
+<p>A first version exists and gave the numbers in the chart above. The frozen version is finished. Run V: 96 % going up 17.9 cm (lower bound 94 %). In the chart above, the value for run O (0.03) is from the first version with 256 robots; the frozen check gives 0.004.</p>
 
 <h2>The agent reviews</h2>
 <div class="flow">
@@ -615,7 +617,7 @@ papers2 = f"""<h1>Papers v2: how the walking policy gets its commands</h1>
 <tr><td>Hiking in the Wild [3]</td><td>G1, simulation</td><td>velocity from a goal rule against random velocity commands</td><td>stairs up 100 against 99.7 %, down 99.95 against 100 %; small box 99.1 against 90.7 %</td><td>Same interface, different way of making the commands.</td></tr>
 <tr><td>GuideWalk [5]</td><td>humanoid</td><td>with and without navigation guidance</td><td>stairs up 96.8 against 96.2 %, down 98.5 against 96.4 %; obstacles 99.0 against 69.9 %</td><td>Hardware: 10 of 10 down, 7 of 10 up.</td></tr>
 <tr><td>Gallant [2]</td><td>G1, simulation</td><td>no velocity version tested</td><td>96.2 % up, 97.9 % down</td><td>LiDAR delay of 100 to 200 ms named as the main failure on hardware.</td></tr>
-<tr><td>Ours, run V</td><td>G1, simulation, strict check</td><td>rule from a goal against a plain constant command</td><td>up 17.9 cm: 96 % against 81 %; at 0.2 m/s 26 %</td><td>One seed. The plain command has no heading correction, so this is not a fair test of the interface.</td></tr></table>
+<tr><td>Ours, run V</td><td>G1, simulation, strict check</td><td>rule from a goal against a plain constant command</td><td>up 17.9 cm: 96 % against 81 %; at 0.2 m/s 26 %</td><td>One seed. The plain command has no heading correction, so this is not a fair test of the interface. Fair test done on 12 Dec: holding the heading at 0.5 m/s gives 95 %.</td></tr></table>
 
 <h2>How standard training codes make a policy follow any command</h2>
 <table><tr><th>Code</th><th>New command every</th><th>Share of robots told to stand</th><th>Speed range forward</th><th>Turn range</th><th>Other</th></tr>
@@ -643,7 +645,7 @@ papers2 = f"""<h1>Papers v2: how the walking policy gets its commands</h1>
 <li>Still open on our side: going down, stopping on the stairs, and a goal that comes from localisation instead of the simulator.</li></ul>
 
 <h2>What we do next</h2>
-<p>A test on the frozen best policy, with no training: constant speed with a heading hold, a point that moves ahead of the robot, approaches at 15 and 30 degrees and 0.3 m to the side, speeds from 0.2 to 0.8 m/s, a 3-second stop on the third step, the same going down, and stop, turn and slow walking on flat ground. If heading hold alone reaches 90 %, the interface is fine and only a clamp is needed. The result goes on <a href="method.html">How results were judged</a>.</p>
+<p>A test on the frozen best policy, with no training: constant speed with a heading hold, a point that moves ahead of the robot, approaches at 15 and 30 degrees and 0.3 m to the side, speeds from 0.2 to 0.8 m/s, a 3-second stop on the third step, the same going down, and stop, turn and slow walking on flat ground. If heading hold alone reaches 90 %, the interface is fine and only a clamp is needed. <b>Result:</b> 95 % going up; going down stays below 90 % at every speed (best 88 to 89 %). The result goes on <a href="method.html">How results were judged</a>.</p>
 
 <h2>Sources</h2>
 <ol class="src">
@@ -686,16 +688,16 @@ papers3 = f"""<h1>Papers v3: a fresh look from nine directions</h1>
 <p class="sub">11 December 2026. Almost all work so far went into one line: train a policy from zero. The worry was that we only look in one direction. So a team started again from the beginning.</p>
 <div class="box"><b>Short answer</b><ul>
 <li>The current line is right at its core. No other direction has a measured result that beats the best policy (run V, 96 % on 17.9 cm steps going up).</li>
-<li>The 96 % is thinner than it looks: one training seed, one physics engine, short closed steps, and it needs the goal-rule command.</li>
+<li>The 96 % is thinner than it looks: one training seed, one physics engine, short closed steps, and it needs the goal-rule command. <b>Update 12 Dec:</b> three seeds now give 96 to 99 % up but only 66 to 85 % down, and holding the heading works as well as the goal rule.</li>
 <li>The blind spot was not the training method. We tuned the policy and never asked where its inputs come from on the real robot. The policy reads a perfect height grid and its own body speed. The robot has neither today.</li>
-<li>The real hall stair was never tested: 17 steps with open risers. Training saw about 1 m of rise with closed steps.</li></ul></div>
+<li>The real hall stair was never tested: 17 steps with open risers. Training saw about 1 m of rise with closed steps. <b>Update 12 Dec:</b> tested in simulation, V fails it (0 % up, 4 % down); on the two-step stage stair 66 % up and 40 % down. A run trained on narrow, open and long stairs reaches 81 % up on the long stair. See the <a href="log.html">log of 11-12 Dec</a>.</li></ul></div>
 
 <h2>How the team worked</h2>
 {fig(f1, "Each direction wrote a proposal with a first experiment and a number that means stop or continue. Each proposal then went to a critic whose job was to refute it. Agents could read our results and the literature, but could not start anything.")}
 
 <h2>The nine directions and the verdict</h2>
 <table><tr><th>Direction</th><th>Verdict</th><th>Why</th><th>First test</th></tr>
-<tr><td>Attack on our own evidence</td><td><b>do now</b></td><td>New training seeds and the long stair decide whether 96 % holds.</td><td>Two new seeds of V: both at least 85 %. Long stair up at least 80 %.</td></tr>
+<tr><td>Attack on our own evidence</td><td><b>do now</b></td><td>New training seeds and the long stair decide whether 96 % holds.</td><td>Two new seeds of V: both at least 85 %. Long stair up at least 80 %. <b>Result:</b> up 98 and 99 %, down 66 and 74 %; long stair 0 % up as built, 92 % on a wide copy.</td></tr>
 <tr><td>Sensing and transfer to the robot</td><td><b>do now</b></td><td>Gives the first number on how V copes with an imperfect height grid.</td><td>Pass rate against grid offset, lag, rotation, missing cells, no grid.</td></tr>
 <tr><td>From-zero training, redesigned</td><td>combine</td><td>Keep V. Add one switch: end the episode when the upper body leans too far.</td><td>At least 5 points better going down, at most 3 worse going up.</td></tr>
 <tr><td>The whole system</td><td>combine</td><td>A pass rate for the full trip (approach, climb, stop on top) is the number the goal needs.</td><td>Trip pass rate at least 85 %.</td></tr>
@@ -716,7 +718,7 @@ papers3 = f"""<h1>Papers v3: a fresh look from nine directions</h1>
 <tr><td>PIM [4]</td><td>H1, LiDAR + height mapping</td><td>height grid</td><td>not read</td><td>15 cm steps, "over 90 %", no counts</td></tr>
 <tr><td>Blind G1 [5]</td><td>G1, no terrain sensing</td><td>joint history</td><td>none needed</td><td>three 18 cm steps: 3 of 5 up, 2 of 5 down</td></tr>
 <tr><td>Ours, run V</td><td>G1, simulation only</td><td>perfect grid 1.6 x 1.0 m, also under the feet</td><td>2 cm noise only; no delay, no offset, no memory</td><td>none</td></tr></table>
-{fig(f4, "A fourth route that fits our case. The stairs in our hall are measured to about 1 cm, so the sensors only have to find where the stair is, not its shape. In simulation this equals the true height grid, shifted and turned by a small fixed error. Test running: errors from 1 cm and 1 degree up to 10 cm and 5 degrees.")}
+{fig(f4, "A fourth route that fits our case. The stairs in our hall are measured to about 1 cm, so the sensors only have to find where the stair is, not its shape. In simulation this equals the true height grid, shifted and turned by a small fixed error. Result: V tolerates about 2 cm and 2 degrees on a short stair, about 1 cm and 1 degree on the long flight; error along the walking direction does the harm.")}
 
 <h2>What the directions found in the literature</h2>
 <table><tr><th>Direction</th><th>Finding</th><th>Meaning for us</th></tr>
@@ -732,7 +734,7 @@ papers3 = f"""<h1>Papers v3: a fresh look from nine directions</h1>
 <ul><li>The lead's plan justified a two-stage training with a hardware result that mixed up two papers ([2] and [5]). That step is on hold until the papers are read again.</li>
 <li>The "seeds 2 and 3" in our strict check re-tested the same trained policy with other random starts. They are not new training seeds.</li>
 <li>The strict check may look circular: V was trained to end at shin contact, and the check rewards exactly that. The 50 N and 20 degree limits are our choice, not robot limits.</li>
-<li>Missing from every proposal: motor delay (zero in our simulator), shin friction (none), a second physics engine, a written plan for a first tethered test on the two-step stair, and whether the head camera sees the next step going down.</li></ul>
+<li>Missing from every proposal: motor delay (zero in our simulator), shin friction (none), a second physics engine, a written plan for a first tethered test on the two-step stair, and whether the head camera sees the next step going down. <b>Measured since:</b> 20 ms motor delay gives 49 % up and 47 % down; without the body speed input every robot falls; a blind strip in front of the feet gives 0 % going up. The simulator does model shin friction; that point was wrong.</li></ul>
 
 <h2>What runs now</h2>
 <table><tr><th>Where</th><th>What</th></tr>
@@ -880,7 +882,6 @@ log = f"""<h1>Log 11-12 December: thinking and results</h1>
 <li>The first strict check of the four night runs lost its output through a script error and had to be repeated.</li>
 <li>Runs that changed several things at once taught us nothing, twice. One change per run from now on.</li>
 <li>The pelvis-tilt penalty looked like the fix for going down in the old check. The strict check shows the opposite.</li>
-<li>Older pages of this site still say that no run passes the strict check and that the real stairs were never tested. This page replaces those lines.</li>
 </ul>
 
 <h2>8. What comes next</h2>

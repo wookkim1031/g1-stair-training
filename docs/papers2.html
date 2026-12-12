@@ -220,7 +220,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <tr><td>Hiking in the Wild [3]</td><td>G1, simulation</td><td>velocity from a goal rule against random velocity commands</td><td>stairs up 100 against 99.7 %, down 99.95 against 100 %; small box 99.1 against 90.7 %</td><td>Same interface, different way of making the commands.</td></tr>
 <tr><td>GuideWalk [5]</td><td>humanoid</td><td>with and without navigation guidance</td><td>stairs up 96.8 against 96.2 %, down 98.5 against 96.4 %; obstacles 99.0 against 69.9 %</td><td>Hardware: 10 of 10 down, 7 of 10 up.</td></tr>
 <tr><td>Gallant [2]</td><td>G1, simulation</td><td>no velocity version tested</td><td>96.2 % up, 97.9 % down</td><td>LiDAR delay of 100 to 200 ms named as the main failure on hardware.</td></tr>
-<tr><td>Ours, run V</td><td>G1, simulation, strict check</td><td>rule from a goal against a plain constant command</td><td>up 17.9 cm: 96 % against 81 %; at 0.2 m/s 26 %</td><td>One seed. The plain command has no heading correction, so this is not a fair test of the interface.</td></tr></table>
+<tr><td>Ours, run V</td><td>G1, simulation, strict check</td><td>rule from a goal against a plain constant command</td><td>up 17.9 cm: 96 % against 81 %; at 0.2 m/s 26 %</td><td>One seed. The plain command has no heading correction, so this is not a fair test of the interface. Fair test done on 12 Dec: holding the heading at 0.5 m/s gives 95 %.</td></tr></table>
 
 <h2>How standard training codes make a policy follow any command</h2>
 <table><tr><th>Code</th><th>New command every</th><th>Share of robots told to stand</th><th>Speed range forward</th><th>Turn range</th><th>Other</th></tr>
@@ -248,7 +248,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <li>Still open on our side: going down, stopping on the stairs, and a goal that comes from localisation instead of the simulator.</li></ul>
 
 <h2>What we do next</h2>
-<p>A test on the frozen best policy, with no training: constant speed with a heading hold, a point that moves ahead of the robot, approaches at 15 and 30 degrees and 0.3 m to the side, speeds from 0.2 to 0.8 m/s, a 3-second stop on the third step, the same going down, and stop, turn and slow walking on flat ground. If heading hold alone reaches 90 %, the interface is fine and only a clamp is needed. The result goes on <a href="method.html">How results were judged</a>.</p>
+<p>A test on the frozen best policy, with no training: constant speed with a heading hold, a point that moves ahead of the robot, approaches at 15 and 30 degrees and 0.3 m to the side, speeds from 0.2 to 0.8 m/s, a 3-second stop on the third step, the same going down, and stop, turn and slow walking on flat ground. If heading hold alone reaches 90 %, the interface is fine and only a clamp is needed. <b>Result:</b> 95 % going up; going down stays below 90 % at every speed (best 88 to 89 %). The result goes on <a href="method.html">How results were judged</a>.</p>
 
 <h2>Sources</h2>
 <ol class="src">

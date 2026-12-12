@@ -15,7 +15,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 .nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><b>Summary</b><a href="plan.html">Plan and decisions</a><a href="sonic.html">Tests on the pretrained model</a><a href="scratch.html">Tests from scratch</a><a href="method.html">How results were judged</a><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a><a href="log.html">Log 11-12 Dec: thinking and results</a></div>
 <p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 10-11 December 2026</p>
 <h1>Teaching the G1 to climb stairs: what two days of tests showed</h1>
-<p><b>Result in one line (11 December, evening):</b> the number we had been reporting as "85 % success" did not measure climbing at all, and nothing built on the pretrained model climbs a 17.9 cm stair. A policy trained from scratch now walks forward and reaches the top of a 17.9 cm stair in 99 % of the episodes when it gets a plain forward command, in simulation. It is not finished: it knocks its shins on the step edges, it curves when told to go straight, and no run passes the strict check yet.</p>
+<p><b>Result in one line (11 December, evening):</b> the number we had been reporting as "85 % success" did not measure climbing at all, and nothing built on the pretrained model climbs a 17.9 cm stair. A policy trained from scratch now walks forward and reaches the top of a 17.9 cm stair in 99 % of the episodes when it gets a plain forward command, in simulation. It is not finished: it knocks its shins on the step edges, and it curves when told to go straight. <b>Update 12 Dec:</b> a later run, V, passes the strict check on 17.9 cm stairs: 96 to 99 % going up over three training seeds, 66 to 85 % going down. It fails on models of our two real stairs and under robot-like sensing. See the <a href="log.html">log of 11-12 Dec</a>.</p>
 <div class="box"><b>The four findings</b>
 <ol><li>The old success rate counted robots that finished the motion clip while stepping on the spot in front of the stairs. Counted honestly, 0 to 4 % climb.</li>
 <li>SONIC alone climbs steps of 3 cm in 56 % of runs, 10 cm in 4 %, and 17.9 cm never.</li>
@@ -29,8 +29,8 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <div><b>2. It failed a plain command</b>With "0.5 m/s straight ahead" it did not climb at all. More speed only made it fall.</div>
 <div><b>3. Cause: it walked backwards</b>A trace showed the robot faced away from the goal and moved backwards. A forward command was new to it.</div>
 <div><b>4. Fix: face the goal</b>The command became forward speed plus turn only, and progress was paid only while facing the goal.</div>
-<div><b>5. Stronger contact penalty</b>Five times the penalty for knee, shin and arm contact: clean climbs rose from 0 to 75 %.</div>
-<div><b>6. Two review teams</b>53 agents checked every run and read the papers. Verdict: good base, but no run passes a strict check yet.</div>
+<div><b>5. Stronger contact penalty</b>Five times the penalty for knee, shin and arm contact: clean climbs rose from 0 to 75 % in the old check (strict check: 66 %).</div>
+<div><b>6. Two review teams</b>53 agents checked every run and read the papers. Verdict on 11 Dec: good base, but no run passed a strict check yet. Run V passed it later that day.</div>
 </div>
 <figure><svg viewBox="0 0 720 250" role="img" aria-label="Top view: how the robot walked to the goal before and after the fix"><title>Top view: how the robot walked to the goal before and after the fix</title>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
@@ -63,7 +63,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <text x="440" y="145" class="ax" text-anchor="middle">robot faces</text>
 <text x="374" y="200" class="tx">faces the goal within 2 to 7 degrees</text>
 <text x="374" y="216" class="tx">walks forward</text>
-<text x="374" y="232" class="tx">plain forward command: climbs (98.7 %)</text>
+<text x="374" y="232" class="tx">plain forward command: climbs (98.7 %, old check)</text>
 <line x1="352" y1="12" x2="352" y2="240" class="grid"/></svg><figcaption>Top view. Blue arrow: where the robot faces. Orange arrow: where it moves. Before the fix the reward paid for getting closer to the goal in any way, and the command itself asked for slow backward motion whenever the robot faced away. Measured on 512 robots.</figcaption></figure>
 <figure><svg viewBox="0 0 720 300" role="img" aria-label="Stairs up 17.9 cm, plain forward command of 0.5 m/s: share of robots at the top"><title>Stairs up 17.9 cm, plain forward command of 0.5 m/s: share of robots at the top</title>
 <line x1="52" x2="708" y1="236.0" y2="236.0" class="grid"/>
@@ -146,10 +146,10 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 </div>
 
 <table><tr><th>Question</th><th>Answer of the reviews</th></tr>
-<tr><td>Are the shin touches real?</td><td>Yes. Short knocks of 20 to 60 ms, about once per step, typically 120 N (the robot weighs 327 N). The shin of the standing leg hits the edge of the next step. It is not kneeling: the shin carries 0.3 to 4 % of the weight.</td></tr>
+<tr><td>Are the shin touches real?</td><td>Yes. Short knocks of 20 to 60 ms, about once per step. Counting only knocks above 50 N, run N has about 9 per climb with a median peak near 570 N (the robot weighs 327 N). The shin of the standing leg hits the edge of the next step. It is not kneeling: the shin carries 0.3 to 4 % of the weight.</td></tr>
 <tr><td>Are they needed to climb?</td><td>No. With shin collisions switched off the policy still climbs 97 %.</td></tr>
 <tr><td>Does the robot crouch?</td><td>Not while climbing. But the pelvis is tipped 22 to 27 degrees, in one run the waist joint sits at its end stop, and the robot stops about 10 cm low at the goal.</td></tr>
-<tr><td>Can a path planner drive it today?</td><td>No. It follows forward speed, but with a zero turn command it curves left (about 180 degrees in 16 s). Stop and turn on the spot were never trained.</td></tr>
+<tr><td>Can a path planner drive it today?</td><td>No. It follows forward speed, but with a zero turn command it curves left (about 180 degrees in 16 s). Stop and turn on the spot were never trained. <b>Update 12 Dec, run V:</b> holding the heading at 0.5 m/s works as well as the training command (95 % up, 88 % down). A zero command on a step does not stop the robot; it walks on about 1 m and 23 % fall within 6 s. Turning on the spot fails.</td></tr>
 <tr><td>What do the papers say?</td><td>No paper reports shin contact, crouch or lean on stairs, so there is no known recipe. One idea, that the thick shin shape in the robot model causes the knocks, was tested and ruled out. The reference pose with bent knees is still a possible cause of the low stance. Other stair papers train 8 000 to 50 000 iterations; ours train 3 000.</td></tr></table>
 <h3>What is running now (11 December, 21:00)</h3>
 <table><tr><th>Where</th><th>What</th><th>Why</th></tr>
@@ -157,7 +157,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <tr><td>Kaggle, 2 GPUs, about 8 hours</td><td>Long run of the strong-penalty recipe: 12 000 iterations, two seeds, checked at 3 000, 6 000 and 9 000</td><td>To see whether longer training alone helps.</td></tr>
 <tr><td>Workstation, after those</td><td>Four runs with the new options: penalty per knock, stand-tall reward, planner-style commands (stop, turn on the spot), and all combined</td><td>To remove the knocks and the low stance, and to make the policy drivable by a path planner.</td></tr>
 <tr><td>Colab, 1 GPU</td><td>Strong penalty with stair heights from 10 to 24 cm</td><td>To train at the height of our stair and above.</td></tr>
-<tr><td>Build team</td><td>Strict frozen check (still being finished)</td><td>The next runs are judged only by the strict check.</td></tr></table>
+<tr><td>Build team</td><td>Strict frozen check (finished on 11 Dec)</td><td>The next runs are judged only by the strict check.</td></tr></table>
 
 <h2>More detail</h2><div class="cards">
 <a href="plan.html"><b>Plan and decisions</b>The setup, the two routes, and why three tests were chosen on 11 December.</a>

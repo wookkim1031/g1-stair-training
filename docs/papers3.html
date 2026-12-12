@@ -16,9 +16,9 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <p class="sub">11 December 2026. Almost all work so far went into one line: train a policy from zero. The worry was that we only look in one direction. So a team started again from the beginning.</p>
 <div class="box"><b>Short answer</b><ul>
 <li>The current line is right at its core. No other direction has a measured result that beats the best policy (run V, 96 % on 17.9 cm steps going up).</li>
-<li>The 96 % is thinner than it looks: one training seed, one physics engine, short closed steps, and it needs the goal-rule command.</li>
+<li>The 96 % is thinner than it looks: one training seed, one physics engine, short closed steps, and it needs the goal-rule command. <b>Update 12 Dec:</b> three seeds now give 96 to 99 % up but only 66 to 85 % down, and holding the heading works as well as the goal rule.</li>
 <li>The blind spot was not the training method. We tuned the policy and never asked where its inputs come from on the real robot. The policy reads a perfect height grid and its own body speed. The robot has neither today.</li>
-<li>The real hall stair was never tested: 17 steps with open risers. Training saw about 1 m of rise with closed steps.</li></ul></div>
+<li>The real hall stair was never tested: 17 steps with open risers. Training saw about 1 m of rise with closed steps. <b>Update 12 Dec:</b> tested in simulation, V fails it (0 % up, 4 % down); on the two-step stage stair 66 % up and 40 % down. A run trained on narrow, open and long stairs reaches 81 % up on the long stair. See the <a href="log.html">log of 11-12 Dec</a>.</li></ul></div>
 
 <h2>How the team worked</h2>
 <figure><svg viewBox="0 0 720 110" role="img" aria-label="How the team worked"><title>How the team worked</title>
@@ -49,7 +49,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 
 <h2>The nine directions and the verdict</h2>
 <table><tr><th>Direction</th><th>Verdict</th><th>Why</th><th>First test</th></tr>
-<tr><td>Attack on our own evidence</td><td><b>do now</b></td><td>New training seeds and the long stair decide whether 96 % holds.</td><td>Two new seeds of V: both at least 85 %. Long stair up at least 80 %.</td></tr>
+<tr><td>Attack on our own evidence</td><td><b>do now</b></td><td>New training seeds and the long stair decide whether 96 % holds.</td><td>Two new seeds of V: both at least 85 %. Long stair up at least 80 %. <b>Result:</b> up 98 and 99 %, down 66 and 74 %; long stair 0 % up as built, 92 % on a wide copy.</td></tr>
 <tr><td>Sensing and transfer to the robot</td><td><b>do now</b></td><td>Gives the first number on how V copes with an imperfect height grid.</td><td>Pass rate against grid offset, lag, rotation, missing cells, no grid.</td></tr>
 <tr><td>From-zero training, redesigned</td><td>combine</td><td>Keep V. Add one switch: end the episode when the upper body leans too far.</td><td>At least 5 points better going down, at most 3 worse going up.</td></tr>
 <tr><td>The whole system</td><td>combine</td><td>A pass rate for the full trip (approach, climb, stop on top) is the number the goal needs.</td><td>Trip pass rate at least 85 %.</td></tr>
@@ -180,7 +180,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <line x1="555.5" y1="57.0" x2="570.5" y2="57.0" class="ar" marker-end="url(#am)"/>
 <rect x="574.5" y="30" width="137.5" height="54" rx="6" class="bx"/>
 <text x="643.2" y="61.0" class="txs" text-anchor="middle">policy V</text>
-</svg><figcaption>A fourth route that fits our case. The stairs in our hall are measured to about 1 cm, so the sensors only have to find where the stair is, not its shape. In simulation this equals the true height grid, shifted and turned by a small fixed error. Test running: errors from 1 cm and 1 degree up to 10 cm and 5 degrees.</figcaption></figure>
+</svg><figcaption>A fourth route that fits our case. The stairs in our hall are measured to about 1 cm, so the sensors only have to find where the stair is, not its shape. In simulation this equals the true height grid, shifted and turned by a small fixed error. Result: V tolerates about 2 cm and 2 degrees on a short stair, about 1 cm and 1 degree on the long flight; error along the walking direction does the harm.</figcaption></figure>
 
 <h2>What the directions found in the literature</h2>
 <table><tr><th>Direction</th><th>Finding</th><th>Meaning for us</th></tr>
@@ -213,7 +213,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <ul><li>The lead's plan justified a two-stage training with a hardware result that mixed up two papers ([2] and [5]). That step is on hold until the papers are read again.</li>
 <li>The "seeds 2 and 3" in our strict check re-tested the same trained policy with other random starts. They are not new training seeds.</li>
 <li>The strict check may look circular: V was trained to end at shin contact, and the check rewards exactly that. The 50 N and 20 degree limits are our choice, not robot limits.</li>
-<li>Missing from every proposal: motor delay (zero in our simulator), shin friction (none), a second physics engine, a written plan for a first tethered test on the two-step stair, and whether the head camera sees the next step going down.</li></ul>
+<li>Missing from every proposal: motor delay (zero in our simulator), shin friction (none), a second physics engine, a written plan for a first tethered test on the two-step stair, and whether the head camera sees the next step going down. <b>Measured since:</b> 20 ms motor delay gives 49 % up and 47 % down; without the body speed input every robot falls; a blind strip in front of the feet gives 0 % going up. The simulator does model shin friction; that point was wrong.</li></ul>
 
 <h2>What runs now</h2>
 <table><tr><th>Where</th><th>What</th></tr>
