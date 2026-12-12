@@ -19,7 +19,7 @@ case "${2:-a}" in
   *) export ARMS="$2" ;;
 esac
 sync_drive() {
-  cp -u train_*.log strict_*.log robust_*.log run.out $DR/ 2>/dev/null
+  cp -u train_*.log strict_*.log robust_*.log run.out adr_state.json $DR/ 2>/dev/null
   for d in logs/rsl_rl/g1_velocity/*/; do
     n=$(ls -v ${d}model_*.pt 2>/dev/null | tail -1); [ -z "$n" ] && continue
     mkdir -p $DR/$d && cp -u $n $DR/$d && ls -v $DR/${d}model_*.pt | head -n -2 | xargs -r rm -f

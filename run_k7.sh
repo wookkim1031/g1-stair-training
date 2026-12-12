@@ -17,13 +17,12 @@ for a in "${AR[@]}"; do
     best() { ls logs/rsl_rl/g1_velocity/*_$N/model_*.pt 2>/dev/null | sed -E 's/.*model_([0-9]+)\.pt$/\1 &/' | sort -n | tail -1; }
     TOTAL=$5; B=$(best); DONE=${B%% *}; CK=${B#* }; RES=""
     if [ "${RESUME:-0}" = "1" ] && [ -n "$B" ] && [ "$DONE" -gt 0 ]; then
-      # continue from the checkpoint: remaining iterations, knee rule counted from the original start,
-      # robots spread over the stair levels they had reached (levels are not stored in a checkpoint)
+      # continue from the checkpoint: remaining iterations (the checkpoint restores the step counter, so the knee
+      # rule and DR_RAMP_IT keep their schedule); robots spread over the stair levels they had reached (not stored)
       RES="--agent.resume True --agent.load-run $(basename $(dirname $CK)) --agent.load-checkpoint $(basename $CK)"
-      [ -n "$LIMB_TERM_IT" ] && export LIMB_TERM_IT=$(( LIMB_TERM_IT > DONE ? LIMB_TERM_IT - DONE : 0 ))
       LV=$(grep -a "terrain_levels/mean" train_$N.log 2>/dev/null | tail -1 | grep -o "[0-9.]*$")
       [ -n "$LV" ] && export INIT_LEVEL=$(python -c "print(min(9, max(1, round(2*$LV))))")
-      echo "RESUME $N from iteration $DONE of $TOTAL ($CK) LIMB_TERM_IT=$LIMB_TERM_IT INIT_LEVEL=$INIT_LEVEL" | tee -a train_$N.log
+      echo "RESUME $N from iteration $DONE of $TOTAL ($CK) INIT_LEVEL=$INIT_LEVEL" | tee -a train_$N.log
     else
       DONE=0
     fi
@@ -32,7 +31,7 @@ for a in "${AR[@]}"; do
     fi
     B=$(best); LAST=${B#* }
     [ "${SKIP_EVAL:-0}" = "1" ] && exit 0
-    for v in $(echo "${6:--}" | tr "," "\n" | grep -o -E "^(DR_|ST_)[A-Z_]*"); do unset $v; done
+    for v in $(echo "${6:--}" | tr "," "\n" | grep -o -E "^(DR_|ST_|ADR)[A-Z_]*"); do unset $v; done
     export TASK=$TF NO_PUSH=1 GOAL_SPREAD=0 EVAL_N=512 EVAL_SEED=1 CKPT=$LAST
     for c in $CELLS; do
       IFS=: read NAME TER HH PL VX <<< "$c"

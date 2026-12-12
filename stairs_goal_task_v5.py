@@ -77,6 +77,26 @@ v5 (every new switch is OFF by default; with none set, v5 = v4). Details and tes
   DR_SCAN_DROP=p     each step a random share p of actor scan cells keeps its last shown value.
   DR_SCAN_BLIND=x0,x1  body-frame strip x0..x1 m (all y) of the actor scan filled with the ground height under the
                      pelvis; DR_SCAN_BLIND_P share of episodes (default 1).
+  DR_RAMP_IT=a,b     v6: all DR_ robot errors start at zero and grow linearly to their full setting between training
+                     iterations a and b (scale s): action-delay and scan-lag maximum lag x s (new episodes),
+                     DR_SCAN_DROP x s, DR_SCAN_BLIND_P x s, DR_SCAN_POSE sigmas x s. Iteration = env step counter /
+                     steps per iteration (restored on resume). Log Metrics/dr_scale.
+  ADR=1              v6: automatic domain randomization (OpenAI 2019, Alg. 1), one range per robot error:
+                     delay (motor command delay, 0..ADR_DELAY_MS=40), scan_lag (height grid age, 0..ADR_LAG_MS=100),
+                     drop (share of grid cells holding an old value, 0..ADR_DROP=0.3), blind (grid strip from the
+                     pelvis forward shown as flat ground, 0..ADR_BLIND_M=0.3 m), pose (rigid grid placement error,
+                     sigmas ADR_POSE=0.02 m,2 deg,0.01 m). Range i = phi_i x full, phi_i starts at 0. Each episode
+                     draws every error uniformly in [0, phi_i x full]. From ADR_START_IT (1000) on, a share ADR_TEST
+                     (0.1) of resetting robots are edge testers: one random error i exactly at phi_i x full. After
+                     ADR_M (40) tester episodes of error i: r = tester goal success / success of non-testers (EMA);
+                     r >= ADR_T hi (0.9) widens phi_i by ADR_STEP (0.05), r <= lo (0.7) narrows it. Relative,
+                     because the stair curriculum keeps absolute success near the robot's limit. phi is saved to
+                     ./adr_state.json every 50 iterations and read back on start (resume). Logs Metrics/adr_*.
+                     Sets the DR_ delay/lag buffers itself; DR_RAMP_IT/DR_GATE are ignored.
+  DR_GATE=lo,hi,step v6: success gate on top of DR_RAMP_IT (which then only sets the fastest allowed pace). Once
+                     per iteration, with f = flat-ground goal success (EMA): f >= hi raises the scale by step,
+                     f < lo lowers it by step, in between it holds; never above the DR_RAMP_IT value. Default
+                     0.75,0.85,0.004. The gate value is not in the checkpoint: after a resume it climbs again from 0.
   ST_SHARE=s         share s of robots on new straight-stair columns (narrow with side drop or stringers/kerbs,
                      nosing, open risers, 2-step stage, long flights up to 17 rises), see the ST_* switches.
 Run: python stairs_goal_task.py G1-Stairs-Goal --env.scene.num-envs 2048 ...
@@ -200,6 +220,45 @@ SCAN_POSE_P = float(E("DR_SCAN_POSE_P", "1.0"))
 SCAN_DROP = float(E("DR_SCAN_DROP", "0.0"))
 SCAN_BLIND = _floats("DR_SCAN_BLIND")            # x0, x1 (m, body frame, yaw aligned, from the pelvis)
 SCAN_BLIND_P = float(E("DR_SCAN_BLIND_P", "1.0"))
+ADR = E("ADR", "0") == "1"
+ADR_NAMES = ("delay", "scan_lag", "drop", "blind", "pose")
+ADR_DELAY_MS = float(E("ADR_DELAY_MS", "40"))
+ADR_LAG_MS = float(E("ADR_LAG_MS", "100"))
+ADR_DROP = float(E("ADR_DROP", "0.3"))
+ADR_BLIND_M = float(E("ADR_BLIND_M", "0.3"))
+ADR_POSE = ((_floats("ADR_POSE") or []) + [0.02, 2.0, 0.01][len(_floats("ADR_POSE") or []):])[:3]
+ADR_START_IT = float(E("ADR_START_IT", "1000"))
+ADR_TEST = float(E("ADR_TEST", "0.1"))
+ADR_M = int(E("ADR_M", "40"))
+ADR_STEP = float(E("ADR_STEP", "0.05"))
+ADR_T = _pair("ADR_T", (0.7, 0.9))
+ADR_MS = {"ph": 5.0, "dt": 20.0}                 # physics / control step in ms, set in make()
+if ADR:   # buffers and sensor paths at full size; the per-robot values come from the ADR state
+  ACT_DELAY, SCAN_LAG = (0.0, ADR_DELAY_MS), (0.0, ADR_LAG_MS)
+  SCAN_POSE, SCAN_POSE_P = list(ADR_POSE), 1.0
+  SCAN_DROP, SCAN_BLIND, SCAN_BLIND_P = ADR_DROP, [0.0, ADR_BLIND_M], 1.0
+DR_RAMP = _pair("DR_RAMP_IT")                   # iterations: robot errors from 0 (at a) to full (at b)
+
+
+DR_GATE = _floats("DR_GATE")                     # lo, hi, step on flat-ground goal success
+if DR_GATE is not None:
+  DR_GATE = (DR_GATE + [0.75, 0.85, 0.004][len(DR_GATE):])[:3]
+
+
+def dr_time_scale(env):
+  if DR_RAMP is None:
+    return 1.0
+  a, b = DR_RAMP
+  it = env.common_step_counter / RL.num_steps_per_env
+  return min(max((it - a) / max(b - a, 1e-9), 0.0), 1.0)
+
+
+def dr_scale(env):
+  if DR_GATE is None:
+    return dr_time_scale(env)
+  return getattr(env, "_dr_gate", 0.0)
+
+
 SCAN_CLASS = SCAN_POSE is not None or SCAN_DROP > 0 or SCAN_BLIND is not None
 STRAIGHT = float(E("ST_SHARE", "0.0"))        # share of robots on straight-stair columns
 ST_ON = STRAIGHT > 0
@@ -705,6 +764,8 @@ def terrain_levels_goal(env, env_ids, command_name):
   half = 0.5 * (t.goal_r[env_ids] if ST_ON else GOAL_R)   # v5: straight tiles have their own goal distance
   move_down = torch.where(mix, fell, (dist > half) & counted & ~move_up)
   goal_ep = counted & ~mix
+  if ADR and _ADR is not None:
+    _ADR.record(env_ids, goal_ep, move_up)
   if env.common_step_counter == 0:
     move_up, move_down = torch.zeros_like(move_up), torch.zeros_like(move_down)
   elif counted.any():
@@ -970,6 +1031,96 @@ def reset_root_v5(env, env_ids, **kw):
     vmdp.reset_root_state_uniform(env, env_ids[st], **{**kw, "pose_range": pr})
 
 
+# ================================================================ v6: automatic domain randomization
+class AdrState:
+  def __init__(self, n, d):
+    k = len(ADR_NAMES)
+    self.d, self.k = d, k
+    self.phi = [0.0] * k
+    self.buf = [[] for _ in range(k)]
+    self.last_r = [float("nan")] * k
+    self.base = 0.5
+    self.tester = torch.full((n,), -1, dtype=torch.long, device=d)
+    self.frac = torch.zeros(n, k, device=d)
+    self.lag_act = torch.zeros(n, dtype=torch.long, device=d)
+    self.lag_scan = torch.zeros(n, dtype=torch.long, device=d)
+    self.patched = set()
+    self.path = os.path.join(os.getcwd(), "adr_state.json")
+    if os.path.exists(self.path):
+      j = json.load(open(self.path))
+      self.phi, self.base = [float(x) for x in j["phi"]], float(j["base"])
+      print("ADR state loaded", self.path, dict(zip(ADR_NAMES, self.phi)), flush=True)
+
+  def save(self):
+    json.dump({"names": ADR_NAMES, "phi": self.phi, "base": self.base, "last_r": self.last_r}, open(self.path, "w"))
+
+  def sample(self, env, env_ids):
+    m = len(env_ids)
+    if m == 0:
+      return
+    d, k = self.d, self.k
+    phi = torch.tensor(self.phi, device=d)
+    u = torch.rand(m, k, device=d) * phi[None, :]
+    on = env.common_step_counter >= ADR_START_IT * RL.num_steps_per_env
+    test = (torch.rand(m, device=d) < ADR_TEST) & on
+    cond = torch.randint(0, k, (m,), device=d)
+    rows = test.nonzero().squeeze(-1)
+    u[rows, cond[rows]] = phi[cond[rows]]
+    self.frac[env_ids] = u
+    self.tester[env_ids] = torch.where(test, cond, torch.full_like(cond, -1))
+    self.lag_act[env_ids] = torch.round(u[:, 0] * ADR_DELAY_MS / ADR_MS["ph"]).long()
+    self.lag_scan[env_ids] = torch.round(u[:, 1] * ADR_LAG_MS / ADR_MS["dt"]).long()
+
+  def record(self, env_ids, goal_ep, success):
+    tc = self.tester[env_ids]
+    mb = goal_ep & (tc < 0)
+    if mb.any():
+      self.base = 0.98 * self.base + 0.02 * float(success[mb].float().mean())
+    for i in range(self.k):
+      mi = goal_ep & (tc == i)
+      if mi.any():
+        self.buf[i].extend(success[mi].float().tolist())
+      if len(self.buf[i]) >= ADR_M:
+        r = (sum(self.buf[i]) / len(self.buf[i])) / max(self.base, 1e-3)
+        self.buf[i] = []
+        self.last_r[i] = r
+        if r >= ADR_T[1]:
+          self.phi[i] = min(1.0, self.phi[i] + ADR_STEP)
+        elif r <= ADR_T[0]:
+          self.phi[i] = max(0.0, self.phi[i] - ADR_STEP)
+    self.tester[env_ids] = -1
+
+  def patch(self, env):
+    """Delay buffers draw each robot's lag from the ADR state (at the first step after its reset)."""
+    robot = env.scene["robot"]
+    found = []
+    for a in getattr(robot, "actuators", None) or getattr(robot, "_actuators", []):
+      b = getattr(a, "_delay_buffer", None)
+      if b is not None:
+        found.append((b, "act"))
+    om = getattr(env, "observation_manager", None)
+    ob = getattr(om, "_group_obs_term_delay_buffer", {}).get("actor", {}).get("height_scan") if om else None
+    if ob is not None:
+      found.append((ob, "scan"))
+    for b, kind in found:
+      if id(b) in self.patched:
+        continue
+      self.patched.add(id(b))
+      src = self.lag_act if kind == "act" else self.lag_scan
+      b._sample_lags = (lambda bb, t: (lambda mask: t.clamp(0, bb.max_lag)))(b, src)
+      print("ADR patched delay buffer", kind, "max_lag", b.max_lag, flush=True)
+
+
+_ADR = None
+
+
+def adr_get(env):
+  global _ADR
+  if _ADR is None:
+    _ADR = AdrState(env.num_envs, env.device)
+  return _ADR
+
+
 # ================================================================ v5: actor height scan with sensor errors
 class actor_scan:
   """Actor height scan (metres, before noise/scale) with optional per-episode pose error, held dropouts and a blind strip.
@@ -1016,6 +1167,8 @@ class actor_scan:
         pnt[..., :2] = torch.stack((c * w[..., 0] - s * w[..., 1], s * w[..., 0] + c * w[..., 1]), dim=-1) + piv[:, None, :]
         ts._cached_world_origins = pnt.clone()
       ts.prepare_rays = prep
+    if ADR:
+      adr_get(env).patch(env)
     self.reset(None)
 
   def reset(self, env_ids=None):
@@ -1026,15 +1179,20 @@ class actor_scan:
     if m == 0:
       return
     self.fresh[env_ids] = True
+    s_ = dr_scale(self.env)
+    if ADR:
+      a = adr_get(self.env)
+      a.sample(self.env, env_ids)
+      s_ = a.frac[env_ids, 4]
     if SCAN_POSE is not None:
-      on = (torch.rand(m, device=d) < SCAN_POSE_P).float()
+      on = (torch.rand(m, device=d) < SCAN_POSE_P).float() * s_
       sxy, syaw, sz = SCAN_POSE[0], math.radians(SCAN_POSE[1]), SCAN_POSE[2]
       self.ea[env_ids] = torch.randn(m, device=d) * sxy * on
       self.el[env_ids] = torch.randn(m, device=d) * sxy * on
       self.ey[env_ids] = torch.randn(m, device=d) * syaw * on
       self.ez[env_ids] = torch.randn(m, device=d) * sz * on
-    if SCAN_BLIND is not None:
-      self.blind_on[env_ids] = torch.rand(m, device=d) < SCAN_BLIND_P
+    if SCAN_BLIND is not None and not ADR:
+      self.blind_on[env_ids] = torch.rand(m, device=d) < SCAN_BLIND_P * s_
 
   def __call__(self, env, sensor_name, **kw):
     from mjlab.envs import mdp as envs_mdp
@@ -1042,6 +1200,7 @@ class actor_scan:
     if self.ctr is None:
       lo = env.scene[sensor_name]._local_offsets
       self.ctr = int(((lo[:, 0].abs() < 1e-4) & (lo[:, 1].abs() < 1e-4)).nonzero()[0])
+      self.lox = lo[:, 0].clone()
       if SCAN_BLIND is not None:
         self.bmask = (lo[:, 0] >= SCAN_BLIND[0] - 1e-6) & (lo[:, 0] <= SCAN_BLIND[1] + 1e-6)
     if SCAN_POSE is not None and SCAN_POSE[2] > 0:
@@ -1051,17 +1210,77 @@ class actor_scan:
       if self.shown is None:
         self.shown = raw.clone()
       if st != self.step:
-        keep = torch.rand_like(raw) < SCAN_DROP
+        p_drop = (adr_get(env).frac[:, 2:3] * ADR_DROP) if ADR else SCAN_DROP * dr_scale(env)
+        keep = torch.rand_like(raw) < p_drop
         self.shown = torch.where(keep & ~self.fresh[:, None], self.shown, raw)
       self.shown[self.fresh] = raw[self.fresh]
       raw = self.shown.clone()
-    if self.bmask is not None:
+    if ADR:
+      g = raw[:, self.ctr:self.ctr + 1]
+      L = adr_get(env).frac[:, 3:4] * ADR_BLIND_M
+      fill = (self.lox[None, :] >= -1e-6) & (self.lox[None, :] <= L + 1e-6) & (L > 0.01)
+      raw = torch.where(fill, g.expand_as(raw), raw)
+    elif self.bmask is not None:
       g = raw[:, self.ctr:self.ctr + 1]
       fill = self.blind_on[:, None] & self.bmask[None, :]
       raw = torch.where(fill, g.expand_as(raw), raw)
     self.fresh[:] = False
     self.step = st
     return raw
+
+
+class dr_ramp:
+  """v6: called every step (as a reward term that returns 0); sets the delay buffers' lag range to scale x full."""
+
+  def __init__(self, cfg, env):
+    self.full = None
+
+  def __call__(self, env):
+    if self.full is None:
+      self.full = []
+      robot = env.scene["robot"]
+      for a in getattr(robot, "actuators", None) or getattr(robot, "_actuators", []):
+        b = getattr(a, "_delay_buffer", None)
+        if b is not None and all(b is not x[0] for x in self.full):
+          self.full.append((b, b.min_lag, b.max_lag))
+      ob = getattr(env.observation_manager, "_group_obs_term_delay_buffer", {}).get("actor", {}).get("height_scan")
+      if ob is not None:
+        self.full.append((ob, ob.min_lag, ob.max_lag))
+      print("DR_RAMP buffers", [(lo, hi) for _, lo, hi in self.full], flush=True)
+    if DR_GATE is not None and env.common_step_counter % RL.num_steps_per_env == 0 \
+        and env.common_step_counter != getattr(env, "_dr_gate_step", -1):
+      env._dr_gate_step = env.common_step_counter
+      t = env.command_manager.get_term("twist")
+      f = float(t.ema[KEEP.index("flat")]) if "flat" in KEEP else float(t.ema[-1])
+      g = getattr(env, "_dr_gate", 0.0)
+      g += DR_GATE[2] if f >= DR_GATE[1] else (-DR_GATE[2] if f < DR_GATE[0] else 0.0)
+      env._dr_gate = min(max(g, 0.0), dr_time_scale(env))
+      env.extras["log"]["Metrics/dr_gate_flat_success"] = torch.tensor(f)
+    if ADR:
+      a = adr_get(env)
+      a.patch(env)
+      log = env.extras["log"]
+      for i, nm in enumerate(ADR_NAMES):
+        log["Metrics/adr_" + nm] = torch.tensor(a.phi[i])
+        if a.last_r[i] == a.last_r[i]:
+          log["Metrics/adr_r_" + nm] = torch.tensor(a.last_r[i])
+      log["Metrics/adr_base_success"] = torch.tensor(a.base)
+      log["Metrics/adr_act_lag_mean"] = a.lag_act.float().mean()
+      it = env.common_step_counter // RL.num_steps_per_env
+      if env.common_step_counter % (50 * RL.num_steps_per_env) == 0 and it > 0:
+        a.save()
+      return torch.zeros(env.num_envs, device=env.device)
+    s = dr_scale(env)
+    for b, lo, hi in self.full:
+      b.max_lag = int(round(s * hi))
+      b.min_lag = min(int(round(s * lo)), b.max_lag)
+    env.extras["log"]["Metrics/dr_scale"] = torch.tensor(float(s))
+    if self.full:
+      env.extras["log"]["Metrics/dr_lag0_mean"] = self.full[0][0].current_lags.float().mean()
+    return torch.zeros(env.num_envs, device=env.device)
+
+  def reset(self, env_ids):
+    pass
 
 
 def make(play=False):
@@ -1116,6 +1335,7 @@ def make(play=False):
         at[k] = replace(at[k], history_length=OBS_HIST, flatten_history_dim=True)   # copy: the critic is unchanged
   if SCAN_LAG is not None:
     dt_ms = cfg.sim.mujoco.timestep * cfg.decimation * 1000.0
+    ADR_MS["dt"] = dt_ms
     lo, hi = (math.ceil(x / dt_ms - 1e-9) for x in SCAN_LAG)
     if hi > 0:
       at["height_scan"] = replace(at["height_scan"], delay_min_lag=lo, delay_max_lag=hi, delay_per_env=True,
@@ -1131,6 +1351,7 @@ def make(play=False):
     at["height_scan"] = replace(at["height_scan"], func=actor_scan, params={"sensor_name": sname})
   if ACT_DELAY is not None:
     ph_ms = cfg.sim.mujoco.timestep * 1000.0
+    ADR_MS["ph"] = ph_ms
     lo, hi = (int(round(x / ph_ms)) for x in ACT_DELAY)
     if hi > 0:
       art = cfg.scene.entities["robot"].articulation
@@ -1171,6 +1392,8 @@ def make(play=False):
     cfg.rewards["waist_limit"] = Rew(func=waist_limit_pen, weight=WAIST_LIMIT_W, params={})
   if STRAIGHT_POSE:
     cfg.rewards["pose"].func = straight_posture
+  if DR_RAMP is not None or DR_GATE is not None or ADR:
+    cfg.rewards["dr_ramp"] = Rew(func=dr_ramp, weight=1e-9, params={})   # bookkeeping only, returns 0
   if POSE_W != 0.0:
     cfg.rewards["normal_pose"] = Rew(func=normal_pose, weight=POSE_W, params=P)
   if TORQ_W != 0.0:
@@ -1205,7 +1428,7 @@ def make(play=False):
           "waist_limit_w/margin_deg", (WAIST_LIMIT_W, WAIST_MARGIN_DEG), "straight_pose", STRAIGHT_POSE,
           "cmd_mix/t/stop/spin/v", (CMD_MIX, CMD_T, CMD_STOP, CMD_SPIN, CMD_V), "yaw_w/std2", (YAW_W, YAW_STD2),
           "track_std", TRACK_STD or "stock", "fixes knee_n/track_xy/ang_w", (KNEE_TERM_N, TRACK_XY, ANG_W or "w_track"), "toe_gap_w/h", (TOE_GAP_W, TOE_GAP_H),
-          "| v6 pose_w/stand_scale", (POSE_W, POSE_STAND_SCALE), "torq_w", TORQ_W, "acc_w", ACC_W,
+          "| v6 adr", (ADR, ADR_START_IT, ADR_TEST, ADR_M, ADR_STEP, ADR_T) if ADR else False, "dr_ramp_it", DR_RAMP, "dr_gate", DR_GATE, "pose_w/stand_scale", (POSE_W, POSE_STAND_SCALE), "torq_w", TORQ_W, "acc_w", ACC_W,
           "| v5 no_linvel", NO_LINVEL, "obs_hist", OBS_HIST, "act_delay_ms", ACT_DELAY, "scan_lag_ms", SCAN_LAG,
           "scan_pose/p", (SCAN_POSE, SCAN_POSE_P), "scan_drop", SCAN_DROP, "scan_blind/p", (SCAN_BLIND, SCAN_BLIND_P),
           "straight", STRAIGHT, flush=True)
