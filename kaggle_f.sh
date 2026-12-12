@@ -8,6 +8,7 @@ case "${1:-a}" in
   c) export ARMS="0 S 0 1 4000 $B,STAND_W=1.0;1 P2 0 2 4000 $B,POSE_W=1.0" ;;
   e) export ARMS="0 G 0 1 4000 $B,GAIT=1;1 S 0 1 4000 $B,STAND_W=1.0" ;;
   f) export ARMS="0 J_s2 0 2 4000 $B,TORQ_W=-1e-4,ACC_W=-2.5e-7;1 SL_s2 0 2 4000 $B,SPEED_MIN=0.25,SPEED_MAX=0.45" ;;
+  e1) export ARMS="0 G 0 1 4000 $B,GAIT=1;0 S 0 1 4000 $B,STAND_W=1.0" ;;   # one GPU (P100): both on GPU 0
   d) export ARMS="0 ALL2 0 2 4000 $B,POSE_W=1.0,TORQ_W=-1e-4,ACC_W=-2.5e-7,SPEED_MIN=0.25,SPEED_MAX=0.45,STAND_W=1.0" ;;
 esac
 bash run_k7.sh
