@@ -1,0 +1,28 @@
+H22_solid_up|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=up OPEN=0
+H22_solid_down|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=down OPEN=0
+H22_open_up|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=up OPEN=1
+H22_open_down|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=down OPEN=1
+H21_solid_up|flat|0|STRAIGHT=stage STAGE_H=0.21 DIR=up OPEN=0
+H21_solid_down|flat|0|STRAIGHT=stage STAGE_H=0.21 DIR=down OPEN=0
+H22_delay20_up|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=up ACT_DELAY_MS=20
+H22_lag100_up|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=up SCAN_LAG_MS=100
+H22_blind0-0.3_up|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=up SCAN_BLIND=0,0.3
+H22_delay20_down|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=down ACT_DELAY_MS=20
+H22_lag100_down|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=down SCAN_LAG_MS=100
+H22_blind0-0.3_down|flat|0|STRAIGHT=stage STAGE_H=0.22 DIR=down SCAN_BLIND=0,0.3
+F_gallery_model_solid_up|flat|0|STRAIGHT=gallery_model DIR=up EP_S=40
+F_gallery_model_open_plates_up|flat|0|STRAIGHT=gallery_model DIR=up EP_S=40 OPEN=1 SCANVIS=plates
+F_gallery_model_solid_down|flat|0|STRAIGHT=gallery_model DIR=down EP_S=40
+F_gallery_model_open_plates_down|flat|0|STRAIGHT=gallery_model DIR=down EP_S=40 OPEN=1 SCANVIS=plates
+B_lag100_up|pyramid_stairs_inv|0.179|SCAN_LAG_MS=100
+B_dropground0.3_up|pyramid_stairs_inv|0.179|SCAN_DROP=0.3 SCAN_DROP_MODE=ground
+B_blind0-0.3_up|pyramid_stairs_inv|0.179|SCAN_BLIND=0,0.3
+D_delay0_up|pyramid_stairs_inv|0.179|ACT_DELAY_MS=0
+D_delay20_up|pyramid_stairs_inv|0.179|ACT_DELAY_MS=20
+D_delay40_up|pyramid_stairs_inv|0.179|ACT_DELAY_MS=40
+B_lag100_dn|pyramid_stairs|0.179|SCAN_LAG_MS=100
+B_dropground0.3_dn|pyramid_stairs|0.179|SCAN_DROP=0.3 SCAN_DROP_MODE=ground
+B_blind0-0.3_dn|pyramid_stairs|0.179|SCAN_BLIND=0,0.3
+D_delay0_dn|pyramid_stairs|0.179|ACT_DELAY_MS=0
+D_delay20_dn|pyramid_stairs|0.179|ACT_DELAY_MS=20
+D_delay40_dn|pyramid_stairs|0.179|ACT_DELAY_MS=40
