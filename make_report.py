@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -902,3 +902,355 @@ log = f"""<h1>Log 11-12 December: thinking and results</h1>
 <li>Nothing here was run on the robot. The long stair stays off-limits on hardware; a first test would be the two-step stair, tethered.</li>
 </ul>"""
 page("log.html", "log 11-12 Dec", log)
+
+
+# ---------- techniques: how and why (plain English, math, graphics) ----------
+def _svg(w, h, title, body):
+    return (f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{title}"><title>{title}</title>'
+            '<defs><marker id="tm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>'
+            + body + '</svg>')
+
+def _box(x, y, w, h, lines, cls="bx", head=None, tc="t1", lh=18):
+    o = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" class="{cls}"/>']
+    n = len(lines) + (1 if head else 0)
+    yy = y + h / 2 - lh * (n - 1) / 2 + 5
+    if head:
+        o.append(f'<text x="{x+w/2}" y="{yy:.1f}" class="th" text-anchor="middle">{head}</text>'); yy += lh
+    for t in lines:
+        o.append(f'<text x="{x+w/2}" y="{yy:.1f}" class="{tc}" text-anchor="middle">{t}</text>'); yy += lh
+    return "".join(o)
+
+def t_overview():
+    b = []
+    # observations
+    b.append('<rect x="14" y="44" width="262" height="232" rx="7" class="bx"/><text x="28" y="68" class="th">What the policy sees</text>')
+    for i, (t, c) in enumerate([("joint angles and joint speeds", "t1"), ("its own last action", "t1"), ("direction of gravity (tilt)", "t1"),
+                                ("turning speed of the body", "t1"), ("height grid of the ground", "t1"), ("command: forward speed + turn", "t1")]):
+        b.append(f'<circle cx="34" cy="{88+22*i}" r="3.5" class="fa"/><text x="46" y="{93+22*i}" class="{c}">{t}</text>')
+    b.append('<circle cx="34" cy="224" r="4.5" class="fb"/><text x="46" y="229" class="t1">speed of the body</text>')
+    b.append('<text x="46" y="247" class="t2">exact in the simulator,</text><text x="46" y="263" class="t2">not available on the real robot</text>')
+    b.append(_box(336, 44, 250, 70, ["small neural network"], "bxa", "Policy (actor)"))
+    b.append(_box(336, 150, 250, 56, ["one target angle per joint, every 20 ms"], "bx", "29 joint targets", tc="t2"))
+    b.append(_box(336, 242, 250, 70, ["2048 robots at once,", "physics in 5 ms steps"], "bx", "Simulator", tc="t2"))
+    b.append('<line x1="276" y1="79" x2="330" y2="79" class="ar" marker-end="url(#tm)"/>')
+    b.append('<line x1="461" y1="114" x2="461" y2="144" class="ar" marker-end="url(#tm)"/>')
+    b.append('<line x1="461" y1="206" x2="461" y2="236" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M336,296 H145 V282" class="ar" marker-end="url(#tm)"/><text x="240" y="314" class="t2" text-anchor="middle">new sensor values</text>')
+    b.append(_box(14, 372, 262, 78, ["one number per step:", "progress, tracking, penalties"], "bxc", "Reward", tc="t2"))
+    b.append(_box(336, 372, 250, 78, ["training only; sees exact values;", "guesses the reward still to come"], "bxb", "Critic", tc="t2"))
+    b.append('<path d="M400,312 V342 H145 V366" class="ar" marker-end="url(#tm)"/>')
+    b.append('<line x1="520" y1="312" x2="520" y2="366" class="ar" marker-end="url(#tm)"/>')
+    b.append(_box(14, 486, 572, 54, ["after each round: make actions more likely that paid more than the critic expected"], "bx", "PPO update", tc="t2"))
+    b.append('<line x1="145" y1="450" x2="145" y2="480" class="ar" marker-end="url(#tm)"/><line x1="461" y1="450" x2="461" y2="480" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M586,513 H604 V79 H592" class="da" marker-end="url(#tm)"/>')
+    b.append('<text x="14" y="26" class="th">The training loop</text>')
+    return _svg(616, 552, "The training loop: observations, policy, joint targets, simulator, reward, critic, PPO update", "".join(b))
+
+def t_curriculum():
+    b = ['<text x="14" y="24" class="th">Stair levels: each robot moves up or down after every episode</text>']
+    base, x0, cw = 250, 30, 54
+    for k in range(10):
+        hgt = 14 + 16 * k
+        cls = "bxa" if k == 4 else "bx"
+        b.append(f'<rect x="{x0+cw*k}" y="{base-hgt}" width="{cw-8}" height="{hgt}" rx="3" class="{cls}"/>')
+        b.append(f'<text x="{x0+cw*k+(cw-8)/2}" y="{base+18}" class="t2" text-anchor="middle">{k}</text>')
+    b.append(f'<text x="{x0}" y="{base+40}" class="t2">level 0: lowest steps</text><text x="{x0+cw*10-8}" y="{base+40}" class="t2" text-anchor="end">level 9: highest steps</text>')
+    cx = x0 + cw * 4 + (cw - 8) / 2; ty = base - 14 - 64 - 16
+    b.append(f'<circle cx="{cx}" cy="{ty}" r="9" class="fa"/><text x="{cx}" y="{ty-16}" class="t1" text-anchor="middle">robot</text>')
+    b.append(f'<path d="M{cx+12},{ty-4} Q{cx+34},{ty-34} {cx+cw-4},{ty-22}" class="sc" marker-end="url(#tm)"/>')
+    b.append(f'<path d="M{cx-12},{ty+2} Q{cx-34},{ty-4} {cx-cw+2},{ty+12}" class="sb2" marker-end="url(#tm)"/>')
+    b.append(f'<text x="{cx+20}" y="60" class="t1">up: it ended standing</text><text x="{cx+20}" y="78" class="t1">within 0.4 m of the goal</text>')
+    b.append(f'<text x="{cx-20}" y="60" class="t1" text-anchor="end">down: it covered less</text><text x="{cx-20}" y="78" class="t1" text-anchor="end">than half the way</text>')
+    b.append(f'<text x="14" y="{base+68}" class="t2">In between (more than half the way, but not arrived): the robot stays on its level.</text>')
+    return _svg(600, base + 80, "Terrain curriculum: promote on arrival, demote when less than half the way was covered", "".join(b))
+
+def t_strict():
+    g, top = 340, 172
+    b = ['<text x="14" y="24" class="th">What the strict check looks at (side view)</text>']
+    d = f"M14,{g} H170"
+    for k in range(6):
+        d += f" V{g-28*(k+1)} H{170+40*(k+1)}"
+    d += " H590"
+    b.append(f'<path d="{d}" class="ln"/>')
+    # start robot
+    b.append(f'<line x1="90" y1="{g}" x2="90" y2="{g-60}" class="lnm"/><line x1="90" y1="{g-60}" x2="90" y2="{g-110}" class="lnm"/><circle cx="90" cy="{g-120}" r="9" class="lnm"/><circle cx="90" cy="{g-60}" r="4" class="fa"/>')
+    b.append(f'<text x="90" y="{g+20}" class="t2" text-anchor="middle">start</text>')
+    # top robot, leaning 12 degrees
+    b.append(f'<line x1="480" y1="{top}" x2="478" y2="{top-60}" class="sa"/><line x1="478" y1="{top-60}" x2="488.4" y2="{top-109}" class="sa"/><circle cx="490.5" cy="{top-119}" r="9" class="sa"/><circle cx="478" cy="{top-60}" r="4.5" class="fa"/>')
+    b.append(f'<line x1="478" y1="{top-60}" x2="478" y2="{top-128}" class="da"/><path d="M478,{top-104} A44,44 0 0 1 487.2,{top-103}" class="sb2"/>')
+    b.append(f'<text x="506" y="{top-96}" class="t1">torso lean</text><text x="506" y="{top-78}" class="t1">below 20°</text>')
+    b.append(f'<line x1="446" y1="{top-2}" x2="446" y2="{top-58}" class="sc" marker-start="url(#tm)" marker-end="url(#tm)"/>')
+    b.append(f'<text x="428" y="{top-36}" class="t1" text-anchor="end">pelvis height above the feet:</text><text x="428" y="{top-18}" class="t1" text-anchor="end">not in a crouch</text>')
+    b.append(f'<line x1="410" y1="{top+12}" x2="410" y2="{top+34}" class="lnm"/><text x="418" y="{top+30}" class="t1">both feet past the last edge,</text><text x="418" y="{top+48}" class="t1">on the landing for 0.2 s</text>')
+    b.append(f'<line x1="570" y1="{g-2}" x2="570" y2="{top+2}" class="lnm" marker-start="url(#tm)" marker-end="url(#tm)"/><text x="562" y="{(g+top)/2+40}" class="t1" text-anchor="end">stair height</text><text x="562" y="{(g+top)/2+58}" class="t1" text-anchor="end">N · h</text>')
+    b.append(f'<text x="14" y="{g+46}" class="t2">Old check: only "the pelvis rose by at least (N − 0.5) · h".</text><text x="14" y="{g+64}" class="t2">It said nothing about how the robot got there. N = number of steps, h = height of one step.</text>')
+    return _svg(600, g + 76, "Side view of a stair with the rules of the strict check", "".join(b))
+
+def t_adr():
+    ox = 22
+    b = ['<text x="14" y="24" class="th">The ADR loop (our version), for each error i</text>']
+    b.append(_box(ox, 44, 262, 84, ["every normal robot draws each error", "between 0 and φ<tspan baseline-shift=\"sub\" font-size=\"10\">i</tspan> × full"], "bx", "1. Sample", tc="t2"))
+    b.append(_box(ox + 302, 44, 262, 84, ["1 robot in 10 is an edge tester:", "one error exactly at φ<tspan baseline-shift=\"sub\" font-size=\"10\">i</tspan> × full"], "bxa", "2. Edge test", tc="t2"))
+    b.append(_box(ox + 302, 168, 262, 84, ["episode ends: goal reached, 1 or 0,", "goes into the buffer of error i"], "bx", "3. Buffer", tc="t2"))
+    b.append(_box(ox, 168, 262, 84, ["after 40 tester episodes:", "r = tester success ÷ normal success"], "bx", "4. Compare", tc="t2"))
+    b.append(f'<line x1="{ox+262}" y1="86" x2="{ox+296}" y2="86" class="ar" marker-end="url(#tm)"/>')
+    b.append(f'<line x1="{ox+433}" y1="128" x2="{ox+433}" y2="162" class="ar" marker-end="url(#tm)"/>')
+    b.append(f'<line x1="{ox+302}" y1="210" x2="{ox+268}" y2="210" class="ar" marker-end="url(#tm)"/>')
+    ws = [(ox, "bxc", "r ≥ 0.9", "widen: φ + 0.05"), (ox + 191, "bx", "between", "keep φ"), (ox + 382, "bxb", "r ≤ 0.7", "narrow: φ − 0.05")]
+    b.append(f'<path d="M{ox+131},252 V272 M{ox+91},272 H{ox+473}" class="ar"/>')
+    for x, c, h_, t in ws:
+        b.append(_box(x, 296, 182, 62, [t], c, h_, tc="t2"))
+        b.append(f'<line x1="{x+91}" y1="272" x2="{x+91}" y2="290" class="ar" marker-end="url(#tm)"/>')
+    b.append(f'<path d="M{ox},327 H8 V86 H{ox-6}" class="da" marker-end="url(#tm)"/>')
+    b.append('<text x="14" y="384" class="t2">Dashed arrow: the new φ is used for the next episodes. Edge tests start at iteration 1000.</text>')
+    return _svg(600, 396, "The ADR loop: sample, edge test, buffer, compare, widen or narrow", "".join(b))
+
+def img(src, alt, cap):
+    return f'<figure><img src="img/{src}" alt="{alt}" loading="lazy"><figcaption>{cap}</figcaption></figure>'
+
+t_resume = chain("Rented notebook with Google Drive: training that survives a disconnect", [
+    ("while it|runs", ["training saves a|checkpoint every|50 iterations", "older checkpoints|are deleted", "every 5 minutes: newest|checkpoint, logs and ADR|state go to Drive"], None),
+    ("after a|disconnect", ["run the same|cell again", "state is copied|back from Drive", "training continues;|step counter restored", "stair levels restart|near the last|mean level"], 2)])
+
+tech = """<style>
+.eq{font-family:Georgia,"Times New Roman",serif;font-size:1.06rem;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--a);border-radius:6px;padding:10px 14px;margin:.9em 0;overflow-x:auto;line-height:1.9}
+.eq i{font-style:italic} .sym{font-size:.93rem;margin:.3em 0 1em;padding-left:1.2em} .sym li{margin:.15em 0}
+figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6px}
+.th{fill:var(--fg);font-size:15px;font-weight:600} .t1{fill:var(--fg);font-size:13.5px} .t2{fill:var(--mut);font-size:12.5px}
+.bxb{fill:var(--bg);stroke:var(--b);stroke-width:2.5} .bxc{fill:var(--bg);stroke:var(--c);stroke-width:2.5}
+.sc{stroke:var(--c);stroke-width:3;fill:none} .sb2{stroke:var(--b);stroke-width:3;fill:none}
+.tag{display:inline-block;font-size:.78rem;font-weight:600;border-radius:10px;padding:1px 9px;margin-left:4px;border:1px solid var(--line);color:var(--mut)}
+.toc{columns:2;font-size:.93rem;padding-left:1.2em} @media(max-width:560px){.toc{columns:1}}
+.tw{overflow-x:auto}
+</style>
+<h1>Techniques: how the training works, and why</h1>
+<p class="sub">Unitree G1 humanoid &middot; simulation only &middot; state of 12 December 2026</p>
+<p>This page explains every method we use to train the G1 to walk stairs up and down, upright and facing forward. Each part says what the method is, why we use it, the math behind it, and what we found. Every symbol is explained where it first appears. The formulas are taken from our task file <code>stairs_goal_task_v5.py</code>. Nothing on this page was run on a real robot.</p>
+<div class="box"><b>Words used on this page</b>
+<ul class="sym"><li><b>Policy:</b> the small neural network that controls the robot. It reads sensor values and gives 29 joint targets.</li>
+<li><b>Episode:</b> one try. It lasts 16 seconds or until the robot falls.</li>
+<li><b>Iteration:</b> one round of training: all robots act for a short time, then the policy is updated once. Some charts call this a "training step".</li>
+<li><b>Reward:</b> a number the robot gets every step. Training changes the policy so that the sum of rewards grows.</li>
+<li><b>Seed:</b> the start value of the random numbers. Two runs with the same recipe and different seeds show if a result repeats.</li>
+<li><b>Height grid:</b> a grid of ground heights around the robot. On a real robot it would come from a LiDAR or a camera.</li></ul></div>
+<ol class="toc"><li><a href="#task">The task</a></li><li><a href="#ppo">PPO, the learning method</a></li><li><a href="#reward">The reward</a></li><li><a href="#term">When an episode ends early</a></li><li><a href="#curr">Terrain curriculum</a></li><li><a href="#strict">The strict check</a></li><li><a href="#results">Results so far</a></li><li><a href="#robust">Robustness and ADR</a></li><li><a href="#eng">Engineering</a></li><li><a href="#read">Further reading</a></li></ol>
+
+<h2 id="task">1. The task: reach a goal on the other side of a stair</h2>
+<p><b>What.</b> Each robot stands on its own tile. It gets a goal point about 3.5 m away (<code>GOAL_R</code>), on the far side of the stair. It has 16 seconds. It counts as arrived when it is within 0.4 m of the goal (<code>ARRIVE</code>).</p>
+<p><b>Why a goal and not only a speed command.</b> A stock task that only rewarded following a speed did not learn stairs (see <a href="scratch.html">Tests from scratch</a>). A goal gives a clear success signal: arrived or not.</p>
+<p><b>The command.</b> The policy does not see the goal itself. It sees a command with two numbers: forward speed and turn rate. This is the same kind of command a path planner sends. With the switch <code>FACE=1</code> the command is:</p>
+<div class="eq"><i>v</i><sub>x</sub> = <i>v</i><sub>goal</sub> · max(cos <i>e</i>, 0) · min(<i>d</i> / 0.5, 1) &nbsp;&nbsp;&nbsp; <i>ω</i> = clip(<i>e</i>, −1, 1)</div>
+<ul class="sym"><li><i>v</i><sub>x</sub>: forward speed the robot is asked to walk, in m/s. Sideways speed is always zero.</li>
+<li><i>v</i><sub>goal</sub>: the asked speed of this episode, drawn at random between 0.5 and 0.8 m/s (<code>SPEED_MIN</code>, <code>SPEED_MAX</code>).</li>
+<li><i>e</i>: heading error, the angle between where the robot faces and where the goal is, in radians.</li>
+<li><i>d</i>: distance to the goal in metres. The last factor slows the robot down in the last half metre.</li>
+<li><i>ω</i>: asked turn rate in rad/s. clip(x, −1, 1) cuts x off at −1 and 1.</li>
+<li>Inside 0.4 m of the goal the command is zero: stand still.</li></ul>
+<p>So the robot is told: turn toward the goal, and walk forward only as far as you face it. It is never asked to walk backwards or sideways. Before this fix the robot climbed backwards (see the <a href="index.html">Summary</a>).</p>
+<p><b>The ground.</b> Robots are spread over several kinds of tiles: flat ground, stairs down (<code>pyramid_stairs</code>), stairs up (<code>pyramid_stairs_inv</code>). With <code>ST_SHARE=0.5</code>, half of the robots stand on straight stairs shaped like real ones: narrow stairs with a drop or a kerb at the side, a short two-step stage stair, long flights of 9 to 17 steps, some with open risers (no vertical board between the steps). In the current recipe the steps are 2 to 24 cm high.</p>
+<p><b>What the policy sees and does.</b> The figure shows the whole loop. One point matters for later: in the simulator the policy also gets the exact speed of its body. The real robot has no sensor for that.</p>
+<figure>@@OVERVIEW@@<figcaption>The training loop. Blue box: the part that later runs on the robot. Orange dot: an input the real robot does not have. Green and orange boxes exist only in training. The reward and the critic are explained in parts 2 and 3.</figcaption></figure>
+
+<h2 id="ppo">2. PPO, the learning method</h2>
+<p><b>What.</b> PPO (Proximal Policy Optimization) is a standard method for this kind of training. We use the open library rsl_rl. It repeats two steps: let all 2048 robots act for a short time, then change the policy a little so that good actions become more likely.</p>
+<p><b>Why "a little".</b> If the policy changes too much in one update, it can forget how to walk. PPO limits each change with a clip:</p>
+<div class="eq"><i>L</i> = E[ min( <i>r</i><sub>t</sub> · <i>A</i><sub>t</sub> , clip(<i>r</i><sub>t</sub>, 1 − <i>ε</i>, 1 + <i>ε</i>) · <i>A</i><sub>t</sub> ) ]</div>
+<ul class="sym"><li><i>L</i>: the number that the update makes as large as possible.</li>
+<li>E[ ]: the average over all robots and time steps of the round.</li>
+<li><i>r</i><sub>t</sub>: how much more likely the new policy makes the action taken at time t, compared with the old policy (new probability divided by old probability). It is 1 when nothing changed. It is not the reward.</li>
+<li><i>A</i><sub>t</sub>: the advantage. It says how much better the action was than expected. Positive: better. Negative: worse.</li>
+<li><i>ε</i>: a small number that sets how far <i>r</i><sub>t</sub> may move away from 1 in one update. We use the value of the stock setup.</li></ul>
+<p><b>Where the advantage comes from.</b> A second network, the critic, guesses how much reward is still to come from a state. The advantage compares what really came with that guess (generalized advantage estimation, GAE):</p>
+<div class="eq"><i>δ</i><sub>t</sub> = <i>R</i><sub>t</sub> + <i>γ</i> · <i>V</i>(<i>s</i><sub>t+1</sub>) − <i>V</i>(<i>s</i><sub>t</sub>) &nbsp;&nbsp;&nbsp; <i>A</i><sub>t</sub> = <i>δ</i><sub>t</sub> + (<i>γλ</i>) · <i>δ</i><sub>t+1</sub> + (<i>γλ</i>)² · <i>δ</i><sub>t+2</sub> + …</div>
+<ul class="sym"><li><i>R</i><sub>t</sub>: the reward at step t.</li><li><i>V</i>(<i>s</i>): the critic's guess of the future reward from state <i>s</i>.</li>
+<li><i>δ</i><sub>t</sub>: the surprise at step t: reward plus the next guess, minus the guess before.</li>
+<li><i>γ</i>: the discount. Reward that comes later counts a little less. Our task file gives 0.99 as the default.</li>
+<li><i>λ</i>: a number between 0 and 1 that sets how many later surprises are added. Value of the stock setup.</li></ul>
+<p><b>Actor and critic may see different things.</b> The critic is used only in training. So it may see exact values that the robot will never have, for example the true body speed and a clean height grid. The policy (the actor) gets only what the robot can sense. This is called an asymmetric actor-critic. Our switches <code>NO_LINVEL=1</code> (the policy loses the body speed) and <code>OBS_HIST=5</code> (the policy gets its last 5 sensor readings instead) use this.</p>
+
+<h2 id="reward">3. The reward: what we pay the robot for</h2>
+<p><b>Unit.</b> The simulator multiplies every reward term by the step time, 0.02 s. So a term with weight <i>w</i> and value 1 pays <i>w</i> per second. All weights below are "per second", except the fall penalty.</p>
+<h3>Goal terms</h3>
+<div class="eq">progress = clip( min(<i>v</i> · <i>g</i>, <i>v</i><sub>goal</sub>), −0.5, ∞ ) · max(cos <i>e</i>, 0) <br>reached = 1 when <i>d</i> &lt; 0.4 m, else 0<br>weights: progress 4.0, reached 2.0</div>
+<ul class="sym"><li><i>v</i> · <i>g</i>: the robot's speed toward the goal, in m/s. <i>v</i> is its speed over the ground, <i>g</i> is the direction to the goal.</li>
+<li>min(…, <i>v</i><sub>goal</sub>): going faster than asked pays nothing extra.</li>
+<li>max(cos <i>e</i>, 0): with <code>FACE=1</code>, progress is paid only as far as the robot faces the goal. This factor is used only when the progress is positive: moving away from the goal is always charged in full.</li>
+<li>Progress stops when the robot is inside 0.4 m. From then on "reached" pays for standing there.</li></ul>
+<p>At most, progress pays 4.0 × 0.8 = 3.2 per second.</p>
+<h3>Following the command</h3>
+<div class="eq">speed tracking = exp( − ‖<i>v</i><sub>cmd</sub> − <i>v</i>‖² / <i>σ</i>² ) <br>weight 2.0 (<code>W_TRACK</code>)</div>
+<ul class="sym"><li><i>v</i><sub>cmd</sub>: the asked speed. <i>v</i>: the real speed of the body. ‖ ‖²: the squared size of the difference.</li>
+<li><i>σ</i>: the width. It sets how big an error may be before the reward is nearly gone. Stock value: 0.5 m/s.</li>
+<li>exp(−x²/σ²) is a bell curve: 1 when the error is zero, about 0.37 when the error equals <i>σ</i>, near 0 beyond 2<i>σ</i>.</li></ul>
+<p><b>A fault we found.</b> The stock term also counts vertical speed as an error (it adds <i>v</i><sub>z</sub>²). On stairs the body has to move up or down, so the term punishes climbing. The switch <code>TRACK_XY=1</code> uses only forward and sideways speed. The stock turn term has the same kind of fault: it also punishes rolling and pitching of the body. The switch <code>YAW_W</code> adds a clean turn term, exp(−(<i>ω</i><sub>cmd</sub> − <i>ω</i>)² / 0.1), with <i>ω</i> measured around the vertical axis. <span class="tag">being tested</span></p>
+<h3>Penalties</h3>
+<div class="tw"><table><tr><th>Term</th><th>Formula</th><th>Weight</th><th>Meaning</th></tr>
+<tr><td>Fall</td><td>1 in the step where the episode ends early (fall, torso contact or knee rule, see part 4)</td><td>−200</td><td>−200 × 0.02 = −4 per fall. That is only about 1.25 s of full progress pay. Falling is much cheaper than we meant.</td></tr>
+<tr><td>Limb contact</td><td>number of limb groups touching the ground (left knee and shin, right knee and shin, left arm, right arm)</td><td>−1.0 per group (<code>LIMB_W</code>)</td><td>One shin on a step edge for one second costs 1.0.</td></tr>
+<tr><td>Action rate</td><td>stock term: change of the action from one step to the next</td><td>stock</td><td>Keeps the motion smooth.</td></tr>
+<tr><td>Joint load <span class="tag">being tested</span></td><td>Σ <i>τ</i>², the sum over all joints of the squared motor torque</td><td>−1e-4 (<code>TORQ_W</code>)</td><td>Measured early in training: about 10.6 Nm per joint (RMS). That gives roughly −1e-4 × 29 × 10.6² ≈ −0.33 per second.</td></tr>
+<tr><td>Joint acceleration <span class="tag">being tested</span></td><td>Σ <i>q̈</i>², the sum of squared joint accelerations</td><td>−2.5e-7 (<code>ACC_W</code>)</td><td>Punishes jerky balancing moves.</td></tr></table></div>
+<h3>Posture terms</h3>
+<p><b>The stock pose term was dead.</b> It should keep the joints near a normal pose. Its form is exp(−mean(err² / <i>σ</i>²)) with a tight width (<i>σ</i> = 0.05 rad when standing). One bell over all joints together: as soon as the joints are a little off, the whole term is near zero. In our logs it paid about 0.003 per episode. So nothing in the reward asked for a normal posture.</p>
+<p><b>New pose term</b> (<code>POSE_W=1.0</code>): one bell per joint, then the average.</p>
+<div class="eq">normal pose = (1 / 29) · Σ<sub>j</sub> exp( − ((<i>q</i><sub>j</sub> − <i>q</i><sub>j</sub><sup>0</sup>) / <i>σ</i><sub>j</sub>)² )</div>
+<ul class="sym"><li><i>q</i><sub>j</sub>: angle of joint j now. <i>q</i><sub>j</sub><sup>0</sup>: its angle in the normal standing pose. Σ<sub>j</sub>: sum over the 29 joints.</li>
+<li><i>σ</i><sub>j</sub>: width for joint j, in radians. Loose where stairs need large moves: hip pitch 0.6, knee 0.7, ankle pitch 0.4. Tight where a normal walk moves little: hip roll, hip yaw and ankle roll 0.15, waist 0.1 to 0.2, arms 0.2 to 0.3, wrist 0.4.</li>
+<li>When the command is "stand still", all widths are halved: stand normally at the goal.</li></ul>
+<p>Because each joint has its own bell, one bent knee cannot switch the whole term off.</p>
+@@KERNELS@@
+<p><b>Stand tall</b> (<code>STAND_W=1.0</code>):</p>
+<div class="eq">stand tall = exp( − ( max(<i>H</i> − <i>h</i>, 0) / <i>σ</i> )² ) <br><i>H</i> = 0.73 m, <i>σ</i> = 0.10 m</div>
+<ul class="sym"><li><i>h</i>: height of the pelvis above the feet that stand on the ground.</li><li><i>H</i>: the height we measured for normal walking on flat ground.</li>
+<li>max(…, 0): one-sided. Being taller than <i>H</i> is never punished.</li></ul>
+@@STAND@@
+<p>Status: the pose, stand-tall, joint-load and slow-command runs are training now. No results yet (see part 7).</p>
+
+<h2 id="term">4. When an episode ends early</h2>
+<p>An episode normally ends after 16 s. Some events end it at once. The robot then gets the fall penalty and loses all later reward.</p>
+<div class="tw"><table><tr><th>Rule</th><th>When</th><th>Why</th></tr>
+<tr><td>Fall</td><td>the body tilts more than 70 degrees</td><td>Stock rule.</td></tr>
+<tr><td>Torso contact</td><td>the pelvis or the torso touches the ground</td><td>Sitting or lying on the stair is not walking.</td></tr>
+<tr><td>Knee rule (<code>LIMB_TERM=1</code>)</td><td>a knee or shin touches the ground. In the current recipe: at the first touch, and only from iteration 1000 on.</td><td>Early policies crawled up on their shins. The rule starts late so the robot can first learn to climb at all.</td></tr>
+<tr><td>Knee rule with a force limit (<code>KNEE_TERM_N=50</code>) <span class="tag">being tested</span></td><td>only when the contact force is above 50 N</td><td>The strict check allows light touches below 50 N. The plain rule is stricter than the check.</td></tr></table></div>
+<p><b>What we found.</b> Late in training the knee rule caused about 24 % of all episode ends. So training is stricter than the test at the knee, and much softer for falls (only −4).</p>
+
+<h2 id="curr">5. Terrain curriculum: stairs that grow with the robot</h2>
+<p><b>What.</b> There are 10 levels of every stair kind, from very low steps to the highest. A robot starts low. After each episode it moves one level up or down. The idea is from Rudin et al. (see part 10).</p>
+<figure>@@CURR@@<figcaption>Up: the robot ended the episode standing within 0.4 m of the goal, without a fall. Down: it covered less than half the way. Episodes that were cut short at random are not counted.</figcaption></figure>
+<p><b>Why.</b> A new policy cannot climb a 22 cm step. If it only sees such steps, it never gets a reward and learns nothing. We saw this: a run with steps of 10 to 24 cm only reached 0 %. With low steps first, each robot always trains on stairs it can almost do.</p>
+<p><b>Why the training log shows only 0.3 to 0.7 success on stairs.</b> This number looks bad but is normal. Every robot that succeeds is moved to a harder stair. So the curriculum keeps all robots at their limit, and the success rate stays in the middle. Flat ground has no harder level, so there the same number goes to about 0.9. To know how good a policy is, we have to test it on a fixed stair. That is the strict check.</p>
+
+<h2 id="strict">6. The strict check: how we measure</h2>
+<p><b>Why a separate check.</b> Our first success numbers were wrong twice. The first metric counted robots that finished a motion clip while stepping on the spot. The second (the "old check") only measured how far the pelvis rose. It counted a robot that climbed backwards. It also missed real climbs by robots that walk a few centimetres lower. So we wrote one fixed check and froze its limits.</p>
+<figure>@@STRICT@@<figcaption>A robot passes only if all rules hold. The check removes all rewards and training-only rules. It uses fixed stairs, a fixed random seed, and the policy's best action without random noise.</figcaption></figure>
+<div class="tw"><table><tr><th>Rule</th><th>Limit in <code>strict_eval.py</code></th></tr>
+<tr><td>Reached the top (or the bottom)</td><td>both feet on the far landing, at least 5 cm past the last step edge, for 0.2 s</td></tr>
+<tr><td>Never fell</td><td>no tilt above 70 degrees, no pelvis or torso contact, no collapse (pelvis below 0.40 m above the feet for 0.5 s)</td></tr>
+<tr><td>Facing forward</td><td>in at least 90 % of the moving steps, the robot moves within 45 degrees of where it faces</td></tr>
+<tr><td>Upright</td><td>torso lean below 20 degrees during the climb; middle pelvis height at least 0.61 m above the feet, lowest at least 0.50 m (going down: half a step lower is allowed), and at least 0.50 m at the end</td></tr>
+<tr><td>No knock</td><td>no shin, knee or arm contact above 50 N</td></tr></table></div>
+<p>Each test uses 512 robots on one stair height and one direction. The numbers in part 7 are the share of robots that pass all rules.</p>
+<p><b>Limits of the check.</b> The 20 degree limit is our own choice, and it decides most failures going down (with 25 degrees, 85 to 93 % would pass). Robots that never start walking are counted as "not facing forward".</p>
+
+<h2 id="results">7. Results so far</h2>
+<p>All numbers are strict pass rates in simulation. Stairs are 17.9 cm high unless another height is named.</p>
+@@RUNS@@
+<div class="tw"><table><tr><th>Run</th><th>What changed</th><th>Result</th></tr>
+<tr><td>V, three seeds</td><td>Reference recipe (goal task, face the goal; see the <a href="log.html">Log</a>)</td><td>Up 96, 98, 99 %. Down 85, 66, 74 %. Most down failures are "not upright", not falls.</td></tr>
+<tr><td>X2</td><td>V plus the real stair shapes (narrow, open, long)</td><td>Up 100 % on 17.9 cm and on 22 cm. Down 73 %. Stage stair model: up 91 %, down 62 %. Long stair model: up 81 %.</td></tr>
+<tr><td>X1</td><td>A few robot errors: no body speed input, 5 past readings instead, motor delay 0 to 20 ms</td><td>Up 84 %, down 75 %.</td></tr>
+<tr><td>X3, X4</td><td>All robot errors at full strength from the first step</td><td>Up 6 %, flat ground 0 %. The task became too hard to learn.</td></tr>
+<tr><td>F4</td><td>Three reward fixes together: <code>TRACK_XY</code>, <code>KNEE_TERM_N=50</code>, new turn term</td><td>0 %. It climbs, but in a deep crouch: pelvis at 0.40 m instead of about 0.68 m. We cannot say which fix caused it.</td></tr></table></div>
+<p><b>Lesson.</b> Change one thing per run. Runs that changed several things at once taught us nothing, twice.</p>
+<h3>Stress test: what breaks the reference policy</h3>
+@@STRESS@@
+<p>Also tested and tolerated: height-grid noise up to 4 cm, foot friction of 0.4 to 0.6, and a known stair shape placed with 2 cm and 2 degrees of error.</p>
+<h3>Long training drifts into a squat</h3>
+<p>Two runs of an older recipe trained for 12 000 iterations instead of 3 000. They kept reaching the goal in 99.5 to 100 % of the tests. But the posture got worse. On a 1.07 m high stair the pelvis rose 0.93 m at iteration 3 000 and only 0.58 m and 0.74 m at iteration 12 000. The largest torso lean grew from about 26 degrees to 32 to 35 degrees.</p>
+<p><b>Why.</b> The reward pays for reaching the goal. It never asks for standing tall. A low, wide squat is safer against falls, so longer training slowly moves there. This is the reason for the posture terms in part 3.</p>
+@@LONG@@
+@@GIF@@
+<h3>Posture runs <span class="tag">being tested</span></h3>
+<p>These runs are training now. Each changes one thing on the X2 recipe. There are no results yet.</p>
+<div class="tw"><table><tr><th>Run</th><th>One change</th></tr>
+<tr><td>Pose</td><td>new pose term, <code>POSE_W=1.0</code></td></tr>
+<tr><td>Joint load</td><td><code>TORQ_W=-1e-4</code> and <code>ACC_W=-2.5e-7</code></td></tr>
+<tr><td>Slower command</td><td>asked speed 0.25 to 0.45 m/s instead of 0.5 to 0.8</td></tr>
+<tr><td>Pelvis height</td><td>stand-tall term, <code>STAND_W=1.0</code></td></tr>
+<tr><td>All four together</td><td>to see if they work in combination</td></tr>
+<tr><td>Second seeds</td><td>to see if a result repeats</td></tr></table></div>
+
+<h2 id="robust">8. Robustness: training with the errors of a real robot</h2>
+<h3>Domain randomization</h3>
+<p><b>What.</b> A simulator is too clean. A real robot has late motors, an old and noisy height grid, and no body-speed sensor. Domain randomization (Tobin et al. 2017) trains with random errors of this kind. If the policy has seen many versions of the world, the real world is just one more version.</p>
+<p><b>Why the schedule matters.</b> Runs X3 and X4 got all errors at full strength from the first iteration. They reached 6 % up and 0 % on flat ground. A robot that cannot walk yet cannot learn to walk with late motors and a broken grid at the same time. So the errors have to grow while the robot learns. We built three ways to do that.</p>
+@@SCHED@@
+<h3>Stage a: linear ramp (<code>DR_RAMP_IT=a,b</code>)</h3>
+<div class="eq"><i>s</i>(it) = clip( (it − <i>a</i>) / (<i>b</i> − <i>a</i>), 0, 1 )</div>
+<ul class="sym"><li>it: the training iteration now. <i>a</i>: iteration where the errors start. <i>b</i>: iteration where they are full.</li>
+<li><i>s</i>: the scale, from 0 (no error) to 1 (full error). Every error is multiplied by <i>s</i>.</li></ul>
+<p>Simple, but blind: the ramp goes on even if the robot is not ready.</p>
+<h3>Stage b: success gate (<code>DR_GATE=0.75,0.85,0.004</code>)</h3>
+<p>Once per iteration we look at <i>f</i>, the share of robots that reach the goal on flat ground (a running average).</p>
+<div class="eq"><i>f</i> ≥ 0.85: <i>s</i> ← <i>s</i> + Δ &nbsp;&nbsp;&nbsp; 0.75 ≤ <i>f</i> &lt; 0.85: <i>s</i> stays &nbsp;&nbsp;&nbsp; <i>f</i> &lt; 0.75: <i>s</i> ← <i>s</i> − Δ</div>
+<ul class="sym"><li>Δ: the step, 0.004 per iteration. <i>s</i> can never be above the time ramp of stage a.</li>
+<li>Flat-ground success is used because it is not held down by the stair curriculum (part 5).</li></ul>
+<p>The errors now wait when the robot struggles. But all errors still share one scale.</p>
+<h3>Stage c: automatic domain randomization (ADR)</h3>
+<p><b>The idea</b> (OpenAI et al. 2019, "Solving Rubik's Cube with a Robot Hand", Algorithm 1). Give each error its own range. Test the policy again and again at the edge of each range. Widen a range when the policy does well there. Narrow it when the policy does badly.</p>
+<p><b>The algorithm in the paper, step by step.</b></p>
+<ol><li><i>φ</i> holds the ranges: for each error i a lower edge <i>φ</i><sub>i</sub><sup>L</sup> and an upper edge <i>φ</i><sub>i</sub><sup>H</sup>.</li>
+<li>For a new episode, draw an environment <i>λ</i>: each error gets a random value inside its range.</li>
+<li>Boundary sampling: pick one error i at random. Set it exactly to one of its two edges (each with chance one half). All other errors stay random.</li>
+<li>Run the episode. Put the result (how well it went) into the buffer of that edge: <i>D</i><sub>i</sub><sup>L</sup> for the lower edge, <i>D</i><sub>i</sub><sup>H</sup> for the upper edge.</li>
+<li>When a buffer holds <i>m</i> results, take their average and empty the buffer.</li>
+<li>If the average is at least <i>t</i><sub>H</sub> (the high threshold), move that edge outward by Δ: the range gets wider. If it is at most <i>t</i><sub>L</sub> (the low threshold), move the edge inward by Δ: the range gets narrower.</li></ol>
+<p><b>Our version</b> (<code>ADR=1</code>). All our errors start at zero and can only grow in one direction, so each has one edge.</p>
+<div class="tw"><table><tr><th>Error i</th><th>Full strength</th></tr>
+<tr><td>Motor command delay</td><td>0 to 40 ms</td></tr><tr><td>Age of the height grid</td><td>0 to 100 ms</td></tr>
+<tr><td>Missing grid cells (they keep an old value)</td><td>0 to 30 %</td></tr><tr><td>Blind strip in front of the feet</td><td>0 to 0.3 m</td></tr>
+<tr><td>Placement error of the grid</td><td>spread of 2 cm sideways and along, 2 degrees in turn, 1 cm in height</td></tr></table></div>
+<div class="eq">error<sub>i</sub> ~ uniform[ 0, <i>φ</i><sub>i</sub> · full<sub>i</sub> ] &nbsp;&nbsp;&nbsp; <i>r</i><sub>i</sub> = (goal success of the testers of error i) / (goal success of normal robots)<br><i>r</i><sub>i</sub> ≥ 0.9: <i>φ</i><sub>i</sub> ← <i>φ</i><sub>i</sub> + 0.05 &nbsp;&nbsp;&nbsp; <i>r</i><sub>i</sub> ≤ 0.7: <i>φ</i><sub>i</sub> ← <i>φ</i><sub>i</sub> − 0.05</div>
+<ul class="sym"><li><i>φ</i><sub>i</sub>: a number from 0 to 1. It says which share of the full error i is in use. It starts at 0.</li>
+<li>Each episode, a normal robot draws every error at random between 0 and <i>φ</i><sub>i</sub> × full.</li>
+<li>From iteration 1000 on, 10 % of the robots that start a new episode are edge testers: one random error sits exactly at <i>φ</i><sub>i</sub> × full.</li>
+<li><i>m</i> = 40: after 40 tester episodes of error i, we compute <i>r</i><sub>i</sub> and empty the buffer.</li>
+<li>Success of normal robots is a running average.</li></ul>
+<figure>@@ADR@@<figcaption>One pass of the loop for one error. The five errors run through it side by side.</figcaption></figure>
+@@RANGES@@
+<p><b>Why relative success.</b> The paper compares the tester result with fixed thresholds. We cannot do that. The stair curriculum keeps the absolute success near the robot's limit (part 5), so it would never reach a fixed 0.9. We ask a different question: do the testers do nearly as well as the other robots on the same stairs? If yes (ratio 0.9 or more), this error is no longer the problem, and its range can grow.</p>
+<p><b>Resume.</b> The five <i>φ</i> values are saved every 50 iterations and read back when training starts again.</p>
+<p><b>Status.</b> <span class="tag">built, being tested</span> The robustness run R is queued after the posture runs: no body-speed input, 5 past readings, ADR, 6 000 iterations. There are no results yet.</p>
+<h3>Planned next, if needed: teacher and student <span class="tag">planned</span></h3>
+<p>Lee et al. 2020. First train a teacher that gets perfect information from the simulator. Then train a student that gets only the inputs a real robot has. The student is trained to give the same actions as the teacher. This often works when learning directly from poor inputs fails.</p>
+<figure>@@TEACH@@<figcaption>Teacher and student. Not built for this project yet.</figcaption></figure>
+<h3>Problems that training cannot solve</h3>
+<div class="tw"><table><tr><th>Problem</th><th>What we saw</th><th>Where the fix belongs</th></tr>
+<tr><td>Narrow long stair</td><td>Reference policy: 0 % up. Filling the height map at the sides of the stair: 52 %. The same stair made wide: 92 %.</td><td>In the map that feeds the policy, not in the policy.</td></tr>
+<tr><td>Blind strip in front of the feet</td><td>0 % up when the 30 cm in front of the feet are not seen.</td><td>A height map that remembers earlier scans. <span class="tag">planned</span></td></tr>
+<tr><td>Motor delay</td><td>20 ms: 49 % up. 40 ms: 0 %.</td><td>The real delay must be measured on the robot. Until then we do not know which range to train.</td></tr></table></div>
+
+<h2 id="eng">9. Engineering: three kinds of machines</h2>
+<div class="flow">
+<div><b>1. Own server</b>Used first. Runs train on its GPUs, one run per GPU. Then the strict check and the stress tests start by themselves.</div>
+<div><b>2. Kaggle notebook</b>Used next. Two GPUs, so two runs train side by side, one per GPU.</div>
+<div><b>3. Colab notebook</b>Used last. One GPU. It can disconnect at any time, so it needs the resume method below.</div>
+</div>
+<p>One script (<code>run_k7.sh</code>) does the same on all three: train, run the strict check on 14 fixed tests, run the stress tests listed in <code>key.cells</code>, print a table.</p>
+<p><b>Resume.</b> Rented notebooks stopped early several times and we lost the runs. Now a run can continue:</p>
+<figure>@@RESUME@@<figcaption>Only the newest checkpoint is kept, so the disk and the Drive folder do not fill up. The checkpoint holds the step counter, so rules that depend on the iteration (the knee rule from iteration 1000, the error ramp) keep their schedule.</figcaption></figure>
+<ul><li>The stair level of each robot is not in the checkpoint. On resume the robots are spread over the levels so that their mean is near the last logged mean level.</li>
+<li>The ADR ranges are saved in their own small file and restored.</li>
+<li>The value of the success gate (stage b) is not saved. After a resume it climbs again from zero.</li>
+<li>Tests that are already finished are skipped.</li></ul>
+
+<h2 id="read">10. Further reading</h2>
+<ul class="src">
+<li>Rudin et al., "Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning", CoRL 2021 (printed 2022), <a href="https://arxiv.org/abs/2109.11978">arxiv.org/abs/2109.11978</a>. Thousands of robots in one simulator, and the terrain curriculum of part 5.</li>
+<li>Lee et al., "Learning Quadrupedal Locomotion over Challenging Terrain", Science Robotics 2020, <a href="https://arxiv.org/abs/2010.11251">arxiv.org/abs/2010.11251</a>. Teacher and student.</li>
+<li>Miki et al., "Learning Robust Perceptive Locomotion for Quadrupedal Robots in the Wild", Science Robotics 2022, <a href="https://arxiv.org/abs/2201.08117">arxiv.org/abs/2201.08117</a>. Walking with a height map that is sometimes wrong.</li>
+<li>Ji et al., "Concurrent Training of a Control Policy and a State Estimator for Dynamic and Robust Legged Locomotion", RA-L 2022, <a href="https://arxiv.org/abs/2202.05481">arxiv.org/abs/2202.05481</a>. A small network that estimates the body speed the robot cannot measure.</li>
+<li>OpenAI et al., "Solving Rubik's Cube with a Robot Hand", 2019, <a href="https://arxiv.org/abs/1910.07113">arxiv.org/abs/1910.07113</a>. Automatic domain randomization (ADR).</li>
+<li>Tobin et al., "Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World", 2017, <a href="https://arxiv.org/abs/1703.06907">arxiv.org/abs/1703.06907</a>. The first clear statement of domain randomization.</li>
+<li>Radosavovic et al., "Real-World Humanoid Locomotion with Reinforcement Learning", Science Robotics 2024, <a href="https://arxiv.org/abs/2303.03381">arxiv.org/abs/2303.03381</a>. A humanoid that walks outdoors from a history of its own sensor readings.</li>
+<li>Long et al., "Learning Humanoid Locomotion with Perceptive Internal Model", 2024, <a href="https://arxiv.org/abs/2411.14386">arxiv.org/abs/2411.14386</a>. Humanoid stairs with a height map.</li>
+<li>Zhuang et al., "Humanoid Parkour Learning", CoRL 2024, <a href="https://arxiv.org/abs/2406.10759">arxiv.org/abs/2406.10759</a>. A humanoid that jumps and climbs with a camera.</li>
+<li>Schulman et al., "Proximal Policy Optimization Algorithms", 2017, <a href="https://arxiv.org/abs/1707.06347">arxiv.org/abs/1707.06347</a>. PPO, part 2.</li>
+</ul>
+<p class="sub">Charts marked "illustration" are drawn to explain a method. They are not measured data. The script that draws the charts is <a href="img/make_techniques_plots.py">img/make_techniques_plots.py</a>.</p>"""
+for k, v in {
+    "@@OVERVIEW@@": t_overview(), "@@CURR@@": t_curriculum(), "@@STRICT@@": t_strict(), "@@ADR@@": t_adr(), "@@TEACH@@": d2, "@@RESUME@@": t_resume,
+    "@@KERNELS@@": img("tech_kernels.png", "Bell-shaped reward curves for the pose terms", "Left: the new pose term for one joint. A loose width (knee) still pays when the joint is far from its normal angle; a tight width (hip roll) does not. Right: the stock term with its tight width pays almost nothing as soon as the joints are 0.1 rad off. Curves drawn from the formulas."),
+    "@@STAND@@": img("tech_stand_tall.png", "The stand-tall reward against pelvis height", "The stand-tall term, drawn from the formula. The two marked heights are measured values: run F4 in its crouch, and the normal height on stairs."),
+    "@@RUNS@@": img("tech_runs.png", "Strict pass rate by run, up and down", "Strict pass rate on 17.9 cm stairs. Up repeats over three seeds; down does not. X3 shows what happens when all robot errors are switched on at once."),
+    "@@STRESS@@": img("tech_stress.png", "Stress test of the reference policy, one change at a time", "Reference policy V, one change at a time. Motor delay, an old grid, a blind strip and the missing body speed each break the policy alone."),
+    "@@LONG@@": img("long_training_12000.png", "Learning curves of two runs with 12 000 iterations", "Two runs with 12 000 iterations (older recipe, old check, 1024 robots per test). Reaching the top stays near 100 %. The pelvis rise falls and the torso lean grows."),
+    "@@GIF@@": img("stairs_up_3000_vs_12000.gif", "Side view video: the policy after 3 000 and after 12 000 iterations climbing stairs", "The same run after 3 000 iterations (left) and after 12 000 (right). Left: it walks fairly upright. Right: it climbs in a deep squat with the arms forward. (7 MB animation.)"),
+    "@@SCHED@@": img("tech_schedules.png", "Four schedules for switching robot errors on", "Illustration, not measured data. All at once failed in our runs. The ramp grows by the clock. The gate waits when the robot struggles. ADR gives every error its own pace."),
+    "@@RANGES@@": img("tech_adr_ranges.png", "One ADR range per error", "Illustration, not measured data: how the five ranges could look in the middle of a run. An error the policy handles well is already at full strength; a hard one is still small."),
+}.items():
+    assert k in tech, k
+    tech = tech.replace(k, v)
+assert "@@" not in tech
+page("techniques.html", "techniques, how and why", tech)
