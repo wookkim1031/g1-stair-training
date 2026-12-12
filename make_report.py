@@ -866,7 +866,7 @@ log = f"""<h1>Log 11-12 December: thinking and results</h1>
 <tr><td>The fall penalty is really 4, not 200, because it is multiplied by the step time.</td><td>Falling is far cheaper in training than intended.</td></tr>
 <tr><td>The speed reward also punishes vertical speed.</td><td>A climbing robot must move up.</td></tr>
 <tr><td>The turn term has almost no effect.</td><td>Fits the sideways drift of seed 2.</td></tr>
-<tr><td>The knee rule ends an episode on any touch; the check allows 50 N. It caused 87 % of episode ends.</td><td>Training is stricter than the test in one place and much softer in another.</td></tr>
+<tr><td>The knee rule ends an episode on any touch; the check allows 50 N. It caused about a quarter of all episode ends late in training.</td><td>Training is stricter than the test in one place and much softer in another.</td></tr>
 <tr><td>Our "1 cm nosing" model was a plate with an undercut, and the real overhang was never measured.</td><td>The result "nosing: 4 to 6 %" may be a model error.</td></tr>
 <tr><td>Filling the grid beside the stair lifts the stage stair from 66 to 86 % and the long stair from 0 to 52 %.</td><td>The sides of the map matter more than position accuracy.</td></tr>
 <tr><td>The check has weak points: robots that never start count as "not facing forward"; plain-speed tests start at a random heading; the 20 degree limit decides most down failures (85 to 93 % with 25 degrees).</td><td>Some pass rates are a few points too low or depend on our own threshold.</td></tr>
