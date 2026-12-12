@@ -14,6 +14,8 @@ B=FACE=1,W_TRACK=2.0,LIMB_W=-1.0,LIMB_TERM=1,LIMB_TERM_S=0,LIMB_TERM_IT=1000,ST_
 case "${2:-a}" in
   a) export ARMS="0 X2c 0 3 4000 $B;0 X2d 0 4 4000 $B" ;;
   t) export ARMS="0 T1 0 1 150 $B" NUM_ENVS=512 SKIP_EVAL=1 ;;
+  j) export ARMS="0 J 0 1 4000 $B,TORQ_W=-1e-4,ACC_W=-2.5e-7" ;;      # joint load (torque + acceleration)
+  sl) export ARMS="0 SL 0 1 4000 $B,SPEED_MIN=0.25,SPEED_MAX=0.45" ;; # slower command
   *) export ARMS="$2" ;;
 esac
 sync_drive() {
