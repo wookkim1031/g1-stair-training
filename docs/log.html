@@ -1,0 +1,305 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: log 11-12 Dec</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><a href="index.html">Summary</a><a href="plan.html">Plan and decisions</a><a href="sonic.html">Tests on the pretrained model</a><a href="scratch.html">Tests from scratch</a><a href="method.html">How results were judged</a><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a><b>Log 11-12 Dec: thinking and results</b></div><h1>Log 11-12 December: thinking and results</h1>
+<p class="lead">On 11 December one run, called V, climbed 17.9 cm stairs upright in 96 % of the tests. This page follows what we asked next, in order, and what came out. All of it is simulation. Pass rates use the strict check (reached the top, never fell, facing forward, upright, no shin, knee or arm knock above 50 N), 512 robots per test.</p>
+<figure><svg viewBox="0 0 720 190" role="img" aria-label="The order of the questions"><title>The order of the questions</title>
+<defs><marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<text x="8" y="18" class="tt">The order of the questions</text>
+<text x="8" y="54" class="ax">11 Dec</text>
+<rect x="96.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="54.0" class="txs" text-anchor="middle">1. Is the command</text>
+<text x="164.8" y="68.0" class="txs" text-anchor="middle">the problem?</text>
+<line x1="236.5" y1="57.0" x2="251.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="324.2" y="54.0" class="txs" text-anchor="middle">2. Does it survive</text>
+<text x="324.2" y="68.0" class="txs" text-anchor="middle">real conditions?</text>
+<line x1="396.0" y1="57.0" x2="411.0" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="483.8" y="54.0" class="txs" text-anchor="middle">3. Does it repeat</text>
+<text x="483.8" y="68.0" class="txs" text-anchor="middle">with a new seed?</text>
+<line x1="555.5" y1="57.0" x2="570.5" y2="57.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="30" width="137.5" height="54" rx="6" class="bx"/>
+<text x="643.2" y="54.0" class="txs" text-anchor="middle">4. Are we looking</text>
+<text x="643.2" y="68.0" class="txs" text-anchor="middle">in one direction?</text>
+<text x="8" y="134" class="ax">12 Dec</text>
+<rect x="96.0" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="164.8" y="134.0" class="txs" text-anchor="middle">5. Build the missing</text>
+<text x="164.8" y="148.0" class="txs" text-anchor="middle">options (task v5)</text>
+<line x1="236.5" y1="137.0" x2="251.5" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="255.5" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="324.2" y="134.0" class="txs" text-anchor="middle">6. Train four runs</text>
+<text x="324.2" y="148.0" class="txs" text-anchor="middle">over night</text>
+<line x1="396.0" y1="137.0" x2="411.0" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="415.0" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="483.8" y="134.0" class="txs" text-anchor="middle">7. Large review</text>
+<text x="483.8" y="148.0" class="txs" text-anchor="middle">of everything</text>
+<line x1="555.5" y1="137.0" x2="570.5" y2="137.0" class="ar" marker-end="url(#am)"/>
+<rect x="574.5" y="110" width="137.5" height="54" rx="6" class="bx"/>
+<text x="643.2" y="141.0" class="txs" text-anchor="middle">8. Next recipe</text>
+</svg><figcaption>Each answer decided the next question.</figcaption></figure>
+
+<h2>Short result</h2>
+<ul>
+<li>Going up is solved in the ideal simulator and repeats over three training seeds (96 to 99 %).</li>
+<li>Going down is not: 66 to 85 % on 17.9 cm, and most failures are the torso leaning more than 20 degrees.</li>
+<li>Run V fails on models of our two real stairs. A run trained on narrow, open and long stairs (X2) lifts the long stair from 0 to 81 % going up.</li>
+<li>Run V cannot work on the robot yet: it needs the body speed, a perfect height grid and motors without delay.</li>
+<li>Adding all robot-like errors in one run failed (6 % up). They have to be added one at a time.</li>
+<li>A review found four faults in our own reward code. They are not fixed yet.</li>
+</ul>
+
+<h2>1. Is the command the problem?</h2>
+<p><b>Thought.</b> V was trained with a goal point. A path planner sends forward speed and turn rate. If V only works with its own goal rule, it is useless behind a planner.</p>
+<p><b>Test.</b> 17.9 cm stairs, many ways to produce the command.</p>
+<table><tr><th>Command</th><th>Up</th><th>Down</th></tr>
+<tr><td>Goal rule from training</td><td>95 %</td><td>82 to 87 %</td></tr>
+<tr><td>Hold the heading, 0.5 m/s</td><td>95 %</td><td>88 %</td></tr>
+<tr><td>Forward only, no turn correction</td><td colspan="2">75 to 82 %</td></tr>
+<tr><td>Point on the path 1.5 or 2.5 m ahead</td><td>96 %</td><td>not tested</td></tr>
+<tr><td>Slow, 0.2 m/s</td><td>71 %</td><td>77 %</td></tr>
+<tr><td>Zero command on the third step</td><td colspan="2">does not stop; walks on about 1 m, 23 % fall within 6 s</td></tr>
+<tr><td>Turn on the spot</td><td colspan="2">fails</td></tr></table>
+<p><b>Conclusion.</b> The command type is not the problem. A planner that holds the heading at 0.4 to 0.6 m/s is as good as the goal rule. Three things are missing: stopping on a step, slow walking, turning on the spot. The planner must line the robot up before the stair and send zero only on the landing.</p>
+
+<h2>2. Does it survive real conditions?</h2>
+<p><b>Thought.</b> 96 % was measured on the stairs it was trained on, with perfect sensing. We changed one thing at a time, 231 tests.</p>
+<table><tr><th>Change</th><th>Up</th><th>Down</th></tr>
+<tr><td>Reference, nothing changed</td><td>95 %</td><td>86 %</td></tr>
+<tr><td>Motor command 20 ms late</td><td>49 %</td><td>47 %</td></tr>
+<tr><td>Motor command 40 ms late</td><td>0 %</td><td>1 %</td></tr>
+<tr><td>Height grid 100 ms old</td><td>41 %</td><td>57 %</td></tr>
+<tr><td>No view of the 30 cm in front of the feet</td><td>0 %</td><td>57 %</td></tr>
+<tr><td>Body speed input set to zero</td><td colspan="2">all fall</td></tr>
+<tr><td>30 % of grid cells missing</td><td>32 %</td><td>35 %</td></tr>
+<tr><td>Grid noise up to 4 cm, friction 0.4 to 0.6</td><td colspan="2">tolerated</td></tr>
+<tr><td>Known stair shape placed with 2 cm and 2 degree error</td><td colspan="2">tolerated</td></tr>
+<tr><td>Model of the two-step stage stair (2 x 22 cm, 90 cm wide)</td><td>66 %</td><td>40 %</td></tr>
+<tr><td>Model of the long stair (17 steps, 1.2 m wide)</td><td>0 %</td><td>4 %</td></tr>
+<tr><td>Long stair made wide</td><td>92 %</td><td>48 %</td></tr></table>
+<p><b>Conclusion.</b> The failures have separate causes: narrow width, open risers, delay, an old or blind grid, and the body speed input, which the robot does not have. Position error of a known stair shape is the least of them. That supports using the measured stair shape as the map and letting the sensors only find where the stair is.</p>
+
+<h2>3. Does it repeat with a new seed?</h2>
+<p><b>Thought.</b> One good run can be luck. We trained the same recipe again with other random seeds.</p>
+<p><b>First answer, and it was wrong.</b> Seed 2 seemed to climb only 50 %. That number came from the old check, which measures how far the pelvis rises. Seed 2 walks about 6 cm lower, so the old check missed real climbs. With the strict check, seed 2 is as good as seed 1 going up.</p>
+<figure><svg viewBox="0 0 720 300" role="img" aria-label="Recipe V with three training seeds: strict pass rate"><title>Recipe V with three training seeds: strict pass rate</title>
+<line x1="52" x2="708" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0 %</text>
+<line x1="52" x2="708" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">25 %</text>
+<line x1="52" x2="708" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">50 %</text>
+<line x1="52" x2="708" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">75 %</text>
+<line x1="52" x2="708" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
+<rect x="66.1" y="42.1" width="33.0" height="193.9" class="s0" rx="2"><title>up 17.9 cm: seed 1 96 %</title></rect>
+<text x="82.6" y="38.1" class="val" text-anchor="middle">96</text>
+<rect x="101.1" y="38.0" width="33.0" height="198.0" class="s1" rx="2"><title>up 17.9 cm: seed 2 98 %</title></rect>
+<text x="117.6" y="34.0" class="val" text-anchor="middle">98</text>
+<rect x="136.1" y="36.0" width="33.0" height="200.0" class="s2" rx="2"><title>up 17.9 cm: seed 3 99 %</title></rect>
+<text x="152.6" y="32.0" class="val" text-anchor="middle">99</text>
+<text x="117.6" y="252" class="ax" text-anchor="middle">up 17.9 cm</text>
+<rect x="197.3" y="72.4" width="33.0" height="163.6" class="s0" rx="2"><title>up 22 cm: seed 1 81 %</title></rect>
+<text x="213.8" y="68.4" class="val" text-anchor="middle">81</text>
+<rect x="232.3" y="46.1" width="33.0" height="189.9" class="s1" rx="2"><title>up 22 cm: seed 2 94 %</title></rect>
+<text x="248.8" y="42.1" class="val" text-anchor="middle">94</text>
+<rect x="267.3" y="40.1" width="33.0" height="195.9" class="s2" rx="2"><title>up 22 cm: seed 3 97 %</title></rect>
+<text x="283.8" y="36.1" class="val" text-anchor="middle">97</text>
+<text x="248.8" y="252" class="ax" text-anchor="middle">up 22 cm</text>
+<rect x="328.5" y="64.3" width="33.0" height="171.7" class="s0" rx="2"><title>down 17.9 cm: seed 1 85 %</title></rect>
+<text x="345.0" y="60.3" class="val" text-anchor="middle">85</text>
+<rect x="363.5" y="102.7" width="33.0" height="133.3" class="s1" rx="2"><title>down 17.9 cm: seed 2 66 %</title></rect>
+<text x="380.0" y="98.7" class="val" text-anchor="middle">66</text>
+<rect x="398.5" y="86.5" width="33.0" height="149.5" class="s2" rx="2"><title>down 17.9 cm: seed 3 74 %</title></rect>
+<text x="415.0" y="82.5" class="val" text-anchor="middle">74</text>
+<text x="380.0" y="252" class="ax" text-anchor="middle">down 17.9 cm</text>
+<rect x="459.7" y="122.9" width="33.0" height="113.1" class="s0" rx="2"><title>down 22 cm: seed 1 56 %</title></rect>
+<text x="476.2" y="118.9" class="val" text-anchor="middle">56</text>
+<rect x="494.7" y="163.3" width="33.0" height="72.7" class="s1" rx="2"><title>down 22 cm: seed 2 36 %</title></rect>
+<text x="511.2" y="159.3" class="val" text-anchor="middle">36</text>
+<rect x="529.7" y="141.1" width="33.0" height="94.9" class="s2" rx="2"><title>down 22 cm: seed 3 47 %</title></rect>
+<text x="546.2" y="137.1" class="val" text-anchor="middle">47</text>
+<text x="511.2" y="252" class="ax" text-anchor="middle">down 22 cm</text>
+<rect x="590.9" y="34.0" width="33.0" height="202.0" class="s0" rx="2"><title>flat, 0.5 m/s: seed 1 100 %</title></rect>
+<text x="607.4" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="625.9" y="236.0" width="33.0" height="1.0" class="s1" rx="2"><title>flat, 0.5 m/s: seed 2 0 %</title></rect>
+<text x="642.4" y="232.0" class="val" text-anchor="middle">0</text>
+<rect x="660.9" y="36.0" width="33.0" height="200.0" class="s2" rx="2"><title>flat, 0.5 m/s: seed 3 99 %</title></rect>
+<text x="677.4" y="32.0" class="val" text-anchor="middle">99</text>
+<text x="642.4" y="252" class="ax" text-anchor="middle">flat, 0.5 m/s</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">seed 1</text>
+<rect x="124" y="8" width="12" height="12" class="s1" rx="2"/><text x="141" y="18" class="ax">seed 2</text>
+<rect x="196" y="8" width="12" height="12" class="s2" rx="2"/><text x="213" y="18" class="ax">seed 3</text>
+</svg><figcaption>Three training seeds of the same recipe. Up repeats. Down varies by 19 points. Seed 2 drifts to one side when told to walk straight, so it fails the flat test.</figcaption></figure>
+<p><b>Conclusion.</b> Up is repeatable. Down is the weak part. In the down tests most failures are "not upright": 126 to 151 of 512 robots lean more than 20 degrees while almost none fall. The drift of seed 2 exists because training with a goal point never punishes turning slowly. A recipe has to be judged by its worst seed.</p>
+
+<h2>4. Are we looking in one direction only?</h2>
+<p><b>Thought.</b> All runs so far were variants of one idea. Nine teams started from zero, each in another direction; the details are on <a href="papers3.html">Papers v3</a>.</p>
+<table><tr><th>Direction</th><th>Verdict</th></tr>
+<tr><td>Check the evidence again</td><td>do now</td></tr>
+<tr><td>Sensing and transfer to the robot</td><td>do now</td></tr>
+<tr><td>Whole system with the planner</td><td>combine: measure a whole trip, not one stair</td></tr>
+<tr><td>Restart the recipe from zero</td><td>combine: one new switch, a torso-lean limit</td></tr>
+<tr><td>Separate experts, then one merged policy</td><td>later</td></tr>
+<tr><td>Fine-tune the pretrained controller</td><td>later</td></tr>
+<tr><td>Human motion as a style teacher</td><td>drop for now</td></tr>
+<tr><td>Solutions without training</td><td>drop</td></tr></table>
+<p><b>Conclusion.</b> The blind spot was the input side: every run got a perfect height grid and the true body speed. That decided step 5.</p>
+
+<h2>5. The missing options (task file v5)</h2>
+<p>New switches, all off by default: no body speed for the policy, a short memory of past steps, random motor delay, a height grid that is late, shifted, has holes or a blind strip (the critic in training keeps the clean one), and new stairs: narrow with a drop or side beams, nosing, open risers, a two-step stage, and flights of up to 17 steps.</p>
+<p>Checks before training: with no switch set it equals the old file; V gives the same strict results through it; 360 generated stairs match their intended shape. All switches together cost about 40 % more time per step.</p>
+
+<h2>6. Four runs over night</h2>
+<figure><svg viewBox="0 0 720 300" role="img" aria-label="The four runs with the new task file: strict pass rate"><title>The four runs with the new task file: strict pass rate</title>
+<line x1="52" x2="708" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0 %</text>
+<line x1="52" x2="708" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">25 %</text>
+<line x1="52" x2="708" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">50 %</text>
+<line x1="52" x2="708" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">75 %</text>
+<line x1="52" x2="708" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
+<rect x="69.4" y="34.0" width="41.7" height="202.0" class="s0" rx="2"><title>up 17.9 cm: X2 real stair shapes 100 %</title></rect>
+<text x="90.3" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="113.1" y="66.3" width="41.7" height="169.7" class="s1" rx="2"><title>up 17.9 cm: X1 robot sensing 84 %</title></rect>
+<text x="134.0" y="62.3" class="val" text-anchor="middle">84</text>
+<rect x="156.9" y="223.9" width="41.7" height="12.1" class="s2" rx="2"><title>up 17.9 cm: X3 everything at once 6 %</title></rect>
+<text x="177.7" y="219.9" class="val" text-anchor="middle">6</text>
+<text x="134.0" y="252" class="ax" text-anchor="middle">up 17.9 cm</text>
+<rect x="233.4" y="34.0" width="41.7" height="202.0" class="s0" rx="2"><title>up 22 cm: X2 real stair shapes 100 %</title></rect>
+<text x="254.3" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="277.1" y="177.4" width="41.7" height="58.6" class="s1" rx="2"><title>up 22 cm: X1 robot sensing 29 %</title></rect>
+<text x="298.0" y="173.4" class="val" text-anchor="middle">29</text>
+<rect x="320.9" y="236.0" width="41.7" height="1.0" class="s2" rx="2"><title>up 22 cm: X3 everything at once 0 %</title></rect>
+<text x="341.7" y="232.0" class="val" text-anchor="middle">0</text>
+<text x="298.0" y="252" class="ax" text-anchor="middle">up 22 cm</text>
+<rect x="397.4" y="88.5" width="41.7" height="147.5" class="s0" rx="2"><title>down 17.9 cm: X2 real stair shapes 73 %</title></rect>
+<text x="418.3" y="84.5" class="val" text-anchor="middle">73</text>
+<rect x="441.1" y="84.5" width="41.7" height="151.5" class="s1" rx="2"><title>down 17.9 cm: X1 robot sensing 75 %</title></rect>
+<text x="462.0" y="80.5" class="val" text-anchor="middle">75</text>
+<rect x="484.9" y="149.1" width="41.7" height="86.9" class="s2" rx="2"><title>down 17.9 cm: X3 everything at once 43 %</title></rect>
+<text x="505.7" y="145.1" class="val" text-anchor="middle">43</text>
+<text x="462.0" y="252" class="ax" text-anchor="middle">down 17.9 cm</text>
+<rect x="561.4" y="34.0" width="41.7" height="202.0" class="s0" rx="2"><title>flat, 0.5 m/s: X2 real stair shapes 100 %</title></rect>
+<text x="582.3" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="605.1" y="151.2" width="41.7" height="84.8" class="s1" rx="2"><title>flat, 0.5 m/s: X1 robot sensing 42 %</title></rect>
+<text x="626.0" y="147.2" class="val" text-anchor="middle">42</text>
+<rect x="648.9" y="236.0" width="41.7" height="1.0" class="s2" rx="2"><title>flat, 0.5 m/s: X3 everything at once 0 %</title></rect>
+<text x="669.7" y="232.0" class="val" text-anchor="middle">0</text>
+<text x="626.0" y="252" class="ax" text-anchor="middle">flat, 0.5 m/s</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">X2 real stair shapes</text>
+<rect x="222" y="8" width="12" height="12" class="s1" rx="2"/><text x="239" y="18" class="ax">X1 robot sensing</text>
+<rect x="364" y="8" width="12" height="12" class="s2" rx="2"/><text x="381" y="18" class="ax">X3 everything at once</text>
+</svg><figcaption>X2 adds only the real stair shapes. X1 adds only robot sensing (no body speed, memory of 5 steps, 0 to 20 ms motor delay). X3 adds everything at once; its second seed (X4) gives 6, 0, 59 and 0 %. For comparison, V: 96, 81, 85 and 100 %.</figcaption></figure>
+<figure><svg viewBox="0 0 720 300" role="img" aria-label="Models of the two real stairs: recipe V against the run trained on such shapes"><title>Models of the two real stairs: recipe V against the run trained on such shapes</title>
+<line x1="52" x2="708" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0 %</text>
+<line x1="52" x2="708" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">25 %</text>
+<line x1="52" x2="708" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">50 %</text>
+<line x1="52" x2="708" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">75 %</text>
+<line x1="52" x2="708" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
+<rect x="63.9" y="102.7" width="41.7" height="133.3" class="s0" rx="2"><title>stage up: V (wide closed stairs only) 66 %</title></rect>
+<text x="84.8" y="98.7" class="val" text-anchor="middle">66</text>
+<rect x="107.7" y="52.2" width="41.7" height="183.8" class="s1" rx="2"><title>stage up: X2 (narrow, open, long stairs added) 91 %</title></rect>
+<text x="128.5" y="48.2" class="val" text-anchor="middle">91</text>
+<text x="106.7" y="252" class="ax" text-anchor="middle">stage up</text>
+<rect x="173.3" y="155.2" width="41.7" height="80.8" class="s0" rx="2"><title>stage down: V (wide closed stairs only) 40 %</title></rect>
+<text x="194.1" y="151.2" class="val" text-anchor="middle">40</text>
+<rect x="217.0" y="110.8" width="41.7" height="125.2" class="s1" rx="2"><title>stage down: X2 (narrow, open, long stairs added) 62 %</title></rect>
+<text x="237.9" y="106.8" class="val" text-anchor="middle">62</text>
+<text x="216.0" y="252" class="ax" text-anchor="middle">stage down</text>
+<rect x="282.6" y="161.3" width="41.7" height="74.7" class="s0" rx="2"><title>stage up, open risers: V (wide closed stairs only) 37 %</title></rect>
+<text x="303.5" y="157.3" class="val" text-anchor="middle">37</text>
+<rect x="326.3" y="56.2" width="41.7" height="179.8" class="s1" rx="2"><title>stage up, open risers: X2 (narrow, open, long stairs added) 89 %</title></rect>
+<text x="347.2" y="52.2" class="val" text-anchor="middle">89</text>
+<text x="325.3" y="252" class="ax" text-anchor="middle">stage up,</text>
+<text x="325.3" y="265" class="ax" text-anchor="middle">open risers</text>
+<rect x="391.9" y="236.0" width="41.7" height="1.0" class="s0" rx="2"><title>gallery up: V (wide closed stairs only) 0 %</title></rect>
+<text x="412.8" y="232.0" class="val" text-anchor="middle">0</text>
+<rect x="435.7" y="72.4" width="41.7" height="163.6" class="s1" rx="2"><title>gallery up: X2 (narrow, open, long stairs added) 81 %</title></rect>
+<text x="456.5" y="68.4" class="val" text-anchor="middle">81</text>
+<text x="434.7" y="252" class="ax" text-anchor="middle">gallery up</text>
+<rect x="501.3" y="236.0" width="41.7" height="1.0" class="s0" rx="2"><title>gallery up, open risers: V (wide closed stairs only) 0 %</title></rect>
+<text x="522.1" y="232.0" class="val" text-anchor="middle">0</text>
+<rect x="545.0" y="163.3" width="41.7" height="72.7" class="s1" rx="2"><title>gallery up, open risers: X2 (narrow, open, long stairs added) 36 %</title></rect>
+<text x="565.9" y="159.3" class="val" text-anchor="middle">36</text>
+<text x="544.0" y="252" class="ax" text-anchor="middle">gallery up,</text>
+<text x="544.0" y="265" class="ax" text-anchor="middle">open risers</text>
+<rect x="610.6" y="227.9" width="41.7" height="8.1" class="s0" rx="2"><title>gallery down: V (wide closed stairs only) 4 %</title></rect>
+<text x="631.5" y="223.9" class="val" text-anchor="middle">4</text>
+<rect x="654.3" y="175.4" width="41.7" height="60.6" class="s1" rx="2"><title>gallery down: X2 (narrow, open, long stairs added) 30 %</title></rect>
+<text x="675.2" y="171.4" class="val" text-anchor="middle">30</text>
+<text x="653.3" y="252" class="ax" text-anchor="middle">gallery down</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">V (wide closed stairs only)</text>
+<rect x="271" y="8" width="12" height="12" class="s1" rx="2"/><text x="288" y="18" class="ax">X2 (narrow, open, long stairs added)</text>
+</svg><figcaption>The run trained on narrow, open and long stairs against V, on our models of the two real stairs.</figcaption></figure>
+<table><tr><th>Run</th><th>What it shows</th></tr>
+<tr><td>X2, real stair shapes</td><td>Best run so far going up: 100 % on 17.9 and 22 cm, 91 % on the stage stair, 81 % on the long stair. With 20 ms motor delay still 80 % up (V: 49 %). Down did not improve (73 %). Slow walking on flat ground got worse (58 %). The blind strip in front of the feet still gives 0 %.</td></tr>
+<tr><td>X1, robot sensing</td><td>Walks stairs without the body speed input: 84 % up and 75 % down on 17.9 cm. With 20 ms motor delay it keeps 67 % up (V: 49 %). But only 29 % on 22 cm, 28 % on the stage stair, 0 % on the long stair, and on flat ground it leans too far (42 %).</td></tr>
+<tr><td>X3 and X4, everything</td><td>Failed: 6 % up in both seeds, and they do not walk straight on flat ground. Too many changes at once; we cannot tell which one broke it.</td></tr>
+<tr><td>Steps of 10 to 24 cm only</td><td>0 % up, a third fall. Without the low steps the climb is never learned.</td></tr>
+<tr><td>12 000 training steps instead of 3 000</td><td>Worse going up the longer it ran. Old check only.</td></tr>
+<tr><td>V plus a penalty on pelvis tilt</td><td>Up as good as V (98 % on 17.9 cm, 86 % on 22 cm). Down much worse: 27 % on 17.9 cm, 0 % on 22 cm. Almost all reach the bottom without falling, but 372 of 512 fail the upright rule. The old check had rated this change as good in both directions.</td></tr></table>
+<p>Smaller runs on rented notebooks stopped early when the machines disconnected; nothing can be concluded from them.</p>
+
+<h2>7. Large review</h2>
+<p>60 agents: 12 literature topics each with a source check, 6 audits of our own code and numbers each with a verifier, 5 designs for the robot side each with a critic, 4 fact sheets, 5 training designs.</p>
+<table><tr><th>Finding</th><th>Meaning</th></tr>
+<tr><td>The fall penalty is really 4, not 200, because it is multiplied by the step time.</td><td>Falling is far cheaper in training than intended.</td></tr>
+<tr><td>The speed reward also punishes vertical speed.</td><td>A climbing robot must move up.</td></tr>
+<tr><td>The turn term has almost no effect.</td><td>Fits the sideways drift of seed 2.</td></tr>
+<tr><td>The knee rule ends an episode on any touch; the check allows 50 N. It caused 87 % of episode ends.</td><td>Training is stricter than the test in one place and much softer in another.</td></tr>
+<tr><td>Our "1 cm nosing" model was a plate with an undercut, and the real overhang was never measured.</td><td>The result "nosing: 4 to 6 %" may be a model error.</td></tr>
+<tr><td>Filling the grid beside the stair lifts the stage stair from 66 to 86 % and the long stair from 0 to 52 %.</td><td>The sides of the map matter more than position accuracy.</td></tr>
+<tr><td>The check has weak points: robots that never start count as "not facing forward"; plain-speed tests start at a random heading; the 20 degree limit decides most down failures (85 to 93 % with 25 degrees).</td><td>Some pass rates are a few points too low or depend on our own threshold.</td></tr>
+<tr><td>Open G1 training setups leave the body speed out and use a memory of 5 steps.</td><td>The same choice as run X1.</td></tr></table>
+<p>These findings come from the audit agents and were confirmed by a second agent each. We have not yet re-checked the code lines by hand.</p>
+
+<h2>Where we were wrong</h2>
+<ul>
+<li>"Seed 2 climbs only 50 %": an error of the old check. The strict check gives 98 %.</li>
+<li>"Seeds 2 and 3" in the first strict table were evaluation seeds of one policy, not new trainings.</li>
+<li>An agent claimed the shin has no friction in the simulator. It has.</li>
+<li>A summary mixed up two papers (a blind G1 stair policy and a LiDAR foothold policy). The claim built on it was removed.</li>
+<li>The first strict check of the four night runs lost its output through a script error and had to be repeated.</li>
+<li>Runs that changed several things at once taught us nothing, twice. One change per run from now on.</li>
+<li>The pelvis-tilt penalty looked like the fix for going down in the old check. The strict check shows the opposite.</li>
+<li>Older pages of this site still say that no run passes the strict check and that the real stairs were never tested. This page replaces those lines.</li>
+</ul>
+
+<h2>8. What comes next</h2>
+<ol>
+<li>Fix the four reward faults and repeat V and X2 with three seeds.</li>
+<li>Take X2 as the new base and add one robot-like error per run: no body speed first, then motor delay, then the grid errors.</li>
+<li>Work on going down: find out which part of the upright rule fails (torso lean or low pelvis) and why. The pelvis-tilt penalty is not the answer.</li>
+<li>Add stop, slow walking and heading hold to the training commands.</li>
+<li>Measure on the real stairs: both nosings from the side, the stage width and position. Measure the real delay between command and joint.</li>
+<li>Run the policy in a second physics engine.</li>
+</ol>
+
+<h2>Not known yet</h2>
+<ul>
+<li>The real motor delay, the real nosing shapes, and how wrong a height map of a real stair is.</li>
+<li>Why down varies between seeds.</li>
+<li>Whether two more seeds trained on a rented machine are good; they were only judged by the old check.</li>
+<li>Nothing here was run on the robot. The long stair stays off-limits on hardware; a first test would be the two-step stair, tethered.</li>
+</ul></body></html>

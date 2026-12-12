@@ -371,7 +371,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -394,6 +394,7 @@ cards = """<h2>More detail</h2><div class="cards">
 <a href="papers.html"><b>Papers v1: stair methods</b>What was read, how it was checked, the method families as diagrams, and the full source list.</a>
 <a href="papers2.html"><b>Papers v2: commands</b>How other groups tell a stair-walking policy where to go: velocity, goal point or waypoint. Diagrams, comparison tables, and what it means for us.</a>
 <a href="papers3.html"><b>Papers v3: fresh look</b>Nine teams looked at the problem again from zero, each in a different direction. What they found, what we had missed, and what runs now.</a>
+<a href="log.html"><b>Log 11-12 Dec: thinking and results</b>Each question we asked after the first good run, what we tested, what came out, where we were wrong, and the newest numbers.</a>
 </div>"""
 page("index.html", "summary", intro + pics + cards)
 page("plan.html", "plan and decisions", "<h1>Plan and decisions</h1>" + pick("The setup", "Decision of 11 December", "What we are trying", "The plan"))
@@ -764,3 +765,139 @@ papers3 = f"""<h1>Papers v3: a fresh look from nine directions</h1>
 <li>Symmetry in training: augmentation against a mirror loss, <a href="https://arxiv.org/abs/2403.04359">arxiv.org/abs/2403.04359</a>, 2024. Not opened.</li>
 </ol>"""
 page("papers3.html", "papers v3, fresh look", papers3)
+
+
+# ---------- log 11-12 Dec: thought process and results ----------
+P = lambda xs: [100 * x for x in xs]
+g1 = bars("Recipe V with three training seeds: strict pass rate", ["up 17.9 cm", "up 22 cm", "down 17.9 cm", "down 22 cm", "flat, 0.5 m/s"],
+          [P([.96, .81, .85, .56, 1.0]), P([.98, .94, .66, .36, 0.0]), P([.99, .97, .74, .47, .99])], ["seed 1", "seed 2", "seed 3"], 100, unit=" %", fmt="{:.0f}")
+g2 = bars("Models of the two real stairs: recipe V against the run trained on such shapes", ["stage up", "stage down", "stage up,|open risers", "gallery up", "gallery up,|open risers", "gallery down"],
+          [P([.66, .40, .37, .00, .00, .04]), P([.91, .62, .89, .81, .36, .30])], ["V (wide closed stairs only)", "X2 (narrow, open, long stairs added)"], 100, unit=" %", fmt="{:.0f}")
+g3 = bars("The four runs with the new task file: strict pass rate", ["up 17.9 cm", "up 22 cm", "down 17.9 cm", "flat, 0.5 m/s"],
+          [P([1.0, 1.0, .73, 1.0]), P([.84, .29, .75, .42]), P([.06, .00, .43, .00])],
+          ["X2 real stair shapes", "X1 robot sensing", "X3 everything at once"], 100, unit=" %", fmt="{:.0f}")
+h1 = chain("The order of the questions", [
+    ("11 Dec", ["1. Is the command|the problem?", "2. Does it survive|real conditions?", "3. Does it repeat|with a new seed?", "4. Are we looking|in one direction?"], None),
+    ("12 Dec", ["5. Build the missing|options (task v5)", "6. Train four runs|over night", "7. Large review|of everything", "8. Next recipe"], None)])
+log = f"""<h1>Log 11-12 December: thinking and results</h1>
+<p class="lead">On 11 December one run, called V, climbed 17.9 cm stairs upright in 96 % of the tests. This page follows what we asked next, in order, and what came out. All of it is simulation. Pass rates use the strict check (reached the top, never fell, facing forward, upright, no shin, knee or arm knock above 50 N), 512 robots per test.</p>
+{fig(h1, "Each answer decided the next question.")}
+
+<h2>Short result</h2>
+<ul>
+<li>Going up is solved in the ideal simulator and repeats over three training seeds (96 to 99 %).</li>
+<li>Going down is not: 66 to 85 % on 17.9 cm, and most failures are the torso leaning more than 20 degrees.</li>
+<li>Run V fails on models of our two real stairs. A run trained on narrow, open and long stairs (X2) lifts the long stair from 0 to 81 % going up.</li>
+<li>Run V cannot work on the robot yet: it needs the body speed, a perfect height grid and motors without delay.</li>
+<li>Adding all robot-like errors in one run failed (6 % up). They have to be added one at a time.</li>
+<li>A review found four faults in our own reward code. They are not fixed yet.</li>
+</ul>
+
+<h2>1. Is the command the problem?</h2>
+<p><b>Thought.</b> V was trained with a goal point. A path planner sends forward speed and turn rate. If V only works with its own goal rule, it is useless behind a planner.</p>
+<p><b>Test.</b> 17.9 cm stairs, many ways to produce the command.</p>
+<table><tr><th>Command</th><th>Up</th><th>Down</th></tr>
+<tr><td>Goal rule from training</td><td>95 %</td><td>82 to 87 %</td></tr>
+<tr><td>Hold the heading, 0.5 m/s</td><td>95 %</td><td>88 %</td></tr>
+<tr><td>Forward only, no turn correction</td><td colspan="2">75 to 82 %</td></tr>
+<tr><td>Point on the path 1.5 or 2.5 m ahead</td><td>96 %</td><td>not tested</td></tr>
+<tr><td>Slow, 0.2 m/s</td><td>71 %</td><td>77 %</td></tr>
+<tr><td>Zero command on the third step</td><td colspan="2">does not stop; walks on about 1 m, 23 % fall within 6 s</td></tr>
+<tr><td>Turn on the spot</td><td colspan="2">fails</td></tr></table>
+<p><b>Conclusion.</b> The command type is not the problem. A planner that holds the heading at 0.4 to 0.6 m/s is as good as the goal rule. Three things are missing: stopping on a step, slow walking, turning on the spot. The planner must line the robot up before the stair and send zero only on the landing.</p>
+
+<h2>2. Does it survive real conditions?</h2>
+<p><b>Thought.</b> 96 % was measured on the stairs it was trained on, with perfect sensing. We changed one thing at a time, 231 tests.</p>
+<table><tr><th>Change</th><th>Up</th><th>Down</th></tr>
+<tr><td>Reference, nothing changed</td><td>95 %</td><td>86 %</td></tr>
+<tr><td>Motor command 20 ms late</td><td>49 %</td><td>47 %</td></tr>
+<tr><td>Motor command 40 ms late</td><td>0 %</td><td>1 %</td></tr>
+<tr><td>Height grid 100 ms old</td><td>41 %</td><td>57 %</td></tr>
+<tr><td>No view of the 30 cm in front of the feet</td><td>0 %</td><td>57 %</td></tr>
+<tr><td>Body speed input set to zero</td><td colspan="2">all fall</td></tr>
+<tr><td>30 % of grid cells missing</td><td>32 %</td><td>35 %</td></tr>
+<tr><td>Grid noise up to 4 cm, friction 0.4 to 0.6</td><td colspan="2">tolerated</td></tr>
+<tr><td>Known stair shape placed with 2 cm and 2 degree error</td><td colspan="2">tolerated</td></tr>
+<tr><td>Model of the two-step stage stair (2 x 22 cm, 90 cm wide)</td><td>66 %</td><td>40 %</td></tr>
+<tr><td>Model of the long stair (17 steps, 1.2 m wide)</td><td>0 %</td><td>4 %</td></tr>
+<tr><td>Long stair made wide</td><td>92 %</td><td>48 %</td></tr></table>
+<p><b>Conclusion.</b> The failures have separate causes: narrow width, open risers, delay, an old or blind grid, and the body speed input, which the robot does not have. Position error of a known stair shape is the least of them. That supports using the measured stair shape as the map and letting the sensors only find where the stair is.</p>
+
+<h2>3. Does it repeat with a new seed?</h2>
+<p><b>Thought.</b> One good run can be luck. We trained the same recipe again with other random seeds.</p>
+<p><b>First answer, and it was wrong.</b> Seed 2 seemed to climb only 50 %. That number came from the old check, which measures how far the pelvis rises. Seed 2 walks about 6 cm lower, so the old check missed real climbs. With the strict check, seed 2 is as good as seed 1 going up.</p>
+{fig(g1, "Three training seeds of the same recipe. Up repeats. Down varies by 19 points. Seed 2 drifts to one side when told to walk straight, so it fails the flat test.")}
+<p><b>Conclusion.</b> Up is repeatable. Down is the weak part. In the down tests most failures are "not upright": 126 to 151 of 512 robots lean more than 20 degrees while almost none fall. The drift of seed 2 exists because training with a goal point never punishes turning slowly. A recipe has to be judged by its worst seed.</p>
+
+<h2>4. Are we looking in one direction only?</h2>
+<p><b>Thought.</b> All runs so far were variants of one idea. Nine teams started from zero, each in another direction; the details are on <a href="papers3.html">Papers v3</a>.</p>
+<table><tr><th>Direction</th><th>Verdict</th></tr>
+<tr><td>Check the evidence again</td><td>do now</td></tr>
+<tr><td>Sensing and transfer to the robot</td><td>do now</td></tr>
+<tr><td>Whole system with the planner</td><td>combine: measure a whole trip, not one stair</td></tr>
+<tr><td>Restart the recipe from zero</td><td>combine: one new switch, a torso-lean limit</td></tr>
+<tr><td>Separate experts, then one merged policy</td><td>later</td></tr>
+<tr><td>Fine-tune the pretrained controller</td><td>later</td></tr>
+<tr><td>Human motion as a style teacher</td><td>drop for now</td></tr>
+<tr><td>Solutions without training</td><td>drop</td></tr></table>
+<p><b>Conclusion.</b> The blind spot was the input side: every run got a perfect height grid and the true body speed. That decided step 5.</p>
+
+<h2>5. The missing options (task file v5)</h2>
+<p>New switches, all off by default: no body speed for the policy, a short memory of past steps, random motor delay, a height grid that is late, shifted, has holes or a blind strip (the critic in training keeps the clean one), and new stairs: narrow with a drop or side beams, nosing, open risers, a two-step stage, and flights of up to 17 steps.</p>
+<p>Checks before training: with no switch set it equals the old file; V gives the same strict results through it; 360 generated stairs match their intended shape. All switches together cost about 40 % more time per step.</p>
+
+<h2>6. Four runs over night</h2>
+{fig(g3, "X2 adds only the real stair shapes. X1 adds only robot sensing (no body speed, memory of 5 steps, 0 to 20 ms motor delay). X3 adds everything at once; its second seed (X4) gives 6, 0, 59 and 0 %. For comparison, V: 96, 81, 85 and 100 %.")}
+{fig(g2, "The run trained on narrow, open and long stairs against V, on our models of the two real stairs.")}
+<table><tr><th>Run</th><th>What it shows</th></tr>
+<tr><td>X2, real stair shapes</td><td>Best run so far going up: 100 % on 17.9 and 22 cm, 91 % on the stage stair, 81 % on the long stair. With 20 ms motor delay still 80 % up (V: 49 %). Down did not improve (73 %). Slow walking on flat ground got worse (58 %). The blind strip in front of the feet still gives 0 %.</td></tr>
+<tr><td>X1, robot sensing</td><td>Walks stairs without the body speed input: 84 % up and 75 % down on 17.9 cm. With 20 ms motor delay it keeps 67 % up (V: 49 %). But only 29 % on 22 cm, 28 % on the stage stair, 0 % on the long stair, and on flat ground it leans too far (42 %).</td></tr>
+<tr><td>X3 and X4, everything</td><td>Failed: 6 % up in both seeds, and they do not walk straight on flat ground. Too many changes at once; we cannot tell which one broke it.</td></tr>
+<tr><td>Steps of 10 to 24 cm only</td><td>0 % up, a third fall. Without the low steps the climb is never learned.</td></tr>
+<tr><td>12 000 training steps instead of 3 000</td><td>Worse going up the longer it ran. Old check only.</td></tr>
+<tr><td>V plus a penalty on pelvis tilt</td><td>Up as good as V (98 % on 17.9 cm, 86 % on 22 cm). Down much worse: 27 % on 17.9 cm, 0 % on 22 cm. Almost all reach the bottom without falling, but 372 of 512 fail the upright rule. The old check had rated this change as good in both directions.</td></tr></table>
+<p>Smaller runs on rented notebooks stopped early when the machines disconnected; nothing can be concluded from them.</p>
+
+<h2>7. Large review</h2>
+<p>60 agents: 12 literature topics each with a source check, 6 audits of our own code and numbers each with a verifier, 5 designs for the robot side each with a critic, 4 fact sheets, 5 training designs.</p>
+<table><tr><th>Finding</th><th>Meaning</th></tr>
+<tr><td>The fall penalty is really 4, not 200, because it is multiplied by the step time.</td><td>Falling is far cheaper in training than intended.</td></tr>
+<tr><td>The speed reward also punishes vertical speed.</td><td>A climbing robot must move up.</td></tr>
+<tr><td>The turn term has almost no effect.</td><td>Fits the sideways drift of seed 2.</td></tr>
+<tr><td>The knee rule ends an episode on any touch; the check allows 50 N. It caused 87 % of episode ends.</td><td>Training is stricter than the test in one place and much softer in another.</td></tr>
+<tr><td>Our "1 cm nosing" model was a plate with an undercut, and the real overhang was never measured.</td><td>The result "nosing: 4 to 6 %" may be a model error.</td></tr>
+<tr><td>Filling the grid beside the stair lifts the stage stair from 66 to 86 % and the long stair from 0 to 52 %.</td><td>The sides of the map matter more than position accuracy.</td></tr>
+<tr><td>The check has weak points: robots that never start count as "not facing forward"; plain-speed tests start at a random heading; the 20 degree limit decides most down failures (85 to 93 % with 25 degrees).</td><td>Some pass rates are a few points too low or depend on our own threshold.</td></tr>
+<tr><td>Open G1 training setups leave the body speed out and use a memory of 5 steps.</td><td>The same choice as run X1.</td></tr></table>
+<p>These findings come from the audit agents and were confirmed by a second agent each. We have not yet re-checked the code lines by hand.</p>
+
+<h2>Where we were wrong</h2>
+<ul>
+<li>"Seed 2 climbs only 50 %": an error of the old check. The strict check gives 98 %.</li>
+<li>"Seeds 2 and 3" in the first strict table were evaluation seeds of one policy, not new trainings.</li>
+<li>An agent claimed the shin has no friction in the simulator. It has.</li>
+<li>A summary mixed up two papers (a blind G1 stair policy and a LiDAR foothold policy). The claim built on it was removed.</li>
+<li>The first strict check of the four night runs lost its output through a script error and had to be repeated.</li>
+<li>Runs that changed several things at once taught us nothing, twice. One change per run from now on.</li>
+<li>The pelvis-tilt penalty looked like the fix for going down in the old check. The strict check shows the opposite.</li>
+<li>Older pages of this site still say that no run passes the strict check and that the real stairs were never tested. This page replaces those lines.</li>
+</ul>
+
+<h2>8. What comes next</h2>
+<ol>
+<li>Fix the four reward faults and repeat V and X2 with three seeds.</li>
+<li>Take X2 as the new base and add one robot-like error per run: no body speed first, then motor delay, then the grid errors.</li>
+<li>Work on going down: find out which part of the upright rule fails (torso lean or low pelvis) and why. The pelvis-tilt penalty is not the answer.</li>
+<li>Add stop, slow walking and heading hold to the training commands.</li>
+<li>Measure on the real stairs: both nosings from the side, the stage width and position. Measure the real delay between command and joint.</li>
+<li>Run the policy in a second physics engine.</li>
+</ol>
+
+<h2>Not known yet</h2>
+<ul>
+<li>The real motor delay, the real nosing shapes, and how wrong a height map of a real stair is.</li>
+<li>Why down varies between seeds.</li>
+<li>Whether two more seeds trained on a rented machine are good; they were only judged by the old check.</li>
+<li>Nothing here was run on the robot. The long stair stays off-limits on hardware; a first test would be the two-step stair, tethered.</li>
+</ul>"""
+page("log.html", "log 11-12 Dec", log)
