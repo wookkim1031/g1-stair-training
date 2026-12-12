@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -1873,3 +1873,31 @@ for k, v in {
     tech = tech.replace(k, v)
 assert "@@" not in tech
 page("techniques.html", "techniques, how and why", tech)
+
+
+# ---------------- recipe search page (data: search_table.json, copied from the search on the own server)
+import json as _json
+_t = _json.load(open("search_table.json"))
+def _p(x): return "&ndash;" if x is None else f"{100 * x:.0f} %"
+_c = [c for c in _t["means"]]
+_s1 = {(r["recipe"], r["seed"]): r for r in _t["rows"] if r["stage"] == 1}
+_ser = [[100 * (_s1.get((c, sd), {}).get("score") or 0) for c in _c] for sd in (1, 2)]
+_rows = "".join(f"<tr><td>{r['stage']}</td><td>{r['recipe']}</td><td>{r['seed']}</td><td>{_p(r['score'])}</td><td>{_p(r['robust'])}</td><td>{r['status']}</td></tr>" for r in _t["rows"])
+_desc = "".join(f"<li><b>{c}</b>: <code>{d}</code></li>" for c, d in _t["desc"].items())
+search = f"""<h1>Recipe search</h1>
+<p>An automatic search for the best training recipe. It runs on the own server and on rented notebooks, and this page is updated as results come in.</p>
+<h2>How it works</h2><ol>
+<li><b>Stage 1.</b> Every candidate change alone on the X2 recipe, two seeds each.</li>
+<li><b>Stage 2.</b> Candidates at least {int(100 * _t['margin'])} points better than X2 are combined (best two, best three, all), two seeds each.</li>
+<li><b>Stage 3.</b> The best recipe gets the inputs of the real robot (no body speed, 5 steps of history) and ADR with six robot errors, 6000 iterations, two seeds.</li></ol>
+<p><b>Score</b> = mean strict pass over 8 stair tests: pyramid stairs up and down at 17.9 and 22 cm, the two-step stage stair up and down, the long stair model up and down. Crouching, leaning over 20&deg;, falls and knocks all count as failures. <b>Robust</b> = mean pass with one robot error switched on: grid 100 ms old, 30 % of cells missing, blind strip in front of the feet, motor command 20 ms late, up and down.</p>
+<h2>Stage 1 so far</h2>
+@@BARS@@
+<h2>All runs</h2>
+<table><tr><th>stage</th><th>recipe</th><th>seed</th><th>score</th><th>robust</th><th>status</th></tr>{_rows}</table>
+<p>Stage 1 means: {", ".join(f"{c} {_p(v)}" for c, v in _t["means"].items())}.</p>
+<p>{"Winners: " + ", ".join(_t["winners"]) + "." if _t.get("winners") else "Winners are chosen when stage 1 is complete."} {"Best recipe for stage 3: " + " + ".join(_t["best"]) + "." if _t.get("best") else ""}</p>
+<h2>The candidates</h2><ul>{_desc}</ul>
+<p class="sub">Each change is explained on the techniques page. ASSIST is used only in training; the checks run without it.</p>"""
+search = search.replace("@@BARS@@", bars("Stage 1 score by candidate and seed", _c, _ser, ["seed 1", "seed 2"], 100, unit=" %", fmt="{:.0f}", note="0 = not finished yet"))
+page("search.html", "recipe search", search)

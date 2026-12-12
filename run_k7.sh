@@ -31,7 +31,7 @@ for a in "${AR[@]}"; do
     fi
     B=$(best); LAST=${B#* }
     [ "${SKIP_EVAL:-0}" = "1" ] && exit 0
-    for v in $(echo "${6:--}" | tr "," "\n" | grep -o -E "^(DR_|ST_|ADR)[A-Z_]*"); do unset $v; done
+    for v in $(echo "${6:--}" | tr "," "\n" | grep -o -E "^(DR_|ST_|ADR|ASSIST)[A-Z_]*"); do unset $v; done
     export TASK=$TF NO_PUSH=1 GOAL_SPREAD=0 EVAL_N=512 EVAL_SEED=1 CKPT=$LAST
     for c in $CELLS; do
       IFS=: read NAME TER HH PL VX <<< "$c"

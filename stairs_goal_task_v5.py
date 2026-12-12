@@ -56,6 +56,11 @@ term by dt = 0.02 s, so a term value v costs/pays W*v per second. Progress pays 
   ACC_W=-2.5e-7      penalty sum of squared joint accelerations ((rad/s^2)^2), per second (jerky balancing).
   TOE_GAP_W=-0.5     per landing (once, like KNOCK_W; landing = first foot contact after >= TOE_MIN_AIR=0.1 s in the air): ground height 5 cm ahead of the toe more than TOE_GAP_H
                      (0.03 m) above the sole at touchdown. Read from a down ray per foot (sensed one step later).
+  EDGE_W=-0.5        v6, per landing (same landing rule as TOE_GAP_W): part of the sole hangs over a stair edge. Two down
+                     rays per foot, under the front of the sole (EDGE_FRONT=0.08 m ahead of the foot site) and under the
+                     heel (EDGE_BACK=0.08 m behind it). Bad if the ground under either point is more than EDGE_H
+                     (0.03 m) below the sole at touchdown. With TOE_GAP_W it is the unsafe-stepping idea of Jiang et
+                     al. 2026 (toe against a riser, or sole over an edge). Logs Metrics/edge_bad_share.
   Logs: Episode_Reward/<term>, Curriculum/terrain_levels/{knock_ep, shin_knock_ep, knocks_per_ep, mix_fell, mix_share},
   Metrics/knock_onsets_per_robot_s, Metrics/knock_robot_share_step, Metrics/pelvis_h_mean, Metrics/pelvis_pitch_deg_mean,
   Metrics/waist_near_limit_share, Metrics/toe_gap_bad_share.
@@ -81,6 +86,10 @@ v5 (every new switch is OFF by default; with none set, v5 = v4). Details and tes
                      iterations a and b (scale s): action-delay and scan-lag maximum lag x s (new episodes),
                      DR_SCAN_DROP x s, DR_SCAN_BLIND_P x s, DR_SCAN_POSE sigmas x s. Iteration = env step counter /
                      steps per iteration (restored on resume). Log Metrics/dr_scale.
+  ASSIST=1           v6: torso helper force (Heyrman et al. 2026, "Watch Your Step"): an upward force on the torso of
+                     ASSIST_F (0.5) x robot weight (327 N) x max(0, 1 - level / ASSIST_LV (4)), level = the robot's
+                     terrain level. Fades to zero from level 4. Training only: the checks run without it.
+                     Logs Metrics/assist_force_n.
   GAIT=1             v6: gait clock (periodic leg phase, as Lee et al. 2020 but as an input and a reward, not a
                      foot-path generator). Phase p = frac(GAIT_F x t), t = time in the episode, GAIT_F = 0.8 Hz
                      (one cycle = one left and one right step, so 1.6 steps per second). Left foot should be on the
@@ -100,6 +109,9 @@ v5 (every new switch is OFF by default; with none set, v5 = v4). Details and tes
                      r >= ADR_T hi (0.9) widens phi_i by ADR_STEP (0.05), r <= lo (0.7) narrows it. Relative,
                      because the stair curriculum keeps absolute success near the robot's limit. phi is saved to
                      ./adr_state.json every 50 iterations and read back on start (resume). Logs Metrics/adr_*.
+                     Sixth error noise (Heyrman et al. 2026 noise model): a vertical offset of the whole grid drawn
+                     once per episode in +-(phi x ADR_OFF=0.05 m) and noise on every cell every step in
+                     +-(phi x ADR_PT=0.10 m), both uniform.
                      Sets the DR_ delay/lag buffers itself; DR_RAMP_IT/DR_GATE are ignored.
   DR_GATE=lo,hi,step v6: success gate on top of DR_RAMP_IT (which then only sets the fastest allowed pace). Once
                      per iteration, with f = flat-ground goal success (EMA): f >= hi raises the scale by step,
@@ -195,6 +207,10 @@ YAW_STD2 = float(E("YAW_STD2", "0.1"))
 TRACK_STD = E("TRACK_STD", "")
 TOE_GAP_W = float(E("TOE_GAP_W", "0.0"))
 TOE_GAP_H = float(E("TOE_GAP_H", "0.03"))
+EDGE_W = float(E("EDGE_W", "0.0"))
+EDGE_H = float(E("EDGE_H", "0.03"))
+EDGE_FRONT = float(E("EDGE_FRONT", "0.08"))
+EDGE_BACK = float(E("EDGE_BACK", "0.08"))
 TOE_MIN_AIR = float(E("TOE_MIN_AIR", "0.1"))   # swing must have lasted this long to count as a landing
 TOE_AHEAD = 0.102 + 0.05                    # foot site -> toe tip is 0.102 m (toe at x=0.142 in the ankle frame), +5 cm
 # ---- v5 switches (all off by default) ----
@@ -233,7 +249,12 @@ GAIT = E("GAIT", "0") == "1"
 GAIT_F = float(E("GAIT_F", "0.8"))
 GAIT_STANCE = float(E("GAIT_STANCE", "0.55"))
 GAIT_W = float(E("GAIT_W", "1.0"))
-ADR_NAMES = ("delay", "scan_lag", "drop", "blind", "pose")
+ADR_NAMES = ("delay", "scan_lag", "drop", "blind", "pose", "noise")
+ADR_OFF = float(E("ADR_OFF", "0.05"))
+ADR_PT = float(E("ADR_PT", "0.10"))
+ASSIST = E("ASSIST", "0") == "1"
+ASSIST_F = float(E("ASSIST_F", "0.5"))
+ASSIST_LV = float(E("ASSIST_LV", "4"))
 ADR_DELAY_MS = float(E("ADR_DELAY_MS", "40"))
 ADR_LAG_MS = float(E("ADR_LAG_MS", "100"))
 ADR_DROP = float(E("ADR_DROP", "0.3"))
@@ -609,10 +630,49 @@ class toe_gap:
     self.pending[env_ids] = False
 
 
+class edge_step:
+  """Once per landing: ground under the front of the sole or under the heel more than EDGE_H below the sole."""
+
+  def __init__(self, cfg, env):
+    self.pending = torch.zeros(env.num_envs, 2, dtype=torch.bool, device=env.device)
+
+  def __call__(self, env):
+    rs = env.scene["edge_probe"].data
+    gz = rs.hit_pos_w[:, :, 2].view(env.num_envs, 2, 2)                    # [B, foot, front/heel]
+    hit = (rs.distances >= 0).view(env.num_envs, 2, 2)
+    sz = env.scene["robot"].data.site_pos_w[:, _feet_sites(env), 2]
+    low = (~hit) | (sz[:, :, None] - gz > EDGE_H)
+    bad = self.pending & low.any(dim=2)
+    env.extras["log"]["Metrics/edge_bad_share"] = bad.sum() / self.pending.sum().clamp(min=1)
+    fs = env.scene["feet_ground_contact"]
+    self.pending = fs.compute_first_contact(dt=env.step_dt) & (fs.data.last_air_time > TOE_MIN_AIR)
+    return bad.float().sum(dim=1) / env.step_dt
+
+  def reset(self, env_ids):
+    self.pending[env_ids] = False
+
+
 POSE_STD = ((r".*hip_pitch.*", 0.6), (r".*hip_roll.*", 0.15), (r".*hip_yaw.*", 0.15), (r".*knee.*", 0.7),
             (r".*ankle_pitch.*", 0.4), (r".*ankle_roll.*", 0.15), (r".*waist_yaw.*", 0.2), (r".*waist_roll.*", 0.1),
             (r".*waist_pitch.*", 0.15), (r".*shoulder_pitch.*", 0.3), (r".*shoulder_roll.*", 0.2),
             (r".*shoulder_yaw.*", 0.2), (r".*elbow.*", 0.3), (r".*wrist.*", 0.4))
+
+
+class torso_assist:
+  """v6: bookkeeping term (returns 0) that writes the upward helper force on the torso for the next physics steps."""
+
+  def __init__(self, cfg, env):
+    robot = env.scene["robot"]
+    self.bid = [robot.body_names.index("torso_link")]
+    self.f = torch.zeros(env.num_envs, 1, 3, device=env.device)
+
+  def __call__(self, env):
+    lv = env.scene.terrain.terrain_levels.float()
+    fz = ASSIST_F * 327.1 * (1.0 - lv / ASSIST_LV).clamp(0.0, 1.0)
+    self.f[:, 0, 2] = fz
+    env.scene["robot"].data.write_external_wrench(self.f, None, body_ids=self.bid)
+    env.extras["log"]["Metrics/assist_force_n"] = fz.mean()
+    return torch.zeros(env.num_envs, device=env.device)
 
 
 def _gait_state(env):
@@ -946,6 +1006,16 @@ class _OnePoint:
             torch.tensor([[0.0, 0.0, -1.0]], device=device))
 
 
+@dataclass
+class _FrontBack:
+  """Ray pattern: two vertical rays per frame, under the front of the sole and under the heel."""
+
+  def generate_rays(self, mj_model, device):
+    del mj_model
+    return (torch.tensor([[EDGE_FRONT, 0.0, 0.5], [-EDGE_BACK, 0.0, 0.5]], device=device),
+            torch.tensor([[0.0, 0.0, -1.0], [0.0, 0.0, -1.0]], device=device))
+
+
 # ================================================================ v5: straight stairs
 from mjlab.terrains.terrain_generator import SubTerrainCfg
 
@@ -1083,9 +1153,10 @@ class AdrState:
     self.frac = torch.zeros(n, k, device=d)
     self.lag_act = torch.zeros(n, dtype=torch.long, device=d)
     self.lag_scan = torch.zeros(n, dtype=torch.long, device=d)
+    self.off = torch.zeros(n, device=d)
     self.patched = set()
     self.path = os.path.join(os.getcwd(), "adr_state.json")
-    if os.path.exists(self.path):
+    if os.path.exists(self.path) and len(json.load(open(self.path))["phi"]) == k:
       j = json.load(open(self.path))
       self.phi, self.base = [float(x) for x in j["phi"]], float(j["base"])
       print("ADR state loaded", self.path, dict(zip(ADR_NAMES, self.phi)), flush=True)
@@ -1109,6 +1180,7 @@ class AdrState:
     self.tester[env_ids] = torch.where(test, cond, torch.full_like(cond, -1))
     self.lag_act[env_ids] = torch.round(u[:, 0] * ADR_DELAY_MS / ADR_MS["ph"]).long()
     self.lag_scan[env_ids] = torch.round(u[:, 1] * ADR_LAG_MS / ADR_MS["dt"]).long()
+    self.off[env_ids] = (torch.rand(m, device=d) * 2.0 - 1.0) * u[:, 5] * ADR_OFF
 
   def record(self, env_ids, goal_ep, success):
     tc = self.tester[env_ids]
@@ -1259,6 +1331,8 @@ class actor_scan:
       L = adr_get(env).frac[:, 3:4] * ADR_BLIND_M
       fill = (self.lox[None, :] >= -1e-6) & (self.lox[None, :] <= L + 1e-6) & (L > 0.01)
       raw = torch.where(fill, g.expand_as(raw), raw)
+      a = adr_get(env)
+      raw = raw + a.off[:, None] + (torch.rand_like(raw) * 2.0 - 1.0) * a.frac[:, 5:6] * ADR_PT
     elif self.bmask is not None:
       g = raw[:, self.ctr:self.ctr + 1]
       fill = self.blind_on[:, None] & self.bmask[None, :]
@@ -1360,6 +1434,13 @@ def make(play=False):
                                                      for s_ in ("left_foot", "right_foot")),
                        ray_alignment="yaw", pattern=_OnePoint(), max_distance=1.5, exclude_parent_body=True,
                        include_geom_groups=(0,), debug_vis=False),)
+  if EDGE_W != 0.0:   # v6: two down rays per foot (front of sole, heel)
+    from mjlab.sensor import ObjRef, RayCastSensorCfg
+    cfg.scene.sensors = cfg.scene.sensors + (
+      RayCastSensorCfg(name="edge_probe", frame=tuple(ObjRef(type="site", name=s_, entity="robot")
+                                                      for s_ in ("left_foot", "right_foot")),
+                       ray_alignment="yaw", pattern=_FrontBack(), max_distance=1.5, exclude_parent_body=True,
+                       include_geom_groups=(0,), debug_vis=False),)
   Term = type(cfg.terminations["fell_over"])
   cfg.terminations["torso_contact"] = Term(func=illegal_contact, params={"sensor_name": "torso_ground"})
   n = cfg.observations["actor"].terms["height_scan"].noise
@@ -1439,6 +1520,8 @@ def make(play=False):
     cfg.rewards["pose"].func = straight_posture
   if DR_RAMP is not None or DR_GATE is not None or ADR:
     cfg.rewards["dr_ramp"] = Rew(func=dr_ramp, weight=1e-9, params={})   # bookkeeping only, returns 0
+  if ASSIST:
+    cfg.rewards["torso_assist"] = Rew(func=torso_assist, weight=1e-9, params={})
   if GAIT:
     cfg.rewards["gait_contact"] = Rew(func=gait_contact, weight=GAIT_W, params={})
   if POSE_W != 0.0:
@@ -1451,6 +1534,8 @@ def make(play=False):
     cfg.rewards["track_yaw_rate"] = Rew(func=yaw_rate_track, weight=YAW_W, params=P)
   if TRACK_STD:
     cfg.rewards["track_linear_velocity"].params["std"] = float(TRACK_STD)
+  if EDGE_W != 0.0:
+    cfg.rewards["edge_step"] = Rew(func=edge_step, weight=EDGE_W, params={})
   if TOE_GAP_W != 0.0:
     cfg.rewards["toe_gap"] = Rew(func=toe_gap, weight=TOE_GAP_W, params={})
   if MODE == "long":
@@ -1474,8 +1559,8 @@ def make(play=False):
           "stand_w/h/std", (STAND_W, STAND_H, STAND_STD), "pelvis_pitch_w/deg", (PELVIS_PITCH_W, PELVIS_PITCH_DEG),
           "waist_limit_w/margin_deg", (WAIST_LIMIT_W, WAIST_MARGIN_DEG), "straight_pose", STRAIGHT_POSE,
           "cmd_mix/t/stop/spin/v", (CMD_MIX, CMD_T, CMD_STOP, CMD_SPIN, CMD_V), "yaw_w/std2", (YAW_W, YAW_STD2),
-          "track_std", TRACK_STD or "stock", "fixes knee_n/track_xy/ang_w", (KNEE_TERM_N, TRACK_XY, ANG_W or "w_track"), "toe_gap_w/h", (TOE_GAP_W, TOE_GAP_H),
-          "| v6 gait", (GAIT_F, GAIT_STANCE, GAIT_W) if GAIT else False, "adr", (ADR, ADR_START_IT, ADR_TEST, ADR_M, ADR_STEP, ADR_T) if ADR else False, "dr_ramp_it", DR_RAMP, "dr_gate", DR_GATE, "pose_w/stand_scale", (POSE_W, POSE_STAND_SCALE), "torq_w", TORQ_W, "acc_w", ACC_W,
+          "track_std", TRACK_STD or "stock", "fixes knee_n/track_xy/ang_w", (KNEE_TERM_N, TRACK_XY, ANG_W or "w_track"), "toe_gap_w/h", (TOE_GAP_W, TOE_GAP_H), "edge_w/h", (EDGE_W, EDGE_H),
+          "| v6 assist", (ASSIST_F, ASSIST_LV) if ASSIST else False, "gait", (GAIT_F, GAIT_STANCE, GAIT_W) if GAIT else False, "adr", (ADR, ADR_START_IT, ADR_TEST, ADR_M, ADR_STEP, ADR_T) if ADR else False, "dr_ramp_it", DR_RAMP, "dr_gate", DR_GATE, "pose_w/stand_scale", (POSE_W, POSE_STAND_SCALE), "torq_w", TORQ_W, "acc_w", ACC_W,
           "| v5 no_linvel", NO_LINVEL, "obs_hist", OBS_HIST, "act_delay_ms", ACT_DELAY, "scan_lag_ms", SCAN_LAG,
           "scan_pose/p", (SCAN_POSE, SCAN_POSE_P), "scan_drop", SCAN_DROP, "scan_blind/p", (SCAN_BLIND, SCAN_BLIND_P),
           "straight", STRAIGHT, flush=True)
