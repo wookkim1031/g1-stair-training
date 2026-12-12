@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("brain.html", "Brain: architecture idea")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -1901,3 +1901,69 @@ search = f"""<h1>Recipe search</h1>
 <p class="sub">Each change is explained on the techniques page. ASSIST is used only in training; the checks run without it.</p>"""
 search = search.replace("@@BARS@@", bars("Stage 1 score by candidate and seed", _c, _ser, ["seed 1", "seed 2"], 100, unit=" %", fmt="{:.0f}", note="0 = not finished yet"))
 page("search.html", "recipe search", search)
+
+
+# ---------------- brain page: architecture idea (a plan, not results)
+def t_brain():
+    b = ['<text x="20" y="24" class="th">One brain from the parts we have</text>']
+    A = 'class="ar" marker-end="url(#tm)"'
+    A2 = 'class="ar" marker-start="url(#tm)" marker-end="url(#tm)"'
+    b.append(_box(20, 44, 170, 60, ["speaks, listens"], "bx", "Person", tc="t2"))
+    b.append(_box(290, 44, 240, 60, ["speech in and out, small language", "model: words to a skill request"], "bx", "Mouth and ears", tc="t2", lh=16))
+    b.append(f'<line x1="196" y1="74" x2="284" y2="74" {A2}/>')
+    b.append('<text x="560" y="70" class="t2">own server, one GPU,</text><text x="560" y="88" class="t2">by day</text>')
+    b.append(_box(20, 140, 240, 84, ["measured pass rate per skill", "and situation, for example", "22 cm stairs down: 63 %"], "bxc", "Skill cards", tc="t2", lh=17))
+    b.append(_box(290, 140, 240, 84, ["picks the next skill, only if", "the cards and the imagination", "both say it will work"], "bxa", "Decider", tc="t2", lh=17))
+    b.append(_box(560, 140, 240, 84, ["tries the plan in the hall twin:", "thousands of physics runs", "in a few seconds"], "bxb", "Imagination", tc="t2", lh=17))
+    b.append(f'<line x1="410" y1="104" x2="410" y2="134" {A}/>')
+    b.append(f'<line x1="266" y1="182" x2="284" y2="182" {A2}/><line x1="536" y1="182" x2="554" y2="182" {A2}/>')
+    b.append(_box(290, 260, 240, 70, ["fixed code, not the language model:", "speed caps, stop zones, a person's", "yes for stairs and sitting"], "bx", "Safety rules", tc="t2", lh=15))
+    b.append(_box(560, 260, 240, 70, ["the twin kept current: moved", "chairs, who was where and when"], "bxb", "Living memory", tc="t2", lh=16))
+    b.append(f'<line x1="410" y1="224" x2="410" y2="254" {A}/><line x1="680" y1="260" x2="680" y2="230" {A}/>')
+    b.append(_box(20, 366, 780, 62, ["walk to a place  ·  climb stairs  ·  find an object  ·  recognise a person  ·  speak"], "bx", "Skills", tc="t2"))
+    b.append(f'<line x1="410" y1="330" x2="410" y2="360" {A}/><line x1="680" y1="366" x2="680" y2="336" {A}/>')
+    b.append('<text x="692" y="355" class="t2">what it sees</text>')
+    b.append(_box(20, 464, 780, 62, ["balance and walking 50 times a second  ·  watchdog: stop and stand when commands stop arriving"], "bxa", "On the robot (its small computer)", tc="t2"))
+    b.append(f'<line x1="410" y1="428" x2="410" y2="458" {A}/>')
+    b.append(_box(20, 572, 780, 62, ["the day's failures  →  training in the twin  →  strict check  →  better skills and new skill cards"], "bxc", "At night: sleep (the same GPU)", tc="t2"))
+    b.append('<line x1="200" y1="526" x2="200" y2="566" class="da" marker-end="url(#tm)"/><text x="212" y="552" class="t2">log of the day</text>')
+    b.append('<path d="M20,603 H8 V182 H14" class="da" marker-end="url(#tm)"/>')
+    return _svg(820, 648, "Architecture idea: mouth and ears, decider with skill cards and imagination, safety rules, skills, the robot's own computer, and sleep at night", "".join(b))
+
+brain = f"""<style>.bxb{{fill:var(--bg);stroke:var(--b);stroke-width:2.5}} .bxc{{fill:var(--bg);stroke:var(--c);stroke-width:2.5}} .t1{{fill:var(--fg);font-size:13.5px}} .t2{{fill:var(--mut);font-size:12.5px}} .th{{fill:var(--fg);font-size:15px;font-weight:600}}</style><h1>Brain: architecture idea</h1>
+<p><b>This page is a plan, not a result.</b> Nothing on it has been built as one system yet. It shows how the parts from this project could become one "brain" for the G1, with one GPU on the own server plus the small computer on the robot as all the computing power.</p>
+<h2>The idea in one picture</h2>
+{fig(t_brain(), "Solid arrows: what happens by day. Dashed arrows: what the night changes. The language model is only the mouth and ears; it never commands the motors.")}
+<h2>The five ideas</h2>
+<ol>
+<li><b>Imagination.</b> The simulator runs thousands of robots at once in a copy of the hall. Before the robot acts, the brain tries the plan there and acts only if the tries succeed. This is a world model made of physics, not a learned video model.</li>
+<li><b>Skill cards.</b> The strict check already gives every policy a table of pass rates. The brain reads that table. It can then say "I can climb this stair but I will not go down it" from measured numbers.</li>
+<li><b>Sleep.</b> By day the robot logs where it struggled. At night the GPU is free, so the <a href="search.html">recipe search</a> trains on those cases. A new policy replaces the old one only if it passes the <a href="method.html">strict check</a>, and a person approves anything that goes onto the real robot.</li>
+<li><b>Living memory.</b> What the camera sees is written into the hall copy: a chair moved, a person stood at a table. The imagination then plans in the hall as it is today.</li>
+<li><b>Curiosity.</b> Places where the skill cards are weak become the next night's training.</li>
+</ol>
+<h2>What exists and what is missing</h2>
+<table><tr><th>part</th><th>today</th><th>missing</th></tr>
+<tr><td>Skills</td><td>walking on the real robot; stairs in training in simulation; path planner; find an object; recognise a person; speak</td><td>one common format for all skills; hands (no grasping yet)</td></tr>
+<tr><td>Skill cards</td><td>pass rates from the strict check and the recipe search</td><td>a function the decider can ask (the first thing to build)</td></tr>
+<tr><td>Imagination</td><td>simulator with 2048 robots; a copy of the hall</td><td>running a plan in the hall copy on request, fast enough to wait for</td></tr>
+<tr><td>Decider and safety rules</td><td>none as one system</td><td>the decider; fixed safety rules outside the language model</td></tr>
+<tr><td>On the robot</td><td>the walking policy runs at 50 Hz</td><td>a watchdog that stops the robot when commands stop arriving</td></tr>
+<tr><td>Sleep</td><td>the recipe search runs unattended</td><td>the day's log as its input</td></tr></table>
+<h2>Does it fit on one GPU?</h2>
+<p>By estimate, yes for seeing, talking and deciding: about 25 of the 32 GB. <b>This is an estimate from published figures; the parts have not been measured running together on this card.</b></p>
+<table><tr><th>part</th><th>memory (estimate)</th></tr>
+<tr><td>language model, 8 to 14 billion parameters, compressed</td><td>10&ndash;11 GB</td></tr>
+<tr><td>speech recognition</td><td>2.5 GB</td></tr><tr><td>speech output</td><td>3.5 GB</td></tr>
+<tr><td>finding objects in the camera image</td><td>about 5 GB</td></tr><tr><td>recognising people</td><td>0.5 GB</td></tr><tr><td>reserve</td><td>3 GB</td></tr></table>
+<p>Training and thinking share the same GPU, so the plan is to think by day and train at night. Training a large robot model of our own does not fit on this GPU.</p>
+<h2>Known weak points</h2>
+<ul>
+<li><b>Reliability multiplies.</b> Five steps in a row at 90 % each succeed about 59 % of the time. Each skill needs its own measured pass rate before skills are chained.</li>
+<li><b>Language models can be talked into unsafe actions.</b> Published work shows this on a robot dog (<a href="https://arxiv.org/abs/2410.13691">RoboPAIR</a>). So the safety rules are fixed code.</li>
+<li><b>No hands.</b> Without grasping this is a brain for moving, seeing and talking.</li>
+<li><b>Not searched yet:</b> whether this combination of imagination, skill cards and sleep already exists in published work.</li>
+</ul>
+<h2>First step</h2>
+<p>The skill-card function: asked about a stair (height, up or down), it answers with the measured pass rate and how many runs stand behind it. It will be built when the recipe search has finished.</p>"""
+page("brain.html", "brain, architecture idea", brain)
