@@ -47,6 +47,13 @@ term by dt = 0.02 s, so a term value v costs/pays W*v per second. Progress pays 
   YAW_W=2.0          reward exp(-(wz_cmd - wz_world)^2 / YAW_STD2) (default 0.1), wz about the world vertical.
   TRACK_STD=0.25     std of the stock linear tracking kernel (stock sqrt(0.25) = 0.5 m/s).
   PROMOTE_CLEAN=1    promotion also needs no shin knock above KNOCK_F in the episode.
+  POSE_W=1.0         v6 normal-pose reward: mean over the 29 joints of exp(-((q - q_default)/std_j)^2), per second.
+                     std_j loose for hip/knee/ankle pitch (stairs need them: 0.6/0.7/0.4), tight for hip roll/yaw,
+                     ankle roll (0.15), waist (0.1-0.2), arms (shoulder 0.2-0.3, elbow 0.3, wrist 0.4). With a
+                     still command (|v|+|wz| < 0.1) all std x POSE_STAND_SCALE (0.5): stand normally at the goal.
+                     Replaces nothing; the stock `pose` term stays (it is near zero, ~0.003 per episode).
+  TORQ_W=-2e-5       penalty sum of squared actuator torques (Nm^2), per second (joint load).
+  ACC_W=-2.5e-7      penalty sum of squared joint accelerations ((rad/s^2)^2), per second (jerky balancing).
   TOE_GAP_W=-0.5     per landing (once, like KNOCK_W; landing = first foot contact after >= TOE_MIN_AIR=0.1 s in the air): ground height 5 cm ahead of the toe more than TOE_GAP_H
                      (0.03 m) above the sole at touchdown. Read from a down ray per foot (sensed one step later).
   Logs: Episode_Reward/<term>, Curriculum/terrain_levels/{knock_ep, shin_knock_ep, knocks_per_ep, mix_fell, mix_share},
@@ -147,6 +154,10 @@ PELVIS_PITCH_DEG = float(E("PELVIS_PITCH_DEG", "10.0"))
 WAIST_LIMIT_W = float(E("WAIST_LIMIT_W", "0.0"))
 WAIST_MARGIN_DEG = float(E("WAIST_MARGIN_DEG", "5.0"))
 STRAIGHT_POSE = E("STRAIGHT_POSE", "0") == "1"
+POSE_W = float(E("POSE_W", "0.0"))
+POSE_STAND_SCALE = float(E("POSE_STAND_SCALE", "0.5"))
+TORQ_W = float(E("TORQ_W", "0.0"))
+ACC_W = float(E("ACC_W", "0.0"))
 CMD_MIX = float(E("CMD_MIX", "0.0"))
 CMD_T = (float(E("CMD_T_MIN", "2.0")), float(E("CMD_T_MAX", "6.0")))
 CMD_STOP, CMD_SPIN = float(E("CMD_STOP", "0.15")), float(E("CMD_SPIN", "0.15"))
@@ -525,6 +536,59 @@ class toe_gap:
 
   def reset(self, env_ids):
     self.pending[env_ids] = False
+
+
+POSE_STD = ((r".*hip_pitch.*", 0.6), (r".*hip_roll.*", 0.15), (r".*hip_yaw.*", 0.15), (r".*knee.*", 0.7),
+            (r".*ankle_pitch.*", 0.4), (r".*ankle_roll.*", 0.15), (r".*waist_yaw.*", 0.2), (r".*waist_roll.*", 0.1),
+            (r".*waist_pitch.*", 0.15), (r".*shoulder_pitch.*", 0.3), (r".*shoulder_roll.*", 0.2),
+            (r".*shoulder_yaw.*", 0.2), (r".*elbow.*", 0.3), (r".*wrist.*", 0.4))
+
+
+class normal_pose:
+  """v6: mean over joints of exp(-((q - q_default)/std_j)^2); tighter (x POSE_STAND_SCALE) when the command is still."""
+
+  def __init__(self, cfg, env):
+    import re
+    robot = env.scene["robot"]
+    self.ref = robot.data.default_joint_pos.clone()
+    std = torch.full((len(robot.joint_names),), 0.3, device=env.device)
+    for i, n in enumerate(robot.joint_names):
+      for pat, v in POSE_STD:
+        if re.fullmatch(pat, n):
+          std[i] = v
+          break
+    self.std = std
+    self.arm = torch.tensor([any(k in n for k in ("shoulder", "elbow", "wrist")) for n in robot.joint_names],
+                            device=env.device)
+    print("POSE_W std", {n: round(float(std[i]), 2) for i, n in enumerate(robot.joint_names)}, flush=True)
+
+  def __call__(self, env, command_name):
+    robot = env.scene["robot"]
+    cmd = env.command_manager.get_command(command_name)
+    still = ((cmd[:, :2].norm(dim=1) + cmd[:, 2].abs()) < 0.1).float()
+    std = self.std[None, :] * (1.0 + still * (POSE_STAND_SCALE - 1.0))[:, None]
+    d = robot.data.joint_pos - self.ref
+    log = env.extras["log"]
+    log["Metrics/pose_arm_err_rad"] = d[:, self.arm].abs().mean()
+    log["Metrics/pose_leg_err_rad"] = d[:, ~self.arm].abs().mean()
+    return torch.exp(-(d / std) ** 2).mean(dim=1)
+
+  def reset(self, env_ids):
+    pass
+
+
+def torque_l2(env):
+  f = env.scene["robot"].data.actuator_force
+  v = (f ** 2).sum(dim=1)
+  env.extras["log"]["Metrics/torque_rms_nm"] = (v.mean() / f.shape[1]).sqrt()
+  return v
+
+
+def joint_acc_l2(env):
+  a = env.scene["robot"].data.joint_acc
+  v = (a ** 2).sum(dim=1)
+  env.extras["log"]["Metrics/joint_acc_rms"] = (v.mean() / a.shape[1]).sqrt()
+  return v
 
 
 class straight_posture:
@@ -1107,6 +1171,12 @@ def make(play=False):
     cfg.rewards["waist_limit"] = Rew(func=waist_limit_pen, weight=WAIST_LIMIT_W, params={})
   if STRAIGHT_POSE:
     cfg.rewards["pose"].func = straight_posture
+  if POSE_W != 0.0:
+    cfg.rewards["normal_pose"] = Rew(func=normal_pose, weight=POSE_W, params=P)
+  if TORQ_W != 0.0:
+    cfg.rewards["torque"] = Rew(func=torque_l2, weight=TORQ_W, params={})
+  if ACC_W != 0.0:
+    cfg.rewards["joint_acc"] = Rew(func=joint_acc_l2, weight=ACC_W, params={})
   if YAW_W != 0.0:
     cfg.rewards["track_yaw_rate"] = Rew(func=yaw_rate_track, weight=YAW_W, params=P)
   if TRACK_STD:
@@ -1135,6 +1205,7 @@ def make(play=False):
           "waist_limit_w/margin_deg", (WAIST_LIMIT_W, WAIST_MARGIN_DEG), "straight_pose", STRAIGHT_POSE,
           "cmd_mix/t/stop/spin/v", (CMD_MIX, CMD_T, CMD_STOP, CMD_SPIN, CMD_V), "yaw_w/std2", (YAW_W, YAW_STD2),
           "track_std", TRACK_STD or "stock", "fixes knee_n/track_xy/ang_w", (KNEE_TERM_N, TRACK_XY, ANG_W or "w_track"), "toe_gap_w/h", (TOE_GAP_W, TOE_GAP_H),
+          "| v6 pose_w/stand_scale", (POSE_W, POSE_STAND_SCALE), "torq_w", TORQ_W, "acc_w", ACC_W,
           "| v5 no_linvel", NO_LINVEL, "obs_hist", OBS_HIST, "act_delay_ms", ACT_DELAY, "scan_lag_ms", SCAN_LAG,
           "scan_pose/p", (SCAN_POSE, SCAN_POSE_P), "scan_drop", SCAN_DROP, "scan_blind/p", (SCAN_BLIND, SCAN_BLIND_P),
           "straight", STRAIGHT, flush=True)
