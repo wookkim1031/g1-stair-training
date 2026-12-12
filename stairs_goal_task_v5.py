@@ -1149,6 +1149,15 @@ def make(play=False):
 RL = unitree_g1_ppo_runner_cfg()
 if TWO:
   RL.algorithm.class_name = f"{__name__}:TwoCriticPPO"
+if E("KEEP_LAST", "1") == "1":   # keep only the newest checkpoint of a run (older ones deleted after each save)
+  import glob as _glob
+  _vsave = VelocityOnPolicyRunner.save
+  def _save_last(self, path, infos=None):
+    _vsave(self, path, infos)
+    for f in _glob.glob(os.path.join(os.path.dirname(path), "model_*.pt")):
+      if os.path.basename(f) != os.path.basename(path):
+        os.remove(f)
+  VelocityOnPolicyRunner.save = _save_last
 register_mjlab_task(task_id="G1-Stairs-Goal", env_cfg=make(), play_env_cfg=make(play=True),
                     rl_cfg=RL, runner_cls=VelocityOnPolicyRunner)
 
