@@ -33,7 +33,7 @@ figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6p
 <li><b>Reward:</b> a number the robot gets every step. Training changes the policy so that the sum of rewards grows.</li>
 <li><b>Seed:</b> the start value of the random numbers. Two runs with the same recipe and different seeds show if a result repeats.</li>
 <li><b>Height grid:</b> a grid of ground heights around the robot. On a real robot it would come from a LiDAR or a camera.</li></ul></div>
-<ol class="toc"><li><a href="#task">The task</a></li><li><a href="#ppo">PPO, the learning method</a></li><li><a href="#reward">The reward</a></li><li><a href="#term">When an episode ends early</a></li><li><a href="#curr">Terrain curriculum</a></li><li><a href="#strict">The strict check</a></li><li><a href="#results">Results so far</a></li><li><a href="#robust">Robustness and ADR</a></li><li><a href="#eng">Engineering</a></li><li><a href="#read">Further reading</a></li></ol>
+<ol class="toc"><li><a href="#task">The task</a></li><li><a href="#ppo">PPO, the learning method</a></li><li><a href="#reward">The reward</a></li><li><a href="#term">When an episode ends early</a></li><li><a href="#curr">Terrain curriculum</a></li><li><a href="#strict">The strict check</a></li><li><a href="#results">Results so far</a></li><li><a href="#robust">Robustness and ADR</a></li><li><a href="#eng">Engineering</a></li><li><a href="#read">Further reading</a></li><li><a href="#recent">Recent papers 2025&ndash;2026</a></li></ol>
 
 <h2 id="task">1. The task: reach a goal on the other side of a stair</h2>
 <p><b>What.</b> Each robot stands on its own tile. It gets a goal point about 3.5 m away (<code>GOAL_R</code>), on the far side of the stair. It has 16 seconds. It counts as arrived when it is within 0.4 m of the goal (<code>ARRIVE</code>).</p>
@@ -306,5 +306,34 @@ figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6p
 <li>Long et al., "Learning Humanoid Locomotion with Perceptive Internal Model", 2024, <a href="https://arxiv.org/abs/2411.14386">arxiv.org/abs/2411.14386</a>. Humanoid stairs with a height map.</li>
 <li>Zhuang et al., "Humanoid Parkour Learning", CoRL 2024, <a href="https://arxiv.org/abs/2406.10759">arxiv.org/abs/2406.10759</a>. A humanoid that jumps and climbs with a camera.</li>
 <li>Schulman et al., "Proximal Policy Optimization Algorithms", 2017, <a href="https://arxiv.org/abs/1707.06347">arxiv.org/abs/1707.06347</a>. PPO, part 2.</li>
+</ul>
+<h2 id="recent">11. Recent papers 2025&ndash;2026</h2>
+<p>Found with a web search on 12 Dec 2026; each paper was opened. What they say about our choices: removing the body-speed input from the policy is now standard. Gait priors split three ways (a clock or reference gait, a human-motion prior, or none), and several papers climb stairs well without one. We found no paper that studies per-error ADR for humanoid stairs as its main topic. None of these papers trains in MuJoCo; all use Isaac.</p>
+<h3>Stairs and height maps on the G1</h3>
+<ul class="src">
+<li>Jiang et al., "Omnidirectional Humanoid Locomotion on Stairs via Unsafe Stepping Penalty and Sparse LiDAR Elevation Mapping", IROS 2026, <a href="https://arxiv.org/abs/2603.07928">arxiv.org/abs/2603.07928</a>. G1 with a LiDAR height map, no body-speed input, 5 maps of history, and a human-motion style prior (AMP). A penalty for stepping with the foot over a stair edge. The closest to our setup.</li>
+<li>Heyrman et al., "Watch Your Step: Anticipated Perception for Humanoid Locomotion", Oct 2026, <a href="https://arxiv.org/abs/2610.29612">arxiv.org/abs/2610.29612</a>. Reads the map only around the next footholds and learns about three times faster. Map noise: &plusmn;5 cm offset per episode, &plusmn;10 cm per point. An upward helper force on the torso that fades as the stair level rises.</li>
+<li>Zhang et al., "Explicit Stair Geometry Conditioning for Robust Humanoid Locomotion", May 2026, <a href="https://arxiv.org/abs/2605.09944">arxiv.org/abs/2605.09944</a>. Gives the policy step height, step depth and direction instead of a full map: 93 % on rough outdoor stairs against 75 % for a height-map policy.</li>
+<li>Fu et al., "GLAD: Global-Local Attention Decomposition for Terrain Encoding", May 2026, <a href="https://arxiv.org/abs/2606.00637">arxiv.org/abs/2606.00637</a>. G1, LiDAR map, no body-speed input. One branch reads the whole terrain, one picks footholds; trains with map drift.</li>
+<li>Zhang et al., "RPL: Learning Robust Humanoid Perceptive Locomotion on Challenging Terrains", Feb 2026, <a href="https://arxiv.org/abs/2602.03002">arxiv.org/abs/2602.03002</a>. G1. Teacher with a perfect height map, student with cameras. Trains with 0&ndash;20 ms delay and 5 % missing pixels; real 20 cm stairs.</li>
+<li>Song et al., "Gait-Adaptive Perceptive Humanoid Locomotion with Real-Time Under-Base Terrain Reconstruction", Dec 2025, <a href="https://arxiv.org/abs/2512.07464">arxiv.org/abs/2512.07464</a>. A camera under the body fills the blind spot at the feet; the policy sets its own step timing. Not a G1.</li>
+<li>Liu et al., "FastStair: Learning to Run Up Stairs with Humanoid Robots", Jan 2026, <a href="https://arxiv.org/abs/2601.10365">arxiv.org/abs/2601.10365</a>. A foothold planner guides training; up to 1.65 m/s on stairs. Not a G1.</li>
+</ul>
+<h3>Gait and posture</h3>
+<ul class="src">
+<li>Han et al., "PRIOR: Perceptive Learning for Humanoid Locomotion with Reference Gait Priors", Mar 2026, <a href="https://arxiv.org/abs/2603.18979">arxiv.org/abs/2603.18979</a>. A clock-based reference gait from human motion, used only as a reward, and a small network that estimates body speed. Same idea as our GAIT switch. Robot tests appear to be simulation only.</li>
+<li>Wu et al., "Multi-Gait Learning for Humanoid Robots Using RL with Selective Adversarial Motion Prior", Apr 2026, <a href="https://arxiv.org/abs/2604.19102">arxiv.org/abs/2604.19102</a>. A human-motion prior used only for walking and stairs, where it helps; dropped for running and jumping.</li>
+<li>Zhang et al., "Learning Whole-Body Humanoid Locomotion via Motion Generation and Motion Tracking", Apr 2026, <a href="https://arxiv.org/abs/2604.17335">arxiv.org/abs/2604.17335</a>. Human-motion data generates upright stair motions online; a tracker follows them. On a G1.</li>
+<li>Peng et al., "Gait-Conditioned Reinforcement Learning with Multi-Phase Curriculum for Humanoid Locomotion", May 2025, <a href="https://arxiv.org/abs/2505.20619">arxiv.org/abs/2505.20619</a>. G1 on flat ground. Posture rewards without motion data: straight knee in stance, arms swinging with the legs.</li>
+</ul>
+<h3>Switching errors on step by step</h3>
+<ul class="src">
+<li>Ai et al., "Towards Embodiment Scaling Laws in Robot Locomotion", May 2025 (appendix A.2), <a href="https://arxiv.org/abs/2505.05753">arxiv.org/abs/2505.05753</a>. One knob per robot scales all randomisation: up 0.01 after an episode without a fall and with good tracking, down otherwise. Our success gate is the same idea.</li>
+<li>Chakraborty et al., "Actuator Dynamics Curricula for Narrow-Viability Tasks in Legged Robot Learning", CoRL 2026, <a href="https://arxiv.org/abs/2609.09492">arxiv.org/abs/2609.09492</a>. Starts with stiff joints and slowly moves to the real motor values; makes a stuck task learnable. Quadruped.</li>
+</ul>
+<h3>When the map is wrong, and body speed</h3>
+<ul class="src">
+<li>Ren et al., "VB-Com: Learning Vision-Blind Composite Humanoid Locomotion Against Deficient Perception", Feb 2025, <a href="https://arxiv.org/abs/2502.14814">arxiv.org/abs/2502.14814</a>. G1 and H1. A seeing policy and a blind policy side by side; switches to blind when the map looks wrong.</li>
+<li>Sun et al., "Learning Humanoid Locomotion with World Model Reconstruction", Feb 2025, <a href="https://arxiv.org/abs/2502.16230">arxiv.org/abs/2502.16230</a>. Blind. Rebuilds the hidden state, including body speed, from a noisy history.</li>
 </ul>
 <p class="sub">Charts marked "illustration" are drawn to explain a method. They are not measured data. The script that draws the charts is <a href="img/make_techniques_plots.py">img/make_techniques_plots.py</a>.</p></body></html>
