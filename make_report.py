@@ -1012,6 +1012,595 @@ t_resume = chain("Rented notebook with Google Drive: training that survives a di
     ("while it|runs", ["training saves a|checkpoint every|50 iterations", "older checkpoints|are deleted", "every 5 minutes: newest|checkpoint, logs and ADR|state go to Drive"], None),
     ("after a|disconnect", ["run the same|cell again", "state is copied|back from Drive", "training continues;|step counter restored", "stair levels restart|near the last|mean level"], 2)])
 
+# ---------- techniques, part 12: techniques from recent papers (static and dynamic graphics) ----------
+def dyn(id_, svg, cap, label, mn, mx, val):
+    """A figure with a slider and a play/pause button. The script at the end of part 12 drives it."""
+    return (f'<figure class="dyn" id="{id_}">{svg}<div class="ctl"><button type="button" aria-label="Play or pause the animation">Pause</button>'
+            f'<label for="{id_}-s">{label}</label><input id="{id_}-s" type="range" min="{mn}" max="{mx}" step="any" value="{val}">'
+            f'<output for="{id_}-s"></output></div><figcaption>{cap}</figcaption></figure>')
+
+def r_step():
+    b = ['<text x="14" y="24" class="th">Where the foot comes down on a step (side view)</text>']
+    b.append('<text x="14" y="58" class="t1">riser term</text><rect x="110" y="46" width="150" height="14" rx="3" class="mbg"/><rect class="m1 fbad" x="110" y="46" width="0" height="14" rx="3"/>')
+    b.append('<text x="14" y="84" class="t1">edge term</text><rect x="110" y="72" width="150" height="14" rx="3" class="mbg"/><rect class="m2 fbad" x="110" y="72" width="0" height="14" rx="3"/>')
+    b.append('<text x="270" y="58" class="t2">penalty size</text>')
+    b.append('<text class="s1 t1" x="14" y="112">Foot far from the riser: no penalty.</text>')
+    b.append('<rect class="z1 fbad" x="260" y="180" width="40" height="80" opacity=".12"/>')
+    b.append('<path d="M20,260 H300 V180 H580" class="ln"/>')
+    b.append('<circle cx="300" cy="180" r="5" class="fb"/><text x="310" y="200" class="t2">step edge</text>')
+    b.append('<text x="280" y="278" class="t2" text-anchor="middle">closer than d_unsafe</text>')
+    b.append('<text x="120" y="282" class="t2" text-anchor="middle">lower step</text><text x="470" y="222" class="t2" text-anchor="middle">upper step</text>')
+    b.append('<g class="ft" transform="translate(230,260)"><line x1="-84" y1="-16" x2="-92" y2="-58" class="lnm"/>'
+             '<rect x="-110" y="-16" width="110" height="16" rx="5" class="bx"/><rect class="fh fok" x="-55" y="-16" width="55" height="16" rx="5"/></g>')
+    return _svg(600, 292, "Side view of a foot coming down near a step edge, with the two penalty terms", "".join(b))
+
+def r_fpm():
+    X0, Y0, c = 36, 40, 16
+    b = ['<text x="14" y="24" class="th">Height map from above: 33 × 21 = 693 cells</text>']
+    b.append(f'<defs><pattern id="gp12" width="{c}" height="{c}" patternUnits="userSpaceOnUse"><path d="M{c},0 V{c} H0" class="grid" fill="none"/></pattern>'
+             f'<clipPath id="mc12"><rect x="{X0}" y="{Y0}" width="{33*c}" height="{21*c}"/></clipPath></defs>')
+    g = []
+    for k in range(5):
+        g.append(f'<rect x="{X0+160*k+80}" y="{Y0}" width="80" height="{21*c}" class="fm" opacity=".2"/>')
+    for k in range(10):
+        g.append(f'<line x1="{X0+80*k}" y1="{Y0}" x2="{X0+80*k}" y2="{Y0+21*c}" class="ln"/>')
+    b.append(f'<g clip-path="url(#mc12)"><g class="bg">{"".join(g)}</g></g>')
+    b.append(f'<rect x="{X0}" y="{Y0}" width="{33*c}" height="{21*c}" fill="url(#gp12)" class="mapf"/>')
+    b.append(f'<rect class="pl pa" x="{X0+21*c}" y="{Y0+5*c}" width="{7*c}" height="{7*c}"/><rect class="pr pb2" x="{X0+16*c}" y="{Y0+9*c}" width="{7*c}" height="{7*c}"/>')
+    b.append(f'<circle class="dl fa" cx="{X0+21*c+56}" cy="{Y0+5*c+56}" r="5"/><circle class="dr fb" cx="{X0+16*c+56}" cy="{Y0+9*c+56}" r="5"/>')
+    b.append('<circle cx="300" cy="208" r="10" class="rob"/><line x1="300" y1="208" x2="326" y2="208" class="ln" marker-end="url(#tm)"/>')
+    return _svg(600, Y0 + 21 * c + 10, "Top view of the height map with two patches that follow the predicted footholds", "".join(b))
+
+def r_assist():
+    x0, y0, w, h = 70, 190, 480, 130
+    X = lambda l: x0 + w * l / 9
+    Y = lambda a: y0 - h * a / 0.5
+    b = ['<text x="14" y="24" class="th">Upward helper force on the torso, by mean stair level</text>']
+    for a in (0, 0.25, 0.5):
+        b.append(f'<line x1="{x0}" y1="{Y(a)}" x2="{x0+w}" y2="{Y(a)}" class="grid"/><text x="{x0-8}" y="{Y(a)+4}" class="t2" text-anchor="end">{a}</text>')
+    for l in range(10):
+        b.append(f'<text x="{X(l):.1f}" y="{y0+18}" class="t2" text-anchor="middle">{l}</text>')
+    b.append(f'<polyline points="{X(0)},{Y(0.5)} {X(4):.1f},{Y(0)} {X(9)},{Y(0)}" class="sa"/>')
+    b.append(f'<text x="{X(0)+12}" y="{Y(0.5)+4}" class="t1">half of the body weight is carried</text>')
+    b.append(f'<text x="{X(4)+8:.1f}" y="{Y(0)-10}" class="t1">from level 4 on: no help</text>')
+    b.append(f'<text x="{x0+w/2}" y="{y0+40}" class="t2" text-anchor="middle">mean terrain level l of all robots</text>')
+    b.append(f'<text x="14" y="44" class="t2">share of the body weight</text>')
+    return _svg(600, 240, "Helper force: 0.5 of the body weight at level 0, falling in a straight line to zero at level 4", "".join(b))
+
+def r_geom():
+    b = ['<text x="14" y="24" class="th">Three numbers describe a regular stair</text>']
+    g = 230
+    d = f"M20,{g} H70"
+    for k in range(4):
+        d += f" V{g-36*(k+1)} H{70+52*(k+1)}"
+    b.append(f'<path d="{d}" class="ln"/>')
+    b.append(f'<line x1="60" y1="{g-2}" x2="60" y2="{g-34}" class="ar" marker-start="url(#tm)" marker-end="url(#tm)"/><text x="50" y="{g-14}" class="t1" text-anchor="end">h</text>')
+    b.append(f'<line x1="72" y1="{g-46}" x2="120" y2="{g-46}" class="ar" marker-start="url(#tm)" marker-end="url(#tm)"/><text x="96" y="{g-54}" class="t1" text-anchor="middle">d</text>')
+    b.append(f'<text x="20" y="{g+22}" class="t2">side view: step height h, step depth d</text>')
+    # top view
+    for k in range(5):
+        b.append(f'<line x1="{400+34*k}" y1="70" x2="{400+34*k}" y2="{g}" class="lnm"/>')
+    b.append(f'<line x1="330" y1="150" x2="392" y2="150" class="da" marker-end="url(#tm)"/>')
+    b.append(f'<circle cx="340" cy="150" r="9" class="rob"/><line x1="340" y1="150" x2="388" y2="124" class="sa" marker-end="url(#tm)"/>')
+    b.append(f'<path d="M372,150 A32,32 0 0 0 368,134" class="sb2"/><text x="356" y="112" class="t1">θ</text>')
+    b.append(f'<text x="330" y="{g+22}" class="t2">top view: yaw θ</text>')
+    return _svg(600, g + 34, "A stair in side view with step height and depth, and in top view with the yaw angle", "".join(b))
+
+def r_glad():
+    b = ['<text x="14" y="24" class="th">GLAD: two ways to read one height map</text>']
+    b.append(_box(14, 44, 170, 62, ["33 × 21 cells"], "bx", "Height map", tc="t2"))
+    b.append(_box(14, 136, 170, 62, ["187 local features"], "bx", "Small CNN", tc="t2"))
+    b.append(_box(14, 240, 170, 62, ["angles, speeds, tilt"], "bx", "Joint sensors", tc="t2"))
+    b.append(_box(226, 110, 170, 80, ["weighted average of", "all 187 features"], "bxc", "Global branch", tc="t2"))
+    b.append(_box(226, 222, 170, 80, ["keep the 32 best,", "attention picks among them"], "bxb", "Local branch", tc="t2"))
+    b.append(_box(438, 166, 148, 80, ["gets c and f,", "gives 29 targets"], "bxa", "Policy", tc="t2"))
+    b.append('<line x1="99" y1="106" x2="99" y2="130" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M184,160 H220" class="ar" marker-end="url(#tm)"/><path d="M200,160 V250 H220" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M184,282 H220" class="ar" marker-end="url(#tm)"/>')
+    b.append('<line x1="311" y1="190" x2="311" y2="216" class="da" marker-end="url(#tm)"/><text x="318" y="208" class="t2">c feeds q</text>')
+    b.append('<path d="M396,150 H416 V190 H432" class="ar" marker-end="url(#tm)"/><text x="402" y="140" class="t2">c</text>')
+    b.append('<path d="M396,262 H416 V222 H432" class="ar" marker-end="url(#tm)"/><text x="402" y="282" class="t2">f</text>')
+    return _svg(600, 318, "GLAD: a global branch gives a context vector, a local branch picks foothold features", "".join(b))
+
+def r_under():
+    g = 220
+    b = ['<text x="14" y="24" class="th">The blind spot under the body (side view)</text>']
+    b.append(f'<path d="M20,{g} H330 V{g-30} H400 V{g-60} H580" class="ln"/>')
+    # robot
+    b.append(f'<line x1="200" y1="{g}" x2="206" y2="{g-70}" class="lnm"/><line x1="232" y1="{g}" x2="206" y2="{g-70}" class="lnm"/>'
+             f'<line x1="206" y1="{g-70}" x2="212" y2="{g-135}" class="lnm"/><circle cx="214" cy="{g-148}" r="11" class="lnm"/>')
+    # forward camera cone
+    b.append(f'<path d="M222,{g-140} L330,{g-30} M222,{g-140} L560,{g-62}" class="da"/>')
+    b.append(f'<text x="430" y="{g-112}" class="t1">forward camera or LiDAR</text>')
+    # under-base camera cone
+    b.append(f'<path d="M208,{g-70} L150,{g-2} H318 Z" class="cone"/>')
+    b.append(f'<text x="96" y="{g-84}" class="t1" text-anchor="middle">camera under</text><text x="96" y="{g-66}" class="t1" text-anchor="middle">the body</text>')
+    b.append(f'<line x1="236" y1="{g+14}" x2="326" y2="{g+14}" class="sb2" marker-start="url(#tm)" marker-end="url(#tm)"/>')
+    b.append(f'<text x="282" y="{g+34}" class="t1" text-anchor="middle">not seen from the head: where the feet step</text>')
+    return _svg(600, g + 46, "A forward sensor cannot see the ground at the feet; a camera under the body can", "".join(b))
+
+def r_freq():
+    b = ['<text x="14" y="24" class="th">The policy sets its own step frequency f</text>']
+    for cx, lab in ((150, "left leg: phase ϕ"), (450, "right leg: phase ϕ + 0.5")):
+        b.append(f'<circle cx="{cx}" cy="125" r="60" class="bx"/><line x1="{cx}" y1="65" x2="{cx}" y2="75" class="lnm"/><text x="{cx}" y="58" class="t2" text-anchor="middle">0</text>'
+                 f'<text x="{cx}" y="210" class="t1" text-anchor="middle">{lab}</text><circle cx="{cx}" cy="125" r="4" class="fa"/>')
+    b.append('<line class="h1 sa" x1="150" y1="125" x2="192" y2="94"/><line class="h2 sb2" x1="450" y1="125" x2="408" y2="156"/>')
+    b.append('<text x="300" y="120" class="t2" text-anchor="middle">one turn =</text><text x="300" y="138" class="t2" text-anchor="middle">one step cycle</text>')
+    return _svg(600, 222, "Two phase dials, one per leg, half a turn apart, turning at the frequency the policy chooses", "".join(b))
+
+def r_clock():
+    x0, w = 110, 460
+    b = ['<text x="14" y="24" class="th">A gait clock: which foot should be on the ground</text>']
+    b.append(f'<text x="14" y="78" class="t1">left foot</text><rect x="{x0}" y="60" width="{w}" height="26" rx="4" class="mbg"/><rect x="{x0}" y="60" width="{w*0.55:.0f}" height="26" rx="4" class="fa"/>')
+    b.append(f'<text x="14" y="118" class="t1">right foot</text><rect x="{x0}" y="100" width="{w}" height="26" rx="4" class="mbg"/>'
+             f'<rect x="{x0}" y="100" width="{w*0.05:.0f}" height="26" rx="4" class="fb"/><rect x="{x0+w*0.5:.0f}" y="100" width="{w*0.5:.0f}" height="26" rx="4" class="fb"/>')
+    for p in (0, 0.25, 0.5, 0.75, 1):
+        b.append(f'<text x="{x0+w*p:.0f}" y="146" class="t2" text-anchor="middle">{p}</text>')
+    b.append(f'<text x="14" y="146" class="t2">phase ϕ</text><text x="{x0}" y="48" class="t2">filled: the clock says "on the ground" (55 % of the cycle)</text>')
+    b.append(f'<g class="cu" transform="translate(120,0)"><line x1="{x0}" y1="54" x2="{x0}" y2="132" class="ln"/></g>')
+    b.append('<text class="ck t1" x="14" y="176">sin = 0.00 · cos = 1.00</text>')
+    b.append('<line x1="150" y1="240" x2="450" y2="240" class="ln"/>')
+    b.append('<rect class="fl fa" x="200" y="226" width="70" height="14" rx="4"/><rect class="fr fb" x="330" y="226" width="70" height="14" rx="4"/>')
+    b.append('<text x="235" y="258" class="t2" text-anchor="middle">left</text><text x="365" y="258" class="t2" text-anchor="middle">right</text>')
+    return _svg(600, 266, "Gait clock: stance windows of the left and right foot over one cycle, with a moving cursor", "".join(b))
+
+def r_amp():
+    X = lambda D: 60 + (D + 2) * 100
+    Y = lambda r: 240 - 180 * r
+    pts = " ".join(f"{X(-2+i*0.05):.1f},{Y(max(0, 1-0.25*(-2+i*0.05-1)**2)):.1f}" for i in range(101))
+    b = ['<text x="14" y="24" class="th">AMP reward (for α = 1) against the score D of the judge</text>']
+    for r in (0, 0.5, 1):
+        b.append(f'<line x1="60" y1="{Y(r)}" x2="560" y2="{Y(r)}" class="grid"/><text x="52" y="{Y(r)+4}" class="t2" text-anchor="end">{r}</text>')
+    for D in range(-2, 4):
+        b.append(f'<text x="{X(D)}" y="258" class="t2" text-anchor="middle">{D}</text>')
+    b.append(f'<line x1="{X(-1)}" y1="{Y(1)}" x2="{X(-1)}" y2="{Y(0)}" class="da"/><line x1="{X(1)}" y1="{Y(1)-8}" x2="{X(1)}" y2="{Y(0)}" class="da"/>')
+    b.append(f'<text x="{X(-1)}" y="{Y(1)-10}" class="t1" text-anchor="middle">−1: "this is the robot"</text><text x="{X(1)+6}" y="{Y(1)-14}" class="t1">+1: "this is human data"</text>')
+    b.append(f'<polyline points="{pts}" class="sa"/><circle class="mk fb" cx="{X(-1)}" cy="{Y(0)}" r="8"/>')
+    b.append('<text x="310" y="278" class="t2" text-anchor="middle">D: score for one step of motion (state now, state next)</text>')
+    return _svg(600, 288, "The AMP reward is 0 at D = -1, rises to 1 at D = +1 and falls again beyond", "".join(b))
+
+def r_gen():
+    x0, sc = 70, 400  # px per second
+    b = ['<text x="14" y="24" class="th">A new motion plan every 0.25 s, each 0.5 s long</text>']
+    for k in range(4):
+        x = x0 + sc * 0.25 * k
+        b.append(f'<rect x="{x:.0f}" y="{50+30*k}" width="{sc*0.5:.0f}" height="20" rx="4" class="{"fa" if k == 3 else "fm"}" opacity="{1 if k == 3 else .45}"/>'
+                 f'<text x="{x-8:.0f}" y="{65+30*k}" class="t2" text-anchor="end">plan {k+1}</text>')
+    for k in range(6):
+        x = x0 + sc * 0.25 * k
+        b.append(f'<line x1="{x:.0f}" y1="176" x2="{x:.0f}" y2="184" class="lnm"/><text x="{x:.0f}" y="200" class="t2" text-anchor="middle">{0.25*k:g} s</text>')
+    b.append(f'<line x1="{x0}" y1="180" x2="{x0+sc*1.25:.0f}" y2="180" class="lnm"/>')
+    b.append(f'<line x1="{x0+sc*0.25*3+30:.0f}" y1="44" x2="{x0+sc*0.25*3+30:.0f}" y2="176" class="da"/><text x="{x0+sc*0.25*3+36:.0f}" y="44" class="t1">now</text>')
+    return _svg(600, 210, "Receding horizon: overlapping motion plans of 0.5 s, renewed every 0.25 s", "".join(b))
+
+def r_gate():
+    b = ['<text x="14" y="24" class="th">One robot: its coefficient c (share of the full randomisation)</text>']
+    for v in (0, 0.5, 1):
+        y = 250 - 200 * v
+        b.append(f'<line x1="50" y1="{y}" x2="570" y2="{y}" class="grid"/><text x="42" y="{y+4}" class="t2" text-anchor="end">{v}</text>')
+    b.append('<text x="310" y="272" class="t2" text-anchor="middle">episodes (newest on the right)</text>')
+    b.append('<polyline class="gl sa" points="50,250"/><text class="gt t1" x="50" y="292"> </text>')
+    return _svg(600, 300, "The coefficient rises by 0.01 after a good episode and falls by 0.01 after a bad one", "".join(b))
+
+def r_act():
+    X = lambda L: 70 + 0.49 * L
+    Y = lambda K: 250 - (K - 35) / 30 * 200
+    b = ['<text x="14" y="24" class="th">Joint stiffness K follows how long the robot survives</text>']
+    for K in (40, 50, 60):
+        b.append(f'<line x1="70" y1="{Y(K):.1f}" x2="560" y2="{Y(K):.1f}" class="grid"/><text x="62" y="{Y(K)+4:.1f}" class="t2" text-anchor="end">{K}</text>')
+    for L in (0, 250, 500, 750, 1000):
+        b.append(f'<text x="{X(L):.0f}" y="272" class="t2" text-anchor="middle">{L}</text>')
+    b.append(f'<line x1="{X(0)}" y1="{Y(60):.1f}" x2="{X(1000)}" y2="{Y(40):.1f}" class="sa"/><circle class="am fb" cx="{X(0)}" cy="{Y(60):.1f}" r="8"/>')
+    b.append(f'<text x="{X(0)+14}" y="{Y(60)-12:.1f}" class="t1">start K₀ = 60: stiff joints, the task is easier</text>')
+    b.append(f'<text x="{X(1000)}" y="{Y(40)+22:.1f}" class="t1" text-anchor="end">end K* = 40: the value measured on the real motors</text>')
+    b.append('<text x="14" y="44" class="t2">stiffness K</text><text x="315" y="290" class="t2" text-anchor="middle">mean episode length (steps)</text>')
+    return _svg(600, 298, "Stiffness falls in a straight line from 60 to 40 as the mean episode length grows from 0 to 1000", "".join(b))
+
+def r_vb():
+    import random as _r
+    order = list(range(72)); _r.Random(3).shuffle(order)
+    b = ['<text x="14" y="24" class="th">Two policies; return guesses decide which one acts</text>']
+    b.append('<text x="20" y="46" class="t2">height map (orange: wrong cells)</text>')
+    for i in range(72):
+        b.append(f'<rect class="vc fm0" data-k="{order[i]}" x="{20+18*(i%12)}" y="{54+18*(i//12)}" width="16" height="16" rx="2"/>')
+    b.append('<text x="270" y="68" class="t1">Ĝ_v: guess for the vision policy</text><rect x="270" y="76" width="260" height="16" rx="3" class="mbg"/><rect class="gv fa" x="270" y="76" width="247" height="16" rx="3"/>')
+    b.append('<text x="270" y="122" class="t1">Ĝ_b: guess for the blind policy</text><rect x="270" y="130" width="260" height="16" rx="3" class="mbg"/><rect class="fb" x="270" y="130" width="156" height="16" rx="3"/>')
+    b.append('<line x1="426" y1="70" x2="426" y2="152" class="da"/>')
+    b.append('<text class="vs t1" x="20" y="192">Ĝ_v is above Ĝ_b: the vision policy acts</text>')
+    b.append('<rect class="pv bxa" x="20" y="208" width="270" height="56" rx="7"/><text x="155" y="232" class="th" text-anchor="middle">Vision policy</text><text x="155" y="250" class="t2" text-anchor="middle">joint sensors + height map</text>')
+    b.append('<rect class="pb bx dim" x="310" y="208" width="270" height="56" rx="7"/><text x="445" y="232" class="th" text-anchor="middle">Blind policy</text><text x="445" y="250" class="t2" text-anchor="middle">joint sensors only</text>')
+    return _svg(600, 276, "A map with wrong cells, two return guesses, and the policy that is switched on", "".join(b))
+
+def r_wmr():
+    b = ['<text x="14" y="24" class="th">World model reconstruction with a gradient stop</text>']
+    b.append(_box(14, 50, 150, 70, ["sensor history"], "bx", "Noisy", tc="t2"))
+    b.append(_box(200, 50, 170, 70, ["memory network (LSTM)"], "bxa", "Estimator", tc="t2"))
+    b.append(_box(406, 50, 180, 70, ["body speed, foot contact,", "friction, payload, ..."], "bx", "Rebuilt state", tc="t2", lh=16))
+    b.append(_box(406, 176, 180, 62, ["sees only the rebuilt state"], "bxa", "Policy", tc="t2"))
+    b.append(_box(14, 176, 250, 62, ["rebuilt state against the true", "state in the simulator"], "bxc", "Reconstruction loss", tc="t2", lh=16))
+    b.append('<line x1="164" y1="85" x2="194" y2="85" class="ar" marker-end="url(#tm)"/><line x1="370" y1="85" x2="400" y2="85" class="ar" marker-end="url(#tm)"/>')
+    b.append('<line x1="496" y1="120" x2="496" y2="170" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M139,176 V150 H285 V126" class="sc" marker-end="url(#tm)"/><text x="130" y="166" class="t2" text-anchor="end">trains the estimator</text>')
+    b.append('<path d="M400,207 H330 V126" class="da"/><text x="330" y="150" class="xx" text-anchor="middle">✕</text>')
+    b.append('<text x="300" y="262" class="t2" text-anchor="middle">✕ gradient stop: the policy loss may not change the estimator</text>')
+    return _svg(600, 274, "Estimator rebuilds the state from noisy history; the policy loss is stopped before the estimator", "".join(b))
+
+r_repair = chain("Repairing a sparse LiDAR height map (Jiang et al.)", [
+    ("robot", ["sparse map +|mask of valid cells", "shared|encoder", "edge decoder:|where are step edges?", "height decoder:|full, sharp map"], 2)],
+    note="The edge decoder passes its features to the height decoder at every level, not the other way round.")
+r_geomchain = chain("From sensor to four numbers (Zhang et al.)", [
+    ("robot", ["point cloud,|3 m × 3 m around|the robot", "small CNN|on a 60 × 60 grid", "kind of ground,|h, d, θ", "policy +|joint sensors"], 2)])
+r_rpl = chain("RPL: experts with a perfect map, one student with cameras", [
+    ("training|step 1", ["exact height grid|1.6 m × 1.0 m", "4 expert teachers: slope,|stairs up, stairs down,|stepping stones", J], 1),
+    ("training|step 2,|robot", ["depth cameras with|errors (48 × 27 pixels)", "one student|policy", "copies the action of|the expert for this ground", J], 1)])
+r_fast = chain("FastStair: three training stages", [
+    ("stage 1", ["foothold planner|shows where to step", "reward for stepping|there (weight 0.6)", "one safe, slower|policy"], 0),
+    ("stage 2", ["copy the stage 1|policy twice", "slow expert|−0.3 to 0.8 m/s", "fast expert|0.8 to 1.6 m/s"], None),
+    ("stage 3", ["both experts in|one network", "small LoRA layers|are trained on top", "one policy for|all speeds"], 1)])
+
+sec12 = """<style>
+h4{font-size:1rem;margin:2em 0 .3em;padding-top:.9em;border-top:1px dashed var(--line)}
+.our{border-left:4px solid var(--c)} .nt{color:var(--mut);font-size:.9rem}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 6px 4px;font-size:.9rem}
+.ctl input{flex:1 1 170px;min-width:120px;max-width:100%;accent-color:var(--a);height:28px;margin:0}
+.ctl button{font:inherit;min-width:64px;min-height:34px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--mut);flex:1 1 100%}
+.fc{fill:var(--c)} .fm{fill:var(--mut)} .fm0{fill:var(--line)} .fbad{fill:var(--bad)} .fok{fill:var(--ok)} .mbg{fill:var(--line)}
+.fh{opacity:.85} .dim{opacity:.3} .rob{fill:var(--bg);stroke:var(--fg);stroke-width:2.5} .mapf{stroke:var(--mut);stroke-width:1.5}
+.pa{fill:var(--a);fill-opacity:.28;stroke:var(--a);stroke-width:2.5} .pb2{fill:var(--b);fill-opacity:.28;stroke:var(--b);stroke-width:2.5}
+.cone{fill:var(--c);fill-opacity:.22;stroke:var(--c);stroke-width:2} .xx{fill:var(--b);font-size:22px;font-weight:700}
+</style>
+<h2 id="recent-tech">12. Techniques from recent papers</h2>
+<p>Part 11 lists the papers. This part explains the methods inside them, one by one, in the same way as parts 1 to 10: what it is, why it is used, the math, a picture, and what it means for our G1 stair policy. All formulas and numbers come from the paper named in the heading. They were read from the web version of each paper through a reading tool, so check them against the paper before you cite them. Where a paper does not give a value, this page says "not stated in the paper".</p>
+<p><b>About the pictures.</b> Some pictures move, and most of those have a slider. Every moving picture in this part is an <b>illustration, not measured data</b>. It shows how a rule works, with made-up numbers where the paper gives none. If your device is set to "reduce motion", the pictures stand still and you can move the slider by hand.</p>
+<ol class="toc"><li><a href="#r1">Unsafe stepping penalty, map repair</a></li><li><a href="#r2">Anticipated perception, helper force</a></li><li><a href="#r3">Stair geometry as input</a></li><li><a href="#r4">Global and local attention (GLAD)</a></li><li><a href="#r5">Teacher and student with cameras (RPL)</a></li><li><a href="#r6">Under-body map, learned step timing</a></li><li><a href="#r7">Foothold planner, LoRA experts (FastStair)</a></li><li><a href="#r8">Reference gait as reward (PRIOR)</a></li><li><a href="#r9">Adversarial motion prior (AMP)</a></li><li><a href="#r10">Motion generation and tracking</a></li><li><a href="#r11">Performance-gated randomisation</a></li><li><a href="#r12">Actuator curriculum</a></li><li><a href="#r13">Vision and blind policy (VB-Com)</a></li><li><a href="#r14">World model reconstruction (WMR)</a></li><li><a href="#rcmp">Comparison table</a></li></ol>
+
+<h3>Stairs and height maps on the G1</h3>
+
+<h4 id="r1">12.1 Unsafe stepping penalty and repair of a sparse LiDAR map <span class="tag">Jiang et al., 2603.07928</span></h4>
+<p><b>What.</b> A reward term that punishes two risky foot moves on stairs: swinging the foot into the riser (the vertical front of a step), and landing with the foot half over a step edge. The paper also repairs the thin height map of a LiDAR with a small network, removes the body speed from the policy input, and adds a human-walking style reward (AMP, see <a href="#r9">12.9</a>).</p>
+<p><b>Why.</b> A policy that is only paid for reaching the top learns to climb, but it may clip edges with the toes. On a real stair this is where the robot trips. The penalty tells the policy early, at every step, that such a foot placement is bad.</p>
+<div class="eq"><i>r</i><sub>safe</sub> = <i>w</i><sub>1</sub> · <i>r</i><sub>colli</sub> + <i>w</i><sub>2</sub> · <i>r</i><sub>edge</sub><br>
+<i>r</i><sub>colli</sub> = −<i>p</i><sub>colli</sub> · <i>d</i><sub>colli</sub> &nbsp;&nbsp; <i>p</i><sub>colli</sub> = max(0, <i>v</i> · <i>d</i> / ‖<i>d</i>‖) &nbsp;&nbsp; <i>d</i><sub>colli</sub> = max(0, 1 − ‖<i>d</i>‖ / <i>d</i><sub>unsafe</sub>)<br>
+<i>r</i><sub>edge</sub> = <i>p</i><sub>edge</sub> · <i>d</i><sub>edge</sub> &nbsp;&nbsp; <i>d</i><sub>edge</sub> = max(0, 1 − <i>d</i><sub>z</sub> / <i>d</i><sub>min</sub>)</div>
+<ul class="sym"><li><i>r</i><sub>safe</sub>: the whole penalty. It is zero or negative. Its weight in the reward table of the paper is 1.0. <i>w</i><sub>1</sub>, <i>w</i><sub>2</sub>: weights of the two parts (values not stated in the paper).</li>
+<li><i>v</i>: speed of the foot over the ground. <i>d</i>: the line from the foot to the nearest obstacle in front of the moving foot (inside a cone of 30 degrees). ‖<i>d</i>‖: its length.</li>
+<li><i>p</i><sub>colli</sub>: how fast the foot moves toward the obstacle. <i>d</i><sub>colli</sub>: how close it is, from 0 (far) to 1 (touching). <i>d</i><sub>unsafe</sub>: the distance where the penalty starts (value not stated).</li>
+<li>The riser part is switched off on slopes, so walking up a ramp is not punished.</li>
+<li><i>p</i><sub>edge</sub>: how far the step edge lies in front of the foot centre, measured along the walking direction. The edge is found in the small height map under the foot, as the places where the height changes sharply. Going up, <i>p</i><sub>edge</sub> is negative when the edge is under the front half of the foot, and zero when it is under the back half.</li>
+<li><i>d</i><sub>z</sub>: height of the foot above the ground. <i>d</i><sub>min</sub>: below this height the edge part counts (value not stated). So a foot high in the air is not punished.</li></ul>
+@@STEP@@
+<p><b>Map repair.</b> A LiDAR on the head gives few points on the ground near the feet. The paper keeps a rolling map of 1.4 m × 1.0 m with 5 cm cells (28 × 20 cells). A small network then fills the holes. It has one shared encoder and two decoders. One decoder finds the step edges. The other gives the heights and uses the edge features, so the repaired edges stay sharp. The paper reports 2 ms per map on the robot's small computer.</p>
+<figure>@@REPAIR@@<figcaption>The repair network in the paper (drawn by us). It is trained in simulation with LiDAR rays dropped at random.</figcaption></figure>
+<p><b>Policy inputs.</b> The policy gets turn speed, tilt, command, joint angles, joint speeds and its last action. It does not get the body speed. It gets the last 5 height maps. The critic gets the true body speed and clean maps. This is the asymmetric actor-critic of part 2.</p>
+<p><b>Reported.</b> Unitree G1, simulation in Isaac Lab, stairs up to 23 cm in training. With the penalty the policy reached the highest stair level at about iteration 3000; without it, about level 6 at iteration 4000. On the real robot: stairs of 15 cm forward, sideways and backward, and a walk of over 400 m. No success rates in percent are given for the real robot.</p>
+<div class="box our"><b>For our G1 stair policy:</b> This is the paper closest to our setup. Its policy inputs match our planned robustness run R: no body speed (<code>NO_LINVEL</code>) and 5 steps of history (<code>OBS_HIST=5</code>). Our reward has a limb-contact penalty for shins and knees, but no term for where the foot lands. An edge penalty is <b>not in our training</b>. It would be a new reward term in the task file, computed from the height grid under each foot. Our stress test showed that a blind strip in front of the feet is one of the two worst single errors. The map repair network is aimed at this kind of gap, but it lives in the mapping software on the robot, not in the policy: <b>not in our training</b>.</div>
+
+<h4 id="r2">12.2 Anticipated perception and a helper force that fades <span class="tag">Heyrman et al., 2610.29612</span></h4>
+<p><b>What.</b> A small network guesses where the next two footholds will be. The policy then reads the height map only in two small patches around these points, not the whole map.</p>
+<p><b>Why.</b> Most of a height map does not matter for the next step. With 693 heights as input, the policy must first learn which few cells are important. With two patches it gets them directly. The paper reports that training reaches stair level 5 about 3.5 times faster than with the full map (7.5 thousand iterations against 26.1 thousand).</p>
+<div class="eq"><i>p̂</i> = [<i>p̂</i><sup>1</sup>, <i>p̂</i><sup>2</sup>] = <i>f</i><sub>θ</sub>(<i>x</i>) &nbsp;&nbsp;&nbsp; <i>h</i> = [<i>p̂</i><sup>1</sup>, patch<sup>1</sup>, <i>p̂</i><sup>2</sup>, patch<sup>2</sup>] &nbsp;&nbsp;&nbsp; 2 · (2 + 49) = 102 numbers</div>
+<ul class="sym"><li><i>x</i>: the robot's own sensor values (70 numbers: body speed, turn speed, tilt, command, joint angles and speeds).</li>
+<li><i>f</i><sub>θ</sub>: the foothold network. It is a small network with two layers of 128 units. It does not see the map.</li>
+<li><i>p̂</i><sup>1</sup>, <i>p̂</i><sup>2</sup>: the two guessed footholds. Each is a point (forward, sideways) on the ground, seen from the robot.</li>
+<li>patch: the 7 × 7 = 49 map cells around a foothold. With 5 cm cells this is a square of 35 cm.</li>
+<li><i>h</i>: what the policy gets in place of the full map: 102 numbers instead of 693.</li></ul>
+<p>The foothold network is trained on what the policy really did: where the feet landed in the last rollouts. For the first 500 iterations the patches sit under the body. Then the network is fitted again every 500 iterations.</p>
+@@FPM@@
+<p><b>The helper force.</b> Early in training an upward force on the torso carries a part of the robot's weight. The robot can then try high steps without falling at once. The force fades as the robots reach higher stair levels:</p>
+<div class="eq"><i>α</i>(<i>l</i>) = (1 − <i>β</i>) · (1 − <i>l</i> / <i>l</i><sub>cut</sub>), kept between 0 and 1 − <i>β</i> &nbsp;&nbsp;&nbsp; <i>β</i> = 0.5, <i>l</i><sub>cut</sub> = 4</div>
+<ul class="sym"><li><i>α</i>: the share of the body weight that the force carries.</li><li><i>l</i>: the mean stair level of all robots (the curriculum of part 5).</li>
+<li><i>β</i>: the share the robot always carries itself. <i>l</i><sub>cut</sub>: the level where the help ends.</li></ul>
+<figure>@@ASSIST@@<figcaption>Drawn from the formula in the paper. At level 0 the force carries half the weight. From level 4 on the robot carries itself.</figcaption></figure>
+<p><b>Map noise in training.</b> Per episode: one shift of the whole map of up to ±5 cm along the ground and in height. Per point and step: up to ±10 cm.</p>
+<p><b>Reported.</b> Unitree G1, Isaac Lab, 8192 robots. Success on the training grounds 84.6 % against 81.6 % for the full map. Note: the policy in this paper still gets the body speed as input.</p>
+<div class="box our"><b>For our G1 stair policy:</b> Our policy reads the whole height scan around the robot. Foothold patches are <b>not in our training</b>. The idea fits one of our problems: the narrow long stair model failed (0 to 4 %), and our own test showed that the cells at the sides of the stair were the cause (part 8). A policy that reads only around its next footholds would not look at these side cells. But the paper's foothold network uses the body speed, which our run R removes. The helper force is also <b>not in our training</b>; our curriculum starts with 2 cm steps instead. Their map noise (±10 cm per point) is larger than the 4 cm our reference policy tolerated in the stress test.</div>
+
+<h4 id="r3">12.3 Stair geometry as input <span class="tag">Zhang et al., 2605.09944</span></h4>
+<p><b>What.</b> The policy does not get a height map. It gets four numbers that describe the stair: the kind of ground (flat, stairs up, stairs down), the step height, the step depth and the yaw (the angle between the robot and the stair).</p>
+<p><b>Why.</b> A height map has many cells, and each cell can be wrong. A regular stair is fully described by a few numbers. A small network can estimate them from many points at once, so single wrong points matter less.</p>
+<figure>@@GEOM@@@@GEOMCHAIN@@<figcaption>Top: the three numbers. Bottom: how they are made and used (drawn by us).</figcaption></figure>
+<div class="eq"><i>z</i> = [<i>s</i>, <i>h</i>, <i>d</i>, <i>θ</i>] &nbsp;&nbsp;&nbsp; <i>L</i><sub>terrain</sub> = 0.6 · <i>L</i><sub>class</sub> + |<i>ĥ</i> − <i>h</i>| + |<i>d̂</i> − <i>d</i>|</div>
+<ul class="sym"><li><i>z</i>: the four numbers the policy gets, together with its joint sensors.</li>
+<li><i>s</i>: kind of ground. <i>h</i>: step height. <i>d</i>: step depth. <i>θ</i>: yaw. On flat ground <i>h</i> and <i>d</i> are zero.</li>
+<li><i>L</i><sub>terrain</sub>: the error that trains the estimating network. <i>L</i><sub>class</sub>: error in the kind of ground. A hat (<i>ĥ</i>) marks the estimate; without hat it is the true value from the simulator.</li>
+<li>The input of the network is a point cloud of 3 m × 3 m around the robot, sorted into a grid of 60 × 60 cells.</li></ul>
+<p><b>Training.</b> First the policy is trained with the true stair numbers from the simulator. Then the estimating network is trained to give the same numbers from the sensor. (The paper speaks of three stages; the third is not clearly described.)</p>
+<p><b>Reported.</b> Estimation error on a real robot: 0.9 cm in height, 1.1 cm in depth, 3.9 degrees in yaw. Rough outdoor stairs: 93 % against 75 % for the paper's own height-map policy. Steps of 22 cm, higher than in training: 82.7 %. Real G1: 33 steps in a row outdoors. The physical sensor is not stated in the paper.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> We give the policy a height scan. Our stress test already has a related case: a known stair shape placed with 2 cm and 2 degrees of error was tolerated. The four-number input would remove the side-cell problem of the narrow long stair, because the width of the stair is not part of the input. The cost: it only works on regular stairs. A landing, a kerb or an open riser is not described by <i>h</i>, <i>d</i>, <i>θ</i>. It also needs a new estimator that runs on the robot.</div>
+
+<h4 id="r4">12.4 Global and local attention on the height map (GLAD) <span class="tag">Fu et al., 2606.00637</span></h4>
+<p><b>What.</b> A terrain encoder with two branches. The global branch makes one summary of the whole map ("I am on a stair going up"). The local branch picks a few places that matter for the next step ("here is the edge").</p>
+<p><b>Why.</b> One attention layer over the whole map has to do both jobs and spreads its weight over many cells. Splitting the jobs makes the local branch look at very few places. The paper measures this: at the moment a foot lands, GLAD's attention sits on about 4 map features, the single-branch method it compares with on about 99.</p>
+<figure>@@GLAD@@<figcaption>The two branches (drawn by us). The dashed arrow: the summary c is used to build the question q of the local branch. "Attention" is a weighted average where the weights are computed from the data.</figcaption></figure>
+<div class="eq">global: &nbsp; <i>β</i><sub>i</sub> = exp(<i>u</i><sub>i</sub>) / Σ<sub>j</sub> exp(<i>u</i><sub>j</sub>) &nbsp;&nbsp; <i>c</i> = Σ<sub>i</sub> <i>β</i><sub>i</sub> · <i>k</i><sub>i</sub><br>
+local: &nbsp; keep the <i>K</i> = 32 features with the highest score <i>s</i><sub>i</sub>, then <i>f</i> = attention(<i>q</i>, kept features)</div>
+<ul class="sym"><li><i>k</i><sub>i</sub>: feature number i of the map. A small CNN (a network that slides over the grid) turns the 33 × 21 map into 187 such features, each for one small area.</li>
+<li><i>u</i><sub>i</sub>, <i>s</i><sub>i</sub>: two learned scores per feature. <i>u</i><sub>i</sub> says how much the feature counts for the summary. <i>s</i><sub>i</sub> says how useful it is as a foothold.</li>
+<li><i>β</i><sub>i</sub>: the weight of feature i. All weights are positive and sum to 1 (this formula is called softmax).</li>
+<li><i>c</i>: the summary of the whole map (64 numbers). <i>q</i>: the "question", built from the joint sensors and <i>c</i>. <i>f</i>: the answer of the local branch (64 numbers). The policy gets <i>c</i> and <i>f</i>.</li></ul>
+<p><b>Reported.</b> Unitree G1 with a LiDAR map, Isaac Sim, 4096 robots, no body speed in the policy input. Success on four unseen grounds: 92 to 97 %. Training took 1.0 day against 1.36 and 1.5 days for the two compared methods. Real robot: 19 of 20 trials. The paper says it trains with "scan drift" of the map; how large the drift is, is not stated in the paper.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> Our policy is a plain network that gets all cells of the height scan as one long list. GLAD is a change of the network, not of the reward or the task. It needs no new sensor. It is a candidate if the plain network keeps reacting to cells that should not matter, as on the narrow long stair. Our ADR already trains with a placement error of the grid, which is the same kind of error as their map drift.</div>
+
+<h4 id="r5">12.5 Teacher and student with depth cameras (RPL) <span class="tag">Zhang et al., 2602.03002</span></h4>
+<p><b>What.</b> Step 1: train four expert teachers, one per kind of ground (slopes, stairs up, stairs down, stepping stones). Each sees a perfect height grid. Step 2: train one student that sees only depth cameras. The student learns to give the same action as the expert for the ground it stands on.</p>
+<p><b>Why.</b> Learning directly from camera pictures with reinforcement learning is slow and unstable. Copying a teacher is a much easier learning problem: for each picture there is a correct answer.</p>
+<figure>@@RPL@@<figcaption>The two steps (drawn by us). Part 8 shows the general teacher and student design.</figcaption></figure>
+<div class="eq"><i>L</i><sub>distill</sub> = E[ ‖ <i>π</i><sup>student</sup>(<i>s</i>, <i>G</i>, <i>D</i>) − <i>π</i><sup>expert</sup><sub>k</sub>(<i>s</i>, <i>G</i>, <i>H</i>) ‖² ]</div>
+<ul class="sym"><li><i>L</i><sub>distill</sub>: the number that training makes small. E[ ]: average over robots, time steps and kinds of ground.</li>
+<li><i>π</i><sup>student</sup>, <i>π</i><sup>expert</sup><sub>k</sub>: the actions of the student and of expert k. ‖ ‖²: the squared difference between them.</li>
+<li><i>s</i>: joint sensors. <i>G</i>: the walking command. <i>D</i>: depth pictures (student). <i>H</i>: the exact height grid (expert).</li>
+<li>The student itself acts in the simulator while it learns, so it also sees the states its own mistakes lead to (this way of copying is called DAgger).</li></ul>
+<p><b>Sensor errors in step 2.</b> 5 % of the pixels are dropped. Depth noise grows with distance (0.1 × depth). The camera position is shifted by up to ±2.5 cm and turned by up to ±3 degrees. The motor commands are delayed by 0 to 20 ms.</p>
+<p><b>Reported.</b> Unitree G1, Isaac Gym. Real stairs with 20 cm steps, a 20 degree slope, stepping stones. A real course of about 200 m: 6 of 10 runs completed. The four failed runs came from feet landing near edges and from a swinging load.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> Teacher and student is listed in part 8 as "planned next, if needed". Our reference policy V could be the stair teacher: it already climbs 17.9 cm stairs with a clean height scan. A student would then learn to copy it from poor inputs, in place of learning from poor inputs directly (which failed in runs X3 and X4). Their motor delay range, 0 to 20 ms, is half of our ADR range of 0 to 40 ms. In our stress test, motor delay was one of the two worst single errors. The paper's failures at step edges point back to the edge penalty of 12.1.</div>
+
+<h4 id="r6">12.6 A map under the body, and step timing chosen by the policy <span class="tag">Song et al., 2512.07464</span></h4>
+<p><b>What, part 1.</b> A depth camera under the body looks straight down. A small network turns each depth picture into a clean height map of the ground at the feet (1.2 m × 0.8 m, 5 cm cells).</p>
+<p><b>Why.</b> A camera or LiDAR on the head cannot see the ground just in front of and under the feet. The body is in the way. That is the place where the feet land.</p>
+<figure>@@UNDER@@<figcaption>Why a forward sensor has a blind spot at the feet (drawn by us, not to scale).</figcaption></figure>
+<div class="eq"><i>L</i><sub>total</sub> = <i>L</i><sub>height</sub> + <i>λ</i><sub>edge</sub> · <i>L</i><sub>edge</sub> &nbsp;&nbsp;&nbsp; <i>L</i><sub>height</sub> = ‖ <i>H</i><sub>out</sub> − <i>H</i><sub>true</sub> ‖<sub>1</sub></div>
+<ul class="sym"><li><i>H</i><sub>out</sub>: the height map the network gives. <i>H</i><sub>true</sub>: the true map from the simulator. ‖ ‖<sub>1</sub>: the sum of the absolute differences over all cells.</li>
+<li><i>L</i><sub>edge</sub>: a second error for a second output that marks the step edges. It is used only in training and keeps the edges sharp. <i>λ</i><sub>edge</sub>: its weight (value not stated in the paper).</li></ul>
+<p>The paper reports a mean height error of 2.6 cm and about 11 ms per picture. Jiang et al. (12.1) built their repair network on this idea.</p>
+<p><b>What, part 2.</b> The policy has one extra output: the step frequency <i>f</i>. A clock runs at this frequency and tells each leg where it is in its step cycle.</p>
+<div class="eq"><i>ϕ</i><sub>t</sub> = ( <i>ϕ</i><sub>t−Δt</sub> + Δ<i>t</i> · <i>f</i><sub>t</sub> ) mod 1 &nbsp;&nbsp;&nbsp; right leg: <i>ϕ</i> + 0.5</div>
+<ul class="sym"><li><i>ϕ</i>: the phase, a number from 0 to 1 that says how far the leg is in its step cycle. "mod 1" means: after 1 it starts again at 0.</li>
+<li><i>f</i><sub>t</sub>: the step frequency the policy chose at time t, in cycles per second. Δ<i>t</i>: the time between two policy steps.</li>
+<li>A penalty keeps <i>f</i> in a range; the paper names 0.7 to 1.3.</li></ul>
+<p><b>Why.</b> With a fixed clock the robot must take a step at fixed times, even if the next step edge asks for a shorter or a longer step. With its own frequency it can wait or hurry.</p>
+@@FREQ@@
+<p><b>Reported.</b> A full-size humanoid (not a G1), Isaac Lab, 4096 robots. Real robot: 15 cm stairs forward, sideways and backward, 20 cm stairs, a 46 cm gap. No success rates in percent are given.</p>
+<div class="box our"><b>For our G1 stair policy:</b> The blind strip in front of the feet is one of the two worst single errors in our stress test: 0 % when the 30 cm in front of the feet are not seen. This paper fixes it with a second sensor. That is a hardware and mapping change, <b>not in our training</b>. In training we take the other road: ADR includes a blind strip of 0 to 0.3 m, so the policy learns to live with it. Our new <code>GAIT=1</code> switch uses a clock with a fixed frequency of 0.8 Hz. A frequency chosen by the policy is <b>not in our training</b>. If the fixed clock turns out to fight with the step spacing on stairs, this is the next thing to try: one more action output and the clock update above.</div>
+
+<h4 id="r7">12.7 A foothold planner as guide, and LoRA to merge speed experts (FastStair) <span class="tag">Liu et al., 2601.10365</span></h4>
+<p><b>What, part 1.</b> During training, a classic planner (not a neural network) computes for every robot where the next foot should land. It uses a simple model of balance and avoids steep places such as step edges. The policy gets a reward for bringing its swing foot to that place.</p>
+<div class="eq"><i>r</i><sub>foot</sub> = exp( −10 · ‖ <i>p</i><sub>f</sub> − <i>p</i><sub>f</sub><sup>d</sup> ‖ )</div>
+<ul class="sym"><li><i>p</i><sub>f</sub>: where the swing foot is now. <i>p</i><sub>f</sub><sup>d</sup>: where the planner wants it at this moment, on a smooth curve from lift-off over the highest point to the landing place.</li>
+<li>‖ ‖: the distance between the two, in metres. The reward is 1 when they agree and about 0.37 when they are 10 cm apart.</li></ul>
+<p><b>Why.</b> Without a guide, the policy finds good footholds only by trial and error, and many trials end in a fall. The planner shows safe footholds from the first iteration. On the robot the planner is not used; the policy has learned where to step. The planner checks many candidate footholds at once on the GPU and needs about 4 ms for 4096 robots.</p>
+<p><b>What, part 2.</b> One policy trained on all speeds at once drifted to middle speeds. So the stage 1 policy is copied into two experts, one for slow and one for fast walking. Then both are put into one network and tuned together with LoRA.</p>
+<figure>@@FAST@@<figcaption>The three stages (drawn by us). A fixed rule picks the expert: the fast one above 0.8 m/s.</figcaption></figure>
+<div class="eq"><i>W</i> = <i>W</i><sub>0</sub> + <i>B</i> · <i>A</i></div>
+<ul class="sym"><li>This is the general form of LoRA (low-rank adaptation). The paper does not print the formula or the rank.</li>
+<li><i>W</i><sub>0</sub>: a weight table of the trained network. It stays fixed. <i>B</i> · <i>A</i>: a small correction made of two thin tables. Only they are trained.</li>
+<li>So the experts keep what they learned, and a small number of new weights smooths the change between them.</li></ul>
+<p><b>Reported.</b> A full-size humanoid (not a G1), Isaac Lab, 4096 robots. Stairs at up to 1.65 m/s; 33 steps of 17 cm in 12 s. The final policy follows the planner's footholds less exactly than the stage 1 policy. The paper calls this a trade of safety for speed.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> We do not need speed: our commands are 0.5 to 0.8 m/s, and one posture run tests 0.25 to 0.45 m/s. The useful part for us is the foothold guide. It attacks the same problem as the edge penalty of 12.1 from the other side: 12.1 says "not there", the planner says "here". It is the larger change of the two, because a planner must run for all 2048 robots at every step. We used small adapters of the LoRA kind before, inside the frozen SONIC model, and they never beat SONIC alone (see the <a href="index.html">Summary</a>). In FastStair LoRA does a different job: it joins two policies that already work.</div>
+
+<h3>Gait and posture</h3>
+
+<h4 id="r8">12.8 A reference gait as reward, and a body-speed estimator (PRIOR) <span class="tag">Han et al., 2603.18979</span></h4>
+<p><b>What.</b> A gait generator gives, for every moment of the step cycle, the joint angles of a normal human-like walk and which foot should be on the ground. It is not a neural network. It reads recorded human walking cycles, fitted to the robot, and blends between a slow and a fast cycle by the commanded speed. The policy is paid for staying close to this reference. The policy never sees the reference as input.</p>
+<div class="eq"><i>ϕ</i><sub>t+1</sub> = ( <i>ϕ</i><sub>t</sub> + Δ<i>t</i> / <i>T</i> ) mod 1 &nbsp;&nbsp;&nbsp; <i>θ</i><sup>d</sup>(<i>ϕ</i>) = (1 − <i>α</i>) · <i>θ</i><sup>slow</sup>(<i>ϕ</i>) + <i>α</i> · <i>θ</i><sup>fast</sup>(<i>ϕ</i>)<br>
+<i>r</i><sub>gait</sub> = Σ<sub>i</sub> <i>w</i><sub>i</sub> · exp( −<i>λ</i><sub>i</sub> · <i>e</i><sub>i</sub> )</div>
+<ul class="sym"><li><i>ϕ</i>: the phase of the step cycle, from 0 to 1. <i>T</i>: the time of one cycle. Δ<i>t</i>: the time step.</li>
+<li><i>θ</i><sup>d</sup>(<i>ϕ</i>): the reference joint angles at phase <i>ϕ</i>. <i>θ</i><sup>slow</sup>, <i>θ</i><sup>fast</sup>: the recorded slow and fast cycle. <i>α</i>: a number from 0 to 1 that grows with the commanded speed.</li>
+<li><i>e</i><sub>i</sub>: an error, for example the squared difference between the joint angles and the reference. <i>w</i><sub>i</sub>: its weight (0.10 for joint angles, 0.05 each for body speed, joint motion and ankles). <i>λ</i><sub>i</sub>: how sharp the bell is (values not stated in the paper).</li>
+<li>The generator also gives a contact signal per foot. The share of the cycle a foot is on the ground depends on the speed.</li></ul>
+<p><b>Why.</b> Without any gait reward, a policy often finds an odd but working walk: shuffling, hopping, one leg leading. A reference pulls it toward a normal alternating walk. Because it is only a reward, the policy can still leave the reference when the stair needs it.</p>
+@@CLOCK@@
+<p><b>The body-speed estimator.</b> The real robot cannot measure its body speed. A small memory network (a GRU) reads the last 10 sensor readings and the last 2 depth pictures. It is trained to give three things: the body speed, the next sensor reading, and the height map around the robot. The true values come from the simulator.</p>
+<div class="eq"><i>L</i> = MSE(<i>v̂</i>, <i>v</i>) + MSE(<i>ô</i><sub>t+1</sub>, <i>o</i><sub>t+1</sub>) + MSE(<i>m̂</i>, <i>m</i>)</div>
+<ul class="sym"><li>MSE: mean squared error. A hat marks the estimate; without hat it is the true value.</li>
+<li><i>v</i>: body speed. <i>o</i><sub>t+1</sub>: the next sensor reading. <i>m</i>: the height map.</li></ul>
+<p><b>Reported, and a caution.</b> A 23-joint humanoid (not a G1), Isaac Lab, 1024 robots, simulation only. The full method reaches 100 % on its stair tests. But in the paper's own table the version without the reference gait also reaches 100 % and the same stair level. Only the total reward is lower. So the paper does not show that the reference gait is needed to climb. Its effect on how the walk looks is not measured in numbers.</p>
+<div class="box our"><b>For our G1 stair policy:</b> This is the same idea as our new <code>GAIT=1</code> switch, which is being tested now. Ours is simpler. The policy gets the clock as input (sin and cos of the phase, at 0.8 Hz). The reward is the share of feet whose contact matches the clock. A foot should be on the ground for 55 % of the cycle. The clock stops when the command is "stand still". We use no reference joint angles and no human data: these are <b>not in our training</b>. For posture we test hand-written terms in their place (normal pose, stand tall, joint load, joint acceleration). There are no results yet for either. A body-speed estimator is <b>not in our training</b>. Run R removes the body speed and gives 5 past readings, with no extra network.</div>
+
+<h4 id="r9">12.9 Adversarial motion prior (AMP), used only where it helps <span class="tag">Wu et al., 2604.19102</span></h4>
+<p><b>What.</b> AMP (Peng et al. 2021) is a way to make a robot move like recorded human motion without copying one clip frame by frame. A second network, the discriminator, is a judge. It looks at one step of motion (the state now and the state after) and gives a score <i>D</i>. It is trained to say +1 for human data and −1 for the robot. The policy gets a reward when the judge takes its motion for human data.</p>
+<div class="eq">judge: &nbsp; <i>L</i><sub>D</sub> = E<sub>robot</sub>[ (<i>D</i> + 1)² ] + E<sub>human</sub>[ (<i>D</i> − 1)² ] + <i>λ</i> · E<sub>human</sub>[ ‖∇<i>D</i>‖² ]<br>
+policy: &nbsp; <i>r</i><sub>AMP</sub> = <i>α</i> · max( 0, 1 − ¼ · (<i>D</i> − 1)² ) &nbsp;&nbsp;&nbsp; <i>r</i> = (1 − <i>β</i>) · <i>r</i><sub>AMP</sub> + <i>β</i> · <i>r</i><sub>task</sub></div>
+<ul class="sym"><li><i>D</i>: the score of the judge for one step of motion.</li>
+<li><i>L</i><sub>D</sub>: the number the judge makes small. First part: robot motion should get −1. Second part: human motion should get +1.</li>
+<li>‖∇<i>D</i>‖²: how fast the score changes when the motion changes a little. The third part keeps this small, so the judge stays smooth and the policy gets a useful signal. <i>λ</i> = 10.</li>
+<li><i>r</i><sub>AMP</sub>: the style reward. It is 0 when <i>D</i> = −1 and reaches its top, <i>α</i>, when <i>D</i> = +1.</li>
+<li><i>r</i><sub>task</sub>: the normal reward (follow the command, do not fall). <i>β</i>: how the two are mixed.</li></ul>
+@@AMP@@
+<p><b>Why "selective".</b> The human data in this paper covers walking. For running and jumping the joints must move further than in the data. The judge would then punish exactly the moves that are needed. So the paper switches AMP on per gait:</p>
+<div class="tw"><table><tr><th>Gait</th><th><i>α</i> (size of style reward)</th><th><i>β</i> (share of task reward)</th></tr>
+<tr><td>Walking, stair climbing</td><td>0.3</td><td>0.8</td></tr><tr><td>Goose step</td><td>0.6</td><td>0.7</td></tr><tr><td>Running, jumping</td><td>0 (AMP off)</td><td>1.0</td></tr></table></div>
+<p><b>Reported, and a caution.</b> A small two-legged robot with 12 joints (not a G1, no arms), Isaac Gym. Stairs: 85 % ("estimated" in the paper). The paper says selective AMP is better than AMP for all gaits, but it prints no numbers for AMP on all gaits. The switch is a fixed setting per gait, not something the robot decides.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> We have no judge network and no human motion data in the from-scratch runs. Two papers in part 11 use AMP on stairs (this one and Jiang et al., 12.1), so it is a known way to get a normal-looking walk. Our problem it would target is posture: long training drifted into a squat (part 7). We first test the cheaper way: the hand-written posture terms and the gait clock. If they fail, AMP is the next step. It needs human stair-walking clips fitted to the G1, and a second network that trains next to the policy.</div>
+
+<h4 id="r10">12.10 Motion generation and motion tracking <span class="tag">Zhang et al., 2604.17335</span></h4>
+<p><b>What.</b> Two networks. The <b>generator</b> is a diffusion model. It looks at the ground ahead and the wanted direction and writes a short plan of whole-body motion. The <b>tracker</b> is a policy that follows such a plan with the real joints, and keeps the balance.</p>
+<p><b>A diffusion model in one sentence.</b> It starts from random noise and cleans it step by step until a believable motion is left. It has learned what "believable" is from human motion data. Here that is about one hour of data, grown from about five minutes of clips by changing obstacle heights.</p>
+<figure>@@GEN@@<figcaption>Blue: the plan the tracker follows now. Each plan has 25 frames. Only its first half is used before the next plan arrives. The plans overlap (drawn by us from the numbers in the paper). So the robot can change its mind every quarter of a second.</figcaption></figure>
+<p><b>The tracker reward.</b> The tracker is paid for being close to the plan. One of its terms, as an example:</p>
+<div class="eq"><i>r</i><sub>joint</sub> = 2.5 · exp( −2 · Σ<sub>i</sub> 0.25 · (<i>q</i><sub>i</sub> − <i>q</i><sub>i</sub>*)² )</div>
+<ul class="sym"><li><i>q</i><sub>i</sub>: angle of joint i now. <i>q</i><sub>i</sub>*: its angle in the plan. Σ<sub>i</sub>: sum over the 23 joints the policy controls.</li>
+<li>There are more terms of the same form for body position, body speed and the positions of hands and feet.</li>
+<li>The loss that trains the generator is not printed in the paper.</li></ul>
+<p><b>Why.</b> The posture comes from human data, so the robot climbs upright. And the plan depends on the ground, so one system does boxes, stairs and vaulting. First the tracker learns on the recorded clips. Then it is tuned on plans from the generator, which stays fixed.</p>
+<p><b>Reported.</b> Unitree G1 with a LiDAR height map, Isaac Lab. Stairs with 25 cm steps in simulation: 98.6 % with the generator, 11.4 % with the tracker alone on a fixed clip. The authors name one limit: the system depends on the LiDAR map, and a bad map hurts it.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> Our from-scratch policy has no reference motion at all. Our earlier line of work is close to the tracker half: SONIC is a pretrained motion tracker, and nothing we built on it climbed a 17.9 cm stair (see the <a href="sonic.html">tests on the pretrained model</a>). This paper says what was missing there: a generator that makes a new stair motion for the stair in front of the robot, and a tracker tuned on those motions. It is the largest change on this page: human stair data, a diffusion model, and a second computer on the robot to run it. The warning about bad maps also holds for us.</div>
+
+<h3>Switching errors on step by step</h3>
+
+<h4 id="r11">12.11 Performance-gated randomisation <span class="tag">Ai et al., 2505.05753, appendix A.2</span></h4>
+<p><b>What.</b> Every robot in the simulator has its own coefficient <i>c</i> between 0 and 1. All randomisation ranges (motor strength, friction, added mass, sensor noise, pushes and more) are multiplied by <i>c</i>. In this paper the penalty weights of the reward are multiplied by <i>c</i> too.</p>
+<div class="eq">after a good episode: <i>c</i> ← <i>c</i> + 0.01 &nbsp;&nbsp;&nbsp; else: <i>c</i> ← <i>c</i> − 0.01 &nbsp;&nbsp;&nbsp; 0 ≤ <i>c</i> ≤ 1<br>
+range in use = <i>c</i> · full range</div>
+<ul class="sym"><li>Good episode: the robot did not fall, and its mean error in following the commanded speed was below 0.4 m/s.</li>
+<li><i>c</i> = 0: a clean simulator. <i>c</i> = 1: the full ranges of the paper's table.</li>
+<li>The start value is not stated in so many words; the text says the ranges grow from 0.</li></ul>
+<p><b>Why.</b> Full randomisation from the start can make the task too hard to learn. A fixed time ramp does not know if the robot is ready. Here each robot gets exactly as much error as it can handle. The paper trains about a thousand different robot bodies with one setting; a slow body simply stays at a lower <i>c</i> for longer.</p>
+@@GATE@@
+<div class="box our"><b>For our G1 stair policy:</b> We have this idea already, in two forms (part 8). Our <b>success gate</b> is the closest: one scale <i>s</i> for all errors, moved up or down by flat-ground success. The differences: ours is one number for all 2048 robots, theirs is one per robot. Ours moves by 0.004 per iteration with a hold zone between 0.75 and 0.85, theirs by 0.01 per episode with no hold zone. Our <b>ADR</b> goes one step further than the paper: one range per error (five errors), tested by edge testers, widened or narrowed by relative success (0.9 and 0.7). A coefficient per robot is <b>not in our training</b>. It would be a small change. One point to copy with care: they also scale the reward penalties with <i>c</i>. We keep the reward fixed.</div>
+
+<h4 id="r12">12.12 Actuator curriculum: start stiff, end real <span class="tag">Chakraborty et al., 2609.09492</span></h4>
+<p><b>What.</b> Training starts with joints that are stiffer than the real ones. While the robot learns, the stiffness moves to the value measured on the real motors.</p>
+<p><b>Why.</b> Some tasks are "narrow": almost every random try ends in a fall within a moment. The paper speaks of tasks where "most exploration trajectories terminate before producing useful gradient signal". The robot never stays up long enough to learn anything. With stiff joints the body follows the commands more exactly, more tries survive, and learning can start. Then the help is taken away slowly.</p>
+<div class="eq"><i>K</i>(<i>t</i>) = <i>K</i><sub>0</sub> + <i>β</i>(<i>t</i>) · (<i>K</i>* − <i>K</i><sub>0</sub>) &nbsp;&nbsp;&nbsp; <i>β</i>(<i>t</i>) = clip( (<i>L̄</i> − <i>L</i><sub>min</sub>) / (<i>L</i><sub>max</sub> − <i>L</i><sub>min</sub>), 0, 1 )<br>
+<i>B</i><sub>i</sub> = 2 · √( <i>K</i> · <i>M</i><sub>i</sub> )</div>
+<ul class="sym"><li><i>K</i>: joint stiffness, the "spring" of the joint controller: how hard the motor pulls toward the target angle. <i>K</i><sub>0</sub> = 60: start. <i>K</i>* = 40: the value identified on the real robot.</li>
+<li><i>β</i>: progress, from 0 to 1. <i>L̄</i>: the mean length of the last episodes, as a running average. <i>L</i><sub>min</sub> = 0 and <i>L</i><sub>max</sub> = 1000 steps.</li>
+<li><i>B</i><sub>i</sub>: damping of joint i, the "brake" of the controller. <i>M</i><sub>i</sub>: the inertia the joint has to move. This formula keeps each joint from swinging past its target.</li>
+<li>So progress is not set by the clock. It is set by how long the robot survives.</li></ul>
+@@ACT@@
+<p><b>Reported.</b> A four-legged robot (Spot) that learns a handstand on its front legs, Isaac Lab, 4096 robots, 10 seeds. Mean episode length with the curriculum 975 steps, without it about 385. The authors name the limits: one task, one stiffness value for all joints, and settings chosen by hand.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> We train with the stock joint gains of the G1 model from the first iteration. Is our task "narrow" in the paper's sense? Partly. Runs X3 and X4, with all robot errors at full strength from the start, learned almost nothing (6 % up, 0 % on flat ground). We solved that from the other side: clean simulator first, errors later (ramp, gate, ADR). The paper's lesson for us is the trigger: move the difficulty by how long the robots survive, not by the clock. A stiffness curriculum would be a small code change. But we have no identified stiffness for the real G1 yet, just as we have no measured motor delay. Without the real target value there is nothing to anneal to.</div>
+
+<h3>When the map is wrong, and body speed</h3>
+
+<h4 id="r13">12.13 A vision policy and a blind policy side by side (VB-Com) <span class="tag">Ren et al., 2502.14814</span></h4>
+<p><b>What.</b> Two policies are trained. The vision policy gets the height map. The blind policy gets only the joint sensors. On the robot both are ready at every step. Two small networks, the return estimators, guess for each policy how much reward it would collect in the near future. The robot uses the vision policy only while its guess is the better one.</p>
+<div class="eq">act with the vision policy if &nbsp; <i>Ĝ</i><sub>v</sub> &gt; <i>Ĝ</i><sub>b</sub> &gt; <i>G</i><sub>th</sub> , &nbsp; else act with the blind policy<br>
+<i>G</i><sub>th</sub> = (mean of the last 5 values of <i>Ĝ</i><sub>b</sub>) − <i>α</i></div>
+<ul class="sym"><li><i>Ĝ</i><sub>v</sub>, <i>Ĝ</i><sub>b</sub>: the guessed return (sum of future reward) of the vision policy and of the blind policy. Both guesses use only the history of the joint sensors, not the map.</li>
+<li><i>G</i><sub>th</sub>: a threshold. If the blind guess suddenly drops below its own recent mean by more than <i>α</i>, the robot is in trouble, and the blind policy takes over.</li>
+<li><i>α</i>: a setting. The paper recommends a value below 1.0 and reports its best result with 0.5.</li>
+<li>No switch is made while the joints move fast.</li></ul>
+<p><b>Why.</b> A vision policy trusts its map. When the map is wrong (a glass wall, a moved object, a dead sensor) it walks into things. A blind policy is slower and bumps into steps, but it does not depend on the map. The body notices a wrong map first: the feet hit something that the map did not show, and the sensor history stops fitting the vision policy's guess.</p>
+@@VB@@
+<p><b>Reported.</b> Unitree G1 and H1. In simulation with the whole map wrong: 84.8 % of the goals reached with VB-Com, 48.7 % with the vision policy alone. Without the threshold <i>G</i><sub>th</sub>: 48.5 %. Real-robot results are shown as pictures and plots, not as success rates.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> We train one policy that always reads the height scan. Our way to deal with a wrong map is to train with map errors (ADR: old grid, missing cells, blind strip, placement error). VB-Com is the fallback for errors that are too large to train through. The stress test gives the reason to keep it in mind: with a blind strip of 30 cm the reference policy climbed 0 %. A blind policy that climbs stairs would have to exist first. The low-level SONIC model can serve as the blind walker on flat ground, but it does not climb our stairs. Cost: a second policy, two estimators, and the switching rule.</div>
+
+<h4 id="r14">12.14 World model reconstruction with a gradient stop (WMR) <span class="tag">Sun et al., 2502.16230</span></h4>
+<p><b>What.</b> An estimator network reads the noisy history of the joint sensors and rebuilds the things the robot cannot measure: body speed, which feet are on the ground, friction, payload, joint stiffness and more. The policy gets only this rebuilt state as input. The robot in this paper is blind: it has no height map.</p>
+<p><b>The gradient stop.</b> Estimator and policy are trained at the same time, but each by its own error. The error of the policy is not allowed to flow back into the estimator. In training software this is one line ("detach").</p>
+<figure>@@WMR@@<figcaption>The estimator learns only from the reconstruction loss (drawn by us).</figcaption></figure>
+<div class="eq"><i>L</i><sub>recon</sub> = 1.0 · <i>L</i><sub>MSE</sub> + 0.3 · <i>L</i><sub>BCE</sub> + 0.005 · <i>L</i><sub>L1</sub></div>
+<ul class="sym"><li><i>L</i><sub>recon</sub>: the error that trains the estimator.</li>
+<li><i>L</i><sub>MSE</sub>: mean squared error for values on a scale, such as body speed or friction.</li>
+<li><i>L</i><sub>BCE</sub>: error for yes-or-no values, such as "is the left foot on the ground".</li>
+<li><i>L</i><sub>L1</sub>: a small extra term that keeps the inner values of the estimator small.</li></ul>
+<p><b>Why the stop.</b> Without it, two errors pull on the estimator: "rebuild the true state" and "give whatever makes the policy's reward go up". The estimator then drifts away from the true state. The paper reports that the stop made the reconstruction about 40 % more exact.</p>
+<p><b>Reported.</b> Unitree G1, Isaac Lab, 4096 robots. Outdoor tests over one week, longest single walk about 3.2 km, stairs included. The authors name the limit: the robot cannot sense the shape of the ground.</p>
+<div class="box our"><b>For our G1 stair policy:</b> <b>Not in our training.</b> In the planned run R the policy loses the body speed and gets its last 5 sensor readings (<code>NO_LINVEL</code>, <code>OBS_HIST=5</code>). The policy must then work out its speed inside its own network. Nothing checks if it does. Our stress test showed that the reference policy breaks when the body speed is missing. WMR and the estimator of 12.8 are the explicit way: a separate network trained to give the speed, with the true speed from the simulator as target. If run R does not recover what X1 lost (84 % up with a few robot errors, against 96 to 99 % for the reference), an estimator with a gradient stop is the next thing to add. It needs no new sensor.</div>
+
+<h3 id="rcmp">Comparison</h3>
+<p>Cost means: how much work it is to add the method to our setup (one policy, PPO in mjlab, height scan). <b>Small:</b> a new reward term or a schedule in the task file. <b>Medium:</b> a new network or a change of the policy inputs. <b>Large:</b> new data, a new sensor, or a second training stage.</p>
+<div class="tw"><table><tr><th>Technique</th><th>What it needs</th><th>Cost for us</th><th>Which of our problems it targets</th></tr>
+<tr><td><a href="#r1">12.1</a> Unsafe stepping penalty</td><td>height grid under each foot, foot speed</td><td>small</td><td>shin and toe knocks on step edges</td></tr>
+<tr><td><a href="#r1">12.1</a> LiDAR map repair</td><td>a repair network in the mapping software, trained on simulated LiDAR</td><td>large</td><td>blind strip, missing cells</td></tr>
+<tr><td><a href="#r2">12.2</a> Foothold patches</td><td>a small foothold network, new policy input</td><td>medium</td><td>narrow long stair (side cells), training speed</td></tr>
+<tr><td><a href="#r2">12.2</a> Helper force</td><td>a force on the torso tied to the stair level</td><td>small</td><td>learning high steps early</td></tr>
+<tr><td><a href="#r3">12.3</a> Stair geometry input</td><td>an estimator for step height, depth and yaw; regular stairs</td><td>large</td><td>noisy map, narrow long stair</td></tr>
+<tr><td><a href="#r4">12.4</a> GLAD encoder</td><td>a new terrain encoder inside the policy</td><td>medium</td><td>reacting to map cells that do not matter</td></tr>
+<tr><td><a href="#r5">12.5</a> Teacher and student</td><td>a good teacher (we have V), a second training stage</td><td>large</td><td>learning with poor inputs (runs X3, X4)</td></tr>
+<tr><td><a href="#r6">12.6</a> Under-body map</td><td>a second depth camera and a repair network</td><td>large</td><td>blind strip in front of the feet</td></tr>
+<tr><td><a href="#r6">12.6</a> Learned step frequency</td><td>one more action output, a clock</td><td>small</td><td>a fixed gait clock that does not fit the steps</td></tr>
+<tr><td><a href="#r7">12.7</a> Foothold planner guide</td><td>a planner for 2048 robots at every step</td><td>large</td><td>feet landing on edges</td></tr>
+<tr><td><a href="#r7">12.7</a> LoRA speed experts</td><td>two trained experts</td><td>medium</td><td>none now (we do not need speed)</td></tr>
+<tr><td><a href="#r8">12.8</a> Reference gait reward</td><td>human walking cycles fitted to the G1</td><td>medium</td><td>odd gait, posture. Our <code>GAIT=1</code> clock is the small version, being tested</td></tr>
+<tr><td><a href="#r8">12.8</a>, <a href="#r14">12.14</a> Speed estimator, gradient stop</td><td>an estimator network next to the policy</td><td>medium</td><td>missing body speed</td></tr>
+<tr><td><a href="#r9">12.9</a> AMP</td><td>human stair clips fitted to the G1, a judge network</td><td>large</td><td>squat after long training, posture</td></tr>
+<tr><td><a href="#r10">12.10</a> Motion generation and tracking</td><td>human data, a diffusion model, a tracker, more computing power on the robot</td><td>large</td><td>upright posture on stairs</td></tr>
+<tr><td><a href="#r11">12.11</a> Coefficient per robot</td><td>one number per robot</td><td>small</td><td>errors switched on too early. Our gate and ADR already do this job</td></tr>
+<tr><td><a href="#r12">12.12</a> Actuator curriculum</td><td>the real stiffness of the G1 joints, measured</td><td>small, after the measurement</td><td>tasks too hard to start; motor model</td></tr>
+<tr><td><a href="#r13">12.13</a> Vision and blind policy</td><td>a blind policy that climbs stairs, two return estimators</td><td>large</td><td>map errors too large to train through</td></tr></table></div>
+<p class="nt">The cost column is our own estimate. Nothing in part 12 was run by us. The papers test their methods against their own baselines, most in the Isaac simulators, and most are preprints.</p>
+<script>
+(function(){
+var mq=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+function A(e,k,v){e.setAttribute(k,v)}
+function Q(r,s){return r.querySelector(s)}
+function T(r,s,t){Q(r,s).textContent=t}
+function cl(x,a,b){return x<a?a:x>b?b:x}
+function fr(x){return x-Math.floor(x)}
+function TW(id,o){
+  var root=document.getElementById(id);if(!root)return;
+  var sl=Q(root,'input'),bt=Q(root,'button'),playing=false,vis=!('IntersectionObserver' in window),raf=0,last=0,dir=1,mn=+sl.min,mx=+sl.max;
+  function draw(){o.draw(+sl.value,root)}
+  function frame(ts){
+    raf=0;if(!playing||!vis||mq.matches)return;
+    var dt=Math.min((ts-last)/1000,0.1);last=ts;
+    if(o.tick){o.tick(dt,+sl.value,root)}
+    else{var v=+sl.value+dir*dt*(mx-mn)/o.period;
+      if(o.loop){if(v>mx)v=mn+(v-mx)}else{if(v>mx){v=mx;dir=-1}if(v<mn){v=mn;dir=1}}
+      sl.value=v;draw()}
+    raf=requestAnimationFrame(frame);
+  }
+  function go(){if(playing&&vis&&!raf&&!mq.matches){last=performance.now();raf=requestAnimationFrame(frame)}}
+  function setPlay(p){playing=p&&!mq.matches;bt.textContent=playing?'Pause':'Play';bt.hidden=mq.matches;go()}
+  bt.addEventListener('click',function(){setPlay(!playing)});
+  sl.addEventListener('input',function(){if(!o.tick)setPlay(false);draw()});
+  if('IntersectionObserver' in window){new IntersectionObserver(function(es){vis=es[es.length-1].isIntersecting;go()},{threshold:0.2}).observe(root)}
+  var onmq=function(){setPlay(!mq.matches);draw()};
+  if(mq.addEventListener)mq.addEventListener('change',onmq);else if(mq.addListener)mq.addListener(onmq);
+  draw();setPlay(true);
+}
+TW('dyn-step',{period:7,draw:function(v,r){
+  var up=v>300,ris=up?0:cl(1-(300-v)/40,0,1),c=v-55,ed=(up&&c<300)?(300-c)/55:0;
+  A(Q(r,'.ft'),'transform','translate('+v.toFixed(1)+','+(up?180:260)+')');
+  A(Q(r,'.fh'),'class','fh '+(ed>0?'fbad':(ris>0?'fm':'fok')));
+  A(Q(r,'.m1'),'width',(150*ris).toFixed(1));A(Q(r,'.m2'),'width',(150*ed).toFixed(1));
+  A(Q(r,'.z1'),'opacity',ris>0?0.45:0.12);
+  T(r,'.s1',!up?(ris>0?'The foot moves toward the riser and is closer than d_unsafe: penalty.':'Foot far from the riser: no penalty. (It has not climbed yet.)')
+    :(ed>0?'The step edge is under the front half of the foot: penalty.':(v-110<300?'The edge is under the back half of the foot: no penalty from this term.':'The whole foot is on the step: no penalty.')));
+  var cm=Math.abs(v-300)/5;
+  T(r,'output','toe '+cm.toFixed(0)+' cm '+(up?'past the step edge':'before the riser'));
+}});
+TW('dyn-fpm',{period:4,loop:1,draw:function(p,r){
+  A(Q(r,'.bg'),'transform','translate('+(-160*fr(p)).toFixed(1)+',0)');
+  [['.pl','.dl',fr(p),8],['.pr','.dr',fr(p+0.5),12]].forEach(function(a){
+    var col=cl(Math.round(16+(0.40-0.5*a[2])/0.05),3,29),x=36+(col-3)*16,y=40+(a[3]-3)*16;
+    A(Q(r,a[0]),'x',x);A(Q(r,a[0]),'y',y);A(Q(r,a[1]),'cx',x+56);A(Q(r,a[1]),'cy',y+56);});
+  T(r,'output','the policy reads 2 patches of 49 cells = 98 heights, not 693');
+}});
+(function(){var ph=0.15;
+  function d(v,r){var a=2*Math.PI*ph;
+    [['.h1',150,0],['.h2',450,Math.PI]].forEach(function(h){var e=Q(r,h[0]);
+      A(e,'x2',(h[1]+52*Math.sin(a+h[2])).toFixed(1));A(e,'y2',(125-52*Math.cos(a+h[2])).toFixed(1));});
+    T(r,'output','f = '+v.toFixed(2)+' cycles per second, one step cycle takes '+(1/v).toFixed(2)+' s');}
+  TW('dyn-freq',{tick:function(dt,v,r){ph=fr(ph+dt*v);d(v,r)},draw:d});
+})();
+TW('dyn-clock',{period:3,loop:1,draw:function(p,r){
+  p=fr(p);A(Q(r,'.cu'),'transform','translate('+(460*p).toFixed(1)+',0)');
+  var ls=p<0.55,rs=fr(p+0.5)<0.55;
+  var ll=ls?0:22*Math.sin(Math.PI*(p-0.55)/0.45),rl=rs?0:22*Math.sin(Math.PI*(p-0.05)/0.45);
+  A(Q(r,'.fl'),'y',(226-ll).toFixed(1));A(Q(r,'.fr'),'y',(226-rl).toFixed(1));
+  T(r,'.ck','sin = '+Math.sin(2*Math.PI*p).toFixed(2)+' · cos = '+Math.cos(2*Math.PI*p).toFixed(2)+' · clock says: '+((ls&&rs)?'both feet down':(ls?'left down, right in the air':'right down, left in the air')));
+  T(r,'output','phase '+p.toFixed(2)+' = '+(p/0.8).toFixed(2)+' s into a cycle of 1.25 s');
+}});
+TW('dyn-amp',{period:7,draw:function(D,r){var rw=Math.max(0,1-0.25*(D-1)*(D-1));
+  A(Q(r,'.mk'),'cx',(60+(D+2)*100).toFixed(1));A(Q(r,'.mk'),'cy',(240-180*rw).toFixed(1));
+  T(r,'output','D = '+D.toFixed(2)+', reward = '+rw.toFixed(2));
+}});
+(function(){var N=260,c=0,arr=[],seed=7,acc=0,ok=true;
+  function rnd(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}
+  function ep(s){var p=cl(s+0.45-0.9*c,0.03,0.97);ok=rnd()<p;c=cl(c+(ok?0.01:-0.01),0,1);arr.push(c);if(arr.length>N)arr.shift()}
+  function show(s,r){var pts='';for(var i=0;i<arr.length;i++)pts+=(50+2*i)+','+(250-200*arr[i]).toFixed(1)+' ';
+    A(Q(r,'.gl'),'points',pts||'50,250');
+    T(r,'.gt',arr.length?('last episode: '+(ok?'good, c + 0.01':'fall or poor tracking, c − 0.01')):' ');
+    T(r,'output','skill '+s.toFixed(2)+', coefficient c = '+c.toFixed(2));}
+  TW('dyn-gate',{tick:function(dt,s,r){acc+=dt*30;while(acc>=1){acc-=1;ep(s)}show(s,r)},
+    draw:function(s,r){if(mq.matches){c=0;arr=[];seed=7;for(var i=0;i<N;i++)ep(s)}show(s,r)}});
+})();
+TW('dyn-act',{period:8,draw:function(L,r){var b=cl(L/1000,0,1),K=60+b*(40-60);
+  A(Q(r,'.am'),'cx',(70+0.49*L).toFixed(1));A(Q(r,'.am'),'cy',(250-(K-35)/30*200).toFixed(1));
+  T(r,'output','mean episode length '+L.toFixed(0)+' steps: β = '+b.toFixed(2)+', K = '+K.toFixed(1));
+}});
+TW('dyn-vb',{period:8,draw:function(x,r){var f=x/100,gv=9.5-8*f,v=gv>6;
+  var cs=r.querySelectorAll('.vc');for(var i=0;i<cs.length;i++)A(cs[i],'class','vc '+((+cs[i].getAttribute('data-k')<f*cs.length)?'fb':'fm0'));
+  A(Q(r,'.gv'),'width',(26*gv).toFixed(1));
+  A(Q(r,'.pv'),'class','pv '+(v?'bxa':'bx dim'));A(Q(r,'.pb'),'class','pb '+(v?'bx dim':'bxb'));
+  T(r,'.vs',v?'Ĝ_v is above Ĝ_b: the vision policy acts':'Ĝ_v is no longer above Ĝ_b: the blind policy acts');
+  T(r,'output',x.toFixed(0)+' % of the map cells are wrong');
+}});
+})();
+</script>"""
+for k, v in {
+    "@@STEP@@": dyn("dyn-step", r_step(), "Illustration, not measured data. Move the slider: it sets where the foot comes down. The riser term grows as the foot gets close to the riser. The edge term is on when the edge is under the front half of the foot. Sizes are made up; the paper gives no values for the thresholds.", "Where the foot lands", 190, 480, 230),
+    "@@REPAIR@@": r_repair,
+    "@@FPM@@": dyn("dyn-fpm", r_fpm(), "Illustration, not measured data. Lines: step edges. Circle with arrow: the robot. Blue and orange squares: the 7 × 7 patches at the two predicted footholds. The robot walks to the right, so the ground moves to the left under it. The two patches stay on the places where the feet will land, and jump ahead after each step. Patch positions snap to map cells, as in the paper. The foot motion is made up.", "Time in one stride", 0, 1, 0.1),
+    "@@ASSIST@@": r_assist(),
+    "@@GEOM@@": r_geom(), "@@GEOMCHAIN@@": r_geomchain, "@@GLAD@@": r_glad(), "@@RPL@@": r_rpl, "@@UNDER@@": r_under(),
+    "@@FREQ@@": dyn("dyn-freq", r_freq(), "Illustration, not measured data. Each dial is the clock of one leg. The slider plays the part of the policy: it sets the frequency. The range 0.7 to 1.3 is the one named in the paper.", "Step frequency f", 0.7, 1.3, 1.0),
+    "@@FAST@@": r_fast,
+    "@@CLOCK@@": dyn("dyn-clock", r_clock(), "Illustration, not measured data. This is the clock of our own GAIT=1 switch: 0.8 cycles per second, each foot on the ground for 55 % of the cycle, the right foot half a cycle after the left. The policy sees sin and cos of the phase. Shown slower than real time. PRIOR uses the same kind of contact signal, plus reference joint angles.", "Phase ϕ", 0, 0.999, 0.26),
+    "@@AMP@@": dyn("dyn-amp", r_amp(), "The reward curve, drawn from the formula in the paper with α = 1. Move the slider to change the judge's score D. The policy earns most when the judge takes its motion for human data.", "Score D of the judge", -2, 3, -1),
+    "@@GEN@@": r_gen(),
+    "@@GATE@@": dyn("dyn-gate", r_gate(), "Illustration, not measured data. The rule (± 0.01 per episode) is from the paper. The chance of a good episode is made up: it grows with the skill you set and falls as c grows. The coefficient settles where about half of the episodes are good. Raise the skill and c climbs to a new level.", "Skill of the policy", 0, 1, 0.6),
+    "@@ACT@@": dyn("dyn-act", r_act(), "Drawn from the formula and the values in the paper (K₀ = 60, K* = 40, L from 0 to 1000). Move the slider: the longer the robots survive, the closer the stiffness is to the real value.", "Mean episode length", 0, 1000, 0),
+    "@@VB@@": dyn("dyn-vb", r_vb(), "Illustration, not measured data. Move the slider to make more of the map wrong. The guess for the vision policy falls. When it is no longer above the guess for the blind policy, the blind policy takes over. The dashed line marks the blind guess. The numbers behind the bars are made up.", "Share of the map that is wrong", 0, 100, 0),
+    "@@WMR@@": r_wmr(),
+}.items():
+    assert k in sec12, k
+    sec12 = sec12.replace(k, v)
+
 tech = """<style>
 .eq{font-family:Georgia,"Times New Roman",serif;font-size:1.06rem;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--a);border-radius:6px;padding:10px 14px;margin:.9em 0;overflow-x:auto;line-height:1.9}
 .eq i{font-style:italic} .sym{font-size:.93rem;margin:.3em 0 1em;padding-left:1.2em} .sym li{margin:.15em 0}
@@ -1033,7 +1622,7 @@ figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6p
 <li><b>Reward:</b> a number the robot gets every step. Training changes the policy so that the sum of rewards grows.</li>
 <li><b>Seed:</b> the start value of the random numbers. Two runs with the same recipe and different seeds show if a result repeats.</li>
 <li><b>Height grid:</b> a grid of ground heights around the robot. On a real robot it would come from a LiDAR or a camera.</li></ul></div>
-<ol class="toc"><li><a href="#task">The task</a></li><li><a href="#ppo">PPO, the learning method</a></li><li><a href="#reward">The reward</a></li><li><a href="#term">When an episode ends early</a></li><li><a href="#curr">Terrain curriculum</a></li><li><a href="#strict">The strict check</a></li><li><a href="#results">Results so far</a></li><li><a href="#robust">Robustness and ADR</a></li><li><a href="#eng">Engineering</a></li><li><a href="#read">Further reading</a></li><li><a href="#recent">Recent papers 2025&ndash;2026</a></li></ol>
+<ol class="toc"><li><a href="#task">The task</a></li><li><a href="#ppo">PPO, the learning method</a></li><li><a href="#reward">The reward</a></li><li><a href="#term">When an episode ends early</a></li><li><a href="#curr">Terrain curriculum</a></li><li><a href="#strict">The strict check</a></li><li><a href="#results">Results so far</a></li><li><a href="#robust">Robustness and ADR</a></li><li><a href="#eng">Engineering</a></li><li><a href="#read">Further reading</a></li><li><a href="#recent">Recent papers 2025&ndash;2026</a></li><li><a href="#recent-tech">Techniques from recent papers</a></li></ol>
 
 <h2 id="task">1. The task: reach a goal on the other side of a stair</h2>
 <p><b>What.</b> Each robot stands on its own tile. It gets a goal point about 3.5 m away (<code>GOAL_R</code>), on the far side of the stair. It has 16 seconds. It counts as arrived when it is within 0.4 m of the goal (<code>ARRIVE</code>).</p>
@@ -1239,7 +1828,7 @@ figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6p
 <li>Schulman et al., "Proximal Policy Optimization Algorithms", 2017, <a href="https://arxiv.org/abs/1707.06347">arxiv.org/abs/1707.06347</a>. PPO, part 2.</li>
 </ul>
 <h2 id="recent">11. Recent papers 2025&ndash;2026</h2>
-<p>Found with a web search on 12 Dec 2026; each paper was opened. What they say about our choices: removing the body-speed input from the policy is now standard. Gait priors split three ways (a clock or reference gait, a human-motion prior, or none), and several papers climb stairs well without one. We found no paper that studies per-error ADR for humanoid stairs as its main topic. None of these papers trains in MuJoCo; all use Isaac.</p>
+<p>Found with a web search on 12 Dec 2026; each paper was opened. What they say about our choices: removing the body-speed input from the policy is now standard. Gait priors split three ways (a clock or reference gait, a human-motion prior, or none), and several papers climb stairs well without one. We found no paper that studies per-error ADR for humanoid stairs as its main topic. None of these papers trains in MuJoCo; all use Isaac. The methods in these papers are explained one by one in <a href="#recent-tech">part 12</a>.</p>
 <h3>Stairs and height maps on the G1</h3>
 <ul class="src">
 <li>Jiang et al., "Omnidirectional Humanoid Locomotion on Stairs via Unsafe Stepping Penalty and Sparse LiDAR Elevation Mapping", IROS 2026, <a href="https://arxiv.org/abs/2603.07928">arxiv.org/abs/2603.07928</a>. G1 with a LiDAR height map, no body-speed input, 5 maps of history, and a human-motion style prior (AMP). A penalty for stepping with the foot over a stair edge. The closest to our setup.</li>
@@ -1267,9 +1856,10 @@ figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6p
 <li>Ren et al., "VB-Com: Learning Vision-Blind Composite Humanoid Locomotion Against Deficient Perception", Feb 2025, <a href="https://arxiv.org/abs/2502.14814">arxiv.org/abs/2502.14814</a>. G1 and H1. A seeing policy and a blind policy side by side; switches to blind when the map looks wrong.</li>
 <li>Sun et al., "Learning Humanoid Locomotion with World Model Reconstruction", Feb 2025, <a href="https://arxiv.org/abs/2502.16230">arxiv.org/abs/2502.16230</a>. Blind. Rebuilds the hidden state, including body speed, from a noisy history.</li>
 </ul>
+@@SEC12@@
 <p class="sub">Charts marked "illustration" are drawn to explain a method. They are not measured data. The script that draws the charts is <a href="img/make_techniques_plots.py">img/make_techniques_plots.py</a>.</p>"""
 for k, v in {
-    "@@OVERVIEW@@": t_overview(), "@@CURR@@": t_curriculum(), "@@STRICT@@": t_strict(), "@@ADR@@": t_adr(), "@@TEACH@@": d2, "@@RESUME@@": t_resume,
+    "@@SEC12@@": sec12, "@@OVERVIEW@@": t_overview(), "@@CURR@@": t_curriculum(), "@@STRICT@@": t_strict(), "@@ADR@@": t_adr(), "@@TEACH@@": d2, "@@RESUME@@": t_resume,
     "@@KERNELS@@": img("tech_kernels.png", "Bell-shaped reward curves for the pose terms", "Left: the new pose term for one joint. A loose width (knee) still pays when the joint is far from its normal angle; a tight width (hip roll) does not. Right: the stock term with its tight width pays almost nothing as soon as the joints are 0.1 rad off. Curves drawn from the formulas."),
     "@@STAND@@": img("tech_stand_tall.png", "The stand-tall reward against pelvis height", "The stand-tall term, drawn from the formula. The two marked heights are measured values: run F4 in its crouch, and the normal height on stairs."),
     "@@RUNS@@": img("tech_runs.png", "Strict pass rate by run, up and down", "Strict pass rate on 17.9 cm stairs. Up repeats over three seeds; down does not. X3 shows what happens when all robot errors are switched on at once."),
