@@ -81,6 +81,14 @@ v5 (every new switch is OFF by default; with none set, v5 = v4). Details and tes
                      iterations a and b (scale s): action-delay and scan-lag maximum lag x s (new episodes),
                      DR_SCAN_DROP x s, DR_SCAN_BLIND_P x s, DR_SCAN_POSE sigmas x s. Iteration = env step counter /
                      steps per iteration (restored on resume). Log Metrics/dr_scale.
+  GAIT=1             v6: gait clock (periodic leg phase, as Lee et al. 2020 but as an input and a reward, not a
+                     foot-path generator). Phase p = frac(GAIT_F x t), t = time in the episode, GAIT_F = 0.8 Hz
+                     (one cycle = one left and one right step, so 1.6 steps per second). Left foot should be on the
+                     ground for p < GAIT_STANCE (0.55), the right foot half a cycle later. Actor and critic get
+                     [sin 2 pi p, cos 2 pi p] x moving, moving = command |v|+|wz| >= 0.1 (clock stops = zeros when
+                     the command is still; then both feet should be down). Reward gait_contact (weight GAIT_W=1.0):
+                     share of the two feet whose ground contact matches the clock, in [0, 1]. Logs
+                     Metrics/gait_match. Swing height stays the stock foot_swing_height / foot_clearance terms.
   ADR=1              v6: automatic domain randomization (OpenAI 2019, Alg. 1), one range per robot error:
                      delay (motor command delay, 0..ADR_DELAY_MS=40), scan_lag (height grid age, 0..ADR_LAG_MS=100),
                      drop (share of grid cells holding an old value, 0..ADR_DROP=0.3), blind (grid strip from the
@@ -221,6 +229,10 @@ SCAN_DROP = float(E("DR_SCAN_DROP", "0.0"))
 SCAN_BLIND = _floats("DR_SCAN_BLIND")            # x0, x1 (m, body frame, yaw aligned, from the pelvis)
 SCAN_BLIND_P = float(E("DR_SCAN_BLIND_P", "1.0"))
 ADR = E("ADR", "0") == "1"
+GAIT = E("GAIT", "0") == "1"
+GAIT_F = float(E("GAIT_F", "0.8"))
+GAIT_STANCE = float(E("GAIT_STANCE", "0.55"))
+GAIT_W = float(E("GAIT_W", "1.0"))
 ADR_NAMES = ("delay", "scan_lag", "drop", "blind", "pose")
 ADR_DELAY_MS = float(E("ADR_DELAY_MS", "40"))
 ADR_LAG_MS = float(E("ADR_LAG_MS", "100"))
@@ -601,6 +613,33 @@ POSE_STD = ((r".*hip_pitch.*", 0.6), (r".*hip_roll.*", 0.15), (r".*hip_yaw.*", 0
             (r".*ankle_pitch.*", 0.4), (r".*ankle_roll.*", 0.15), (r".*waist_yaw.*", 0.2), (r".*waist_roll.*", 0.1),
             (r".*waist_pitch.*", 0.15), (r".*shoulder_pitch.*", 0.3), (r".*shoulder_roll.*", 0.2),
             (r".*shoulder_yaw.*", 0.2), (r".*elbow.*", 0.3), (r".*wrist.*", 0.4))
+
+
+def _gait_state(env):
+  """Phase in [0, 1) and moving flag (command not still) per robot."""
+  t = env.episode_length_buf.float() * env.step_dt
+  p = torch.frac(GAIT_F * t)
+  cmd = env.command_manager.get_command("twist")
+  moving = ((cmd[:, :2].norm(dim=1) + cmd[:, 2].abs()) >= 0.1).float()
+  return p, moving
+
+
+def gait_clock(env):
+  p, moving = _gait_state(env)
+  a = 2.0 * math.pi * p
+  return torch.stack((torch.sin(a), torch.cos(a)), dim=1) * moving[:, None]
+
+
+def gait_contact(env):
+  """Share of the two feet whose ground contact matches the clock (both down when the command is still)."""
+  p, moving = _gait_state(env)
+  want_l = p < GAIT_STANCE
+  want_r = torch.frac(p + 0.5) < GAIT_STANCE
+  want = torch.stack((want_l, want_r), dim=1) | (moving[:, None] < 0.5)
+  c = env.scene["feet_ground_contact"].data.found > 0          # [N, 2] left, right (site order)
+  r = (c == want).float().mean(dim=1)
+  env.extras["log"]["Metrics/gait_match"] = r.mean()
+  return r
 
 
 class normal_pose:
@@ -1333,6 +1372,12 @@ def make(play=False):
     for k in ("base_lin_vel", "base_ang_vel", "projected_gravity", "joint_pos", "joint_vel", "actions"):
       if k in at:
         at[k] = replace(at[k], history_length=OBS_HIST, flatten_history_dim=True)   # copy: the critic is unchanged
+  if GAIT:
+    for gname, g in cfg.observations.items():
+      if "base_ang_vel" in g.terms:
+        b0 = g.terms["base_ang_vel"]
+        g.terms["gait_clock"] = replace(b0, func=gait_clock, params={}, noise=None, history_length=0,
+                                        flatten_history_dim=True, scale=None)
   if SCAN_LAG is not None:
     dt_ms = cfg.sim.mujoco.timestep * cfg.decimation * 1000.0
     ADR_MS["dt"] = dt_ms
@@ -1394,6 +1439,8 @@ def make(play=False):
     cfg.rewards["pose"].func = straight_posture
   if DR_RAMP is not None or DR_GATE is not None or ADR:
     cfg.rewards["dr_ramp"] = Rew(func=dr_ramp, weight=1e-9, params={})   # bookkeeping only, returns 0
+  if GAIT:
+    cfg.rewards["gait_contact"] = Rew(func=gait_contact, weight=GAIT_W, params={})
   if POSE_W != 0.0:
     cfg.rewards["normal_pose"] = Rew(func=normal_pose, weight=POSE_W, params=P)
   if TORQ_W != 0.0:
@@ -1428,7 +1475,7 @@ def make(play=False):
           "waist_limit_w/margin_deg", (WAIST_LIMIT_W, WAIST_MARGIN_DEG), "straight_pose", STRAIGHT_POSE,
           "cmd_mix/t/stop/spin/v", (CMD_MIX, CMD_T, CMD_STOP, CMD_SPIN, CMD_V), "yaw_w/std2", (YAW_W, YAW_STD2),
           "track_std", TRACK_STD or "stock", "fixes knee_n/track_xy/ang_w", (KNEE_TERM_N, TRACK_XY, ANG_W or "w_track"), "toe_gap_w/h", (TOE_GAP_W, TOE_GAP_H),
-          "| v6 adr", (ADR, ADR_START_IT, ADR_TEST, ADR_M, ADR_STEP, ADR_T) if ADR else False, "dr_ramp_it", DR_RAMP, "dr_gate", DR_GATE, "pose_w/stand_scale", (POSE_W, POSE_STAND_SCALE), "torq_w", TORQ_W, "acc_w", ACC_W,
+          "| v6 gait", (GAIT_F, GAIT_STANCE, GAIT_W) if GAIT else False, "adr", (ADR, ADR_START_IT, ADR_TEST, ADR_M, ADR_STEP, ADR_T) if ADR else False, "dr_ramp_it", DR_RAMP, "dr_gate", DR_GATE, "pose_w/stand_scale", (POSE_W, POSE_STAND_SCALE), "torq_w", TORQ_W, "acc_w", ACC_W,
           "| v5 no_linvel", NO_LINVEL, "obs_hist", OBS_HIST, "act_delay_ms", ACT_DELAY, "scan_lag_ms", SCAN_LAG,
           "scan_pose/p", (SCAN_POSE, SCAN_POSE_P), "scan_drop", SCAN_DROP, "scan_blind/p", (SCAN_BLIND, SCAN_BLIND_P),
           "straight", STRAIGHT, flush=True)
