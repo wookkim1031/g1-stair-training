@@ -119,6 +119,15 @@ v5 (every new switch is OFF by default; with none set, v5 = v4). Details and tes
                      0.75,0.85,0.004. The gate value is not in the checkpoint: after a resume it climbs again from 0.
   ST_SHARE=s         share s of robots on new straight-stair columns (narrow with side drop or stringers/kerbs,
                      nosing, open risers, 2-step stage, long flights up to 17 rises), see the ST_* switches.
+v7 (every new switch is OFF by default; with none set, v7 = v5/v6).
+  FLIGHT_W=-5.0      no-jump penalty: 1 for every control step in which neither foot touches the ground, per second
+                     (so 1 s of flight costs |FLIGHT_W|; full-speed progress pays 3.2 per s). Walking always has one
+                     foot down, running and hopping do not. Logs Metrics/flight_share.
+  ARM_LOCK=1         the policy cannot move the arms: the action scale of every shoulder, elbow and wrist joint is
+                     set to 0, so their position targets stay at the default pose (the motors hold them there). The
+                     action vector keeps its size. Used in training and in the checks. Logs Metrics/arm_err_rad.
+  AIR_W=1.0          weight of the stock mjlab feet_air_time reward (0 in the stock G1 config): pays for swing phases
+                     between 0.05 and 0.5 s, i.e. real steps instead of foot chatter.
 Run: python stairs_goal_task.py G1-Stairs-Goal --env.scene.num-envs 2048 ...
 """
 import copy, json, math, os
@@ -198,6 +207,9 @@ POSE_W = float(E("POSE_W", "0.0"))
 POSE_STAND_SCALE = float(E("POSE_STAND_SCALE", "0.5"))
 TORQ_W = float(E("TORQ_W", "0.0"))
 ACC_W = float(E("ACC_W", "0.0"))
+FLIGHT_W = float(E("FLIGHT_W", "0.0"))
+ARM_LOCK = E("ARM_LOCK", "0") == "1"
+AIR_W = float(E("AIR_W", "0.0"))
 CMD_MIX = float(E("CMD_MIX", "0.0"))
 CMD_T = (float(E("CMD_T_MIN", "2.0")), float(E("CMD_T_MAX", "6.0")))
 CMD_STOP, CMD_SPIN = float(E("CMD_STOP", "0.15")), float(E("CMD_SPIN", "0.15"))
@@ -740,6 +752,40 @@ def torque_l2(env):
   v = (f ** 2).sum(dim=1)
   env.extras["log"]["Metrics/torque_rms_nm"] = (v.mean() / f.shape[1]).sqrt()
   return v
+
+
+def flight_pen(env):
+  c = env.scene["feet_ground_contact"].data.found > 0
+  v = (~c.any(dim=1)).float()
+  env.extras["log"]["Metrics/flight_share"] = v.mean()
+  return v
+
+
+class arm_lock:
+  """v7: zero action scale on the arm joints (targets stay at the default pose). Returns 0 (bookkeeping term)."""
+
+  def __init__(self, cfg, env):
+    robot = env.scene["robot"]
+    term = env.action_manager.get_term("joint_pos")
+    names = list(term.target_names)
+    idx = [i for i, n in enumerate(names) if any(k in n for k in ("shoulder", "elbow", "wrist"))]
+    sc = term._scale
+    if not torch.is_tensor(sc):
+      sc = torch.full((env.num_envs, len(names)), float(sc), device=env.device)
+    sc = sc.clone(); sc[:, idx] = 0.0
+    term._scale = sc
+    self.arm = torch.tensor([any(k in n for k in ("shoulder", "elbow", "wrist")) for n in robot.joint_names],
+                            device=env.device)
+    self.ref = robot.data.default_joint_pos.clone()
+    print("ARM_LOCK joints", [names[i] for i in idx], flush=True)
+
+  def __call__(self, env):
+    d = env.scene["robot"].data.joint_pos - self.ref
+    env.extras["log"]["Metrics/arm_err_rad"] = d[:, self.arm].abs().mean()
+    return torch.zeros(env.num_envs, device=env.device)
+
+  def reset(self, env_ids):
+    pass
 
 
 def joint_acc_l2(env):
@@ -1530,6 +1576,12 @@ def make(play=False):
     cfg.rewards["torque"] = Rew(func=torque_l2, weight=TORQ_W, params={})
   if ACC_W != 0.0:
     cfg.rewards["joint_acc"] = Rew(func=joint_acc_l2, weight=ACC_W, params={})
+  if FLIGHT_W != 0.0:
+    cfg.rewards["flight"] = Rew(func=flight_pen, weight=FLIGHT_W, params={})
+  if ARM_LOCK:
+    cfg.rewards["arm_lock"] = Rew(func=arm_lock, weight=1e-9, params={})
+  if AIR_W != 0.0:
+    cfg.rewards["air_time"].weight = AIR_W
   if YAW_W != 0.0:
     cfg.rewards["track_yaw_rate"] = Rew(func=yaw_rate_track, weight=YAW_W, params=P)
   if TRACK_STD:
