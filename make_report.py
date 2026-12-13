@@ -2503,7 +2503,7 @@ brain += """
 <tr><td>1. Spatial memory interface</td><td>questions the deciding layer can call: where am I, where is a thing, what is around me or a place, path to a place, can I reach it</td><td>localiser, hall map and twin, open-vocabulary map, scene query, face recognition, path planner</td></tr>
 <tr><td>2. Map picture as scratchpad</td><td>a top-down picture of the hall with the robot, found objects and the planned path, which the model looks at and marks</td><td>hall map, step 1</td></tr>
 <tr><td>3. Spatial test in the twin</td><td>perspective questions in the hall, search for hidden objects, the shortcut back after a winding walk; each with and without the spatial layer</td><td>twin, step 1 and 2</td></tr></table>
-<p class="sub">Status: step 1 started 13 December.</p>
+<p class="sub">Status 13 December: step 1 is built: six tools (where am I, where is, what is around, path to, can reach, perspective), 7 named places, 204 objects from the hall scan (people are never stored), paths on the permanent floor map in 2 to 40 ms, 33 of 33 geometry checks passed. Not yet connected to the live position of the robot or to the deciding layer.</p>
 """
 page("brain.html", "brain, architecture idea", brain)
 # ---------------- camera-only page: can pictures replace the depth camera on stairs? (13 Dec)
