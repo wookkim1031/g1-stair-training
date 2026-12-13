@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("next.html", "Next: what to train"), ("ideas.html", "Ideas: agent team"), ("grail.html", "Motion data: GRAIL"), ("brain.html", "Brain: architecture idea")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("next.html", "Next: what to train"), ("ideas.html", "Ideas: agent team"), ("grail.html", "Motion data: GRAIL"), ("brain.html", "Brain: architecture idea"), ("camera.html", "Camera only: stair check")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -2487,3 +2487,46 @@ brain += """
 <li><b>Two ideas to take over directly</b>: the memory folder of notes and code that grows with experience, and using a failed motion as a measurement (the paper's agent finds a hidden shelf from where its arm got blocked).</li></ul>
 """
 page("brain.html", "brain, architecture idea", brain)
+# ---------------- camera-only page: can pictures replace the depth camera on stairs? (13 Dec)
+camp = """<h1>Camera only: can pictures replace the depth camera?</h1>
+<p class="sub">13 December. Two checks on the real stair of the hall, no training.</p>
+<h2>The question</h2>
+<p>Cars that drive on cameras alone build a 3D picture of the road from plain images. If a model can do that for the G1, the robot would not need a depth camera: it could learn from, and be simulated with, pictures only. Stairs are the hard case: a foot needs to know a step's height and edge to about 2 cm, a car only needs metres.</p>
+<h2>Data and model</h2>
+<ul><li><b>Photos:</b> 40 photos of the hall's gallery stair from the hall scan. Each has a colour picture, a depth picture from an active stereo depth camera (the same principle as the G1's head camera) and the exact camera position.</li>
+<li><b>The stair:</b> steel grating, 17 steps, rise 17.9 cm according to the hall model.</li>
+<li><b>Picture-only model:</b> MoGe-2 (ViT-L, <a href="https://github.com/microsoft/MoGe">code</a>; weights CC BY-NC-SA 4.0). It turns one colour picture into depth in metres. Run once with the lens data given, once guessing the lens too.</li>
+<li>All points are placed in the hall with the known camera positions, so only the depth differs between the methods.</li></ul>
+<h2>Check 1: picture-only depth on its own</h2>
+<img src="img/mono/side_views.png" alt="side views of the stair" style="max-width:100%">
+<p class="sub">The stair from the side, all 40 photos together. Top: depth camera. Middle: picture only, lens known. Bottom: the same with the distance corrected per photo.</p>
+<table><tr><th></th><th>Distance off against the depth camera</th><th>Point distance from the depth camera, 0.5 to 1.5 m away (median)</th><th>Same, all distances</th></tr>
+<tr><td>Picture only, lens known</td><td>about 1 % in the median photo, but −9 % to +6 % between photos</td><td>14 cm</td><td>24 cm</td></tr>
+<tr><td>Same, distance corrected per photo</td><td>(corrected)</td><td>8 cm</td><td>15 cm</td></tr>
+<tr><td>Picture only, lens guessed</td><td>8 % too close in the median photo, −18 % to +2 %</td><td>20 cm</td><td>32 cm</td></tr></table>
+<ul><li><b>Shape is good:</b> the picture-only model draws clean steps and the side beam; the depth camera is blurred by the grating.</li>
+<li><b>Distance is the weak point:</b> up to about 7 % per photo, about 10 cm at 1.5 m. Because every photo is off by a different amount, the pooled view shows the stair lines doubled.</li>
+<li><b>Lens data matters:</b> without it all errors grow.</li></ul>
+<h2>Check 2: distance fixed from the floor, no depth camera</h2>
+<p>A robot knows its camera's height and tilt above the floor (from its legs and its IMU). So each photo's picture-only depth was scaled so that the visible floor lands where it must. The depth camera was used only to judge the result.</p>
+<table><tr><th>Measure</th><th>Result</th></tr>
+<tr><td>Floor-based scale against the depth camera's scale</td><td>1.9 % apart in the median photo; more than 5 % apart in 10 of 40 photos (worst 26 %), mostly where little bare floor is visible</td></tr></table>
+<h3>Step height from one photo (what one look of the robot gives)</h3>
+<table><tr><th></th><th>Median rise</th><th>Middle 80 % of photos</th><th>Photos within 2 cm of 17.9 cm</th></tr>
+<tr><td>Picture only, floor-corrected</td><td>17.5 cm</td><td>12 to 19.7 cm</td><td>54 %</td></tr>
+<tr><td>Depth camera</td><td>19.5 cm</td><td>13.8 to 24.5 cm</td><td>24 %</td></tr></table>
+<ul><li>On this grating stair, one picture-only look gives the step height better than one depth-camera look.</li>
+<li>Neither is footstep-accurate from one look: single step heights are off by several centimetres, and some photos miss steps.</li>
+<li>Points of the two methods stay 15 to 20 cm apart even where the scale agrees. Part of that is the depth camera's own blur on the grating, so it overstates the picture model's error.</li></ul>
+<h2>What it means</h2>
+<ul><li><b>Camera only is plausible for stairs</b> if the robot does what walking robots already do: combine many looks into a height map while walking, with the scale fixed from its own known camera height. One look alone is not enough, from either sensor.</li>
+<li>The depth camera and the LiDAR then become teachers during training and a safety check, not the main input.</li>
+<li>For simulation: learned pictures can be laid on top of the physics engine; the contact of the foot with the step still comes from physics.</li></ul>
+<h2>Limits</h2>
+<ul><li>Photos come from a hand-held scan camera standing still, not from the G1's head camera while walking.</li>
+<li>No exact measurement of each step; 17.9 cm comes from the hall model, the depth camera itself gives about 19 cm when all photos are pooled.</li>
+<li>One stair, one model, one day's light.</li></ul>
+<h2>Next test</h2>
+<p>Run the same on the G1's own head camera while it walks towards the stair, fuse the looks into a height map, and compare step heights and edges with the LiDAR map.</p>
+"""
+page("camera.html", "camera only", camp)
