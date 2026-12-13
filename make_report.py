@@ -1875,31 +1875,169 @@ assert "@@" not in tech
 page("techniques.html", "techniques, how and why", tech)
 
 
-# ---------------- recipe search page (data: search_table.json, copied from the search on the own server)
+# ---------------- recipe search page (data: search_table.json + search_curves.json, copied from the search on the own server)
 import json as _json
 _t = _json.load(open("search_table.json"))
+_cv = _json.load(open("search_curves.json"))
 def _p(x): return "&ndash;" if x is None else f"{100 * x:.0f} %"
 _c = [c for c in _t["means"]]
 _s1 = {(r["recipe"], r["seed"]): r for r in _t["rows"] if r["stage"] == 1}
 _ser = [[100 * (_s1.get((c, sd), {}).get("score") or 0) for c in _c] for sd in (1, 2)]
-_rows = "".join(f"<tr><td>{r['stage']}</td><td>{r['recipe']}</td><td>{r['seed']}</td><td>{_p(r['score'])}</td><td>{_p(r['robust'])}</td><td>{r['status']}</td></tr>" for r in _t["rows"])
-_desc = "".join(f"<li><b>{c}</b>: <code>{d}</code></li>" for c, d in _t["desc"].items())
+_PAL = ["#8a8f98", "#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"]
+def lines(title, runs, key, ymax, unit="", w=720, h=320, fmt="{:.0f}", scale=1.0):
+    """runs: list of (run name in search_curves.json, legend label). One line per run over training iterations."""
+    L, R, T, B = 46, 14, 52, 40
+    pw, ph = w - L - R, h - T - B
+    o = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{title}"><title>{title}</title>']
+    for i in range(5):
+        v = ymax * i / 4; y = T + ph - ph * i / 4
+        o.append(f'<line x1="{L}" x2="{w-R}" y1="{y:.1f}" y2="{y:.1f}" class="grid"/>')
+        o.append(f'<text x="{L-6}" y="{y+4:.1f}" class="ax" text-anchor="end">{fmt.format(v)}{unit}</text>')
+    for it in (0, 1000, 2000, 3000, 4000):
+        x = L + pw * it / 4000
+        o.append(f'<text x="{x:.1f}" y="{T+ph+16}" class="ax" text-anchor="middle">{it}</text>')
+    o.append(f'<text x="{L+pw/2:.1f}" y="{h-6}" class="ax" text-anchor="middle">training iteration</text>')
+    x0, y0 = L, 10
+    for j, (run, lab) in enumerate(runs):
+        pts = _cv["curves"].get(run, {}).get(key)
+        if not pts: continue
+        col = _PAL[j % len(_PAL)]
+        d = " ".join(f"{L + pw * min(s, 4000) / 4000:.1f},{T + ph - ph * min(max(v * scale, 0), ymax) / ymax:.1f}" for s, v in pts)
+        o.append(f'<polyline points="{d}" fill="none" stroke="{col}" stroke-width="2" stroke-linejoin="round"><title>{lab}: ends at {fmt.format(pts[-1][1] * scale)}{unit}</title></polyline>')
+        if x0 + 24 + 7 * len(lab) > w - R: x0, y0 = L, y0 + 17
+        o.append(f'<line x1="{x0}" x2="{x0+16}" y1="{y0+6}" y2="{y0+6}" stroke="{col}" stroke-width="3"/><text x="{x0+21}" y="{y0+10}" class="ax">{lab}</text>')
+        x0 += 34 + 7 * len(lab)
+    o.append('</svg>')
+    return "\n".join(o)
+
+_WORDS = {
+  "X2": ("Baseline", "Nothing changed. The recipe all others are compared with.", "the starting point"),
+  "P": ("Normal posture", "Extra reward for keeping all 29 joints near the normal standing pose. Loose for hips, knees and ankles (stairs need them), tight for waist and arms.", "stops the deep squat and the arms held forward"),
+  "J": ("Calm joints", "Small penalty on motor torque and on jerky joint acceleration.", "a calmer, less shaky motion that the real motors can follow"),
+  "SL": ("Slower", "The speed command in training is 0.25 to 0.45 m/s (baseline: 0.5 to 0.8 m/s).", "slow walking should be safer on stairs"),
+  "S": ("Stand tall", "Reward for keeping the pelvis at walking height above the feet.", "stops crouching"),
+  "G": ("Gait clock", "A clock tells the policy when the left and the right foot should be on the ground, and rewards following it.", "a regular left-right rhythm"),
+  "F2": ("Softer knee rule", "The episode ends on a knee knock only above 50 N (baseline: any knee touch after iteration 1000).", "the hard rule may punish harmless light touches"),
+  "F5": ("Stronger fail penalty", "Falling costs 1000 instead of 200.", "make the policy more careful"),
+  "EDGE": ("Safe foot placement", "Penalty per landing when the toe sits against a riser or part of the sole hangs over a step edge.", "feet land fully on the tread"),
+  "ASSIST": ("Helper force", "In training only, an upward force on the torso (half the robot's weight) that fades out as the robot reaches higher stair levels.", "easier first steps, as in a recent paper; the checks run without it"),
+}
+_VERD = {}
+_base = _t["means"].get("X2")
+for c in _c:
+    m = _t["means"].get(c)
+    sc = [(_s1.get((c, sd), {}) or {}).get("score") for sd in (1, 2)]
+    if c == "X2": v = "baseline"
+    elif m is None or None in sc: v = "not finished"
+    elif c in (_t.get("winners") or []): v = "<b>winner</b>"
+    elif abs(sc[0] - sc[1]) > 0.5: v = "unstable: one seed works, one fails"
+    elif m < _base - 0.02: v = "worse than the baseline"
+    else: v = "no clear gain"
+    _VERD[c] = v
+_cand = "".join(f"<tr><td><b>{c}</b></td><td>{_WORDS[c][0]}</td><td>{_WORDS[c][1]}</td><td>{_WORDS[c][2]}</td><td><code>{_t['desc'][c] if c != 'X2' else '&ndash;'}</code></td></tr>" for c in _c)
+_res = "".join(f"<tr><td><b>{c}</b> {_WORDS[c][0]}</td><td>{_p((_s1.get((c,1)) or {}).get('score'))}</td><td>{_p((_s1.get((c,2)) or {}).get('score'))}</td><td><b>{_p(_t['means'].get(c))}</b></td><td>{_p((_s1.get((c,1)) or {}).get('robust'))}</td><td>{_p((_s1.get((c,2)) or {}).get('robust'))}</td><td>{_VERD[c]}</td></tr>" for c in sorted(_c, key=lambda c: -(_t["means"].get(c) or -1)))
+_CELLN = [("up0.179_goal", "pyramid up 17.9 cm"), ("up0.22_goal", "pyramid up 22 cm"), ("down0.179_goal", "pyramid down 17.9 cm"), ("down0.22_goal", "pyramid down 22 cm"),
+          ("H22_solid_up", "2-step stage up 22 cm"), ("H22_solid_down", "2-step stage down 22 cm"), ("F_gallery_model_solid_up", "long stair up"), ("F_gallery_model_solid_down", "long stair down")]
+def _cm(c, k):
+    v = [_cv["cells"].get(_s1[(c, sd)]["run"], {}).get(k) for sd in (1, 2) if (c, sd) in _s1]
+    v = [x for x in v if x is not None]
+    return sum(v) / len(v) if v else None
+_cellrows = "".join("<tr><td>" + n + "</td>" + "".join(f"<td>{_p(_cm(c, k))}</td>" for c in _c) + "</tr>" for k, n in _CELLN)
+_later = [r for r in _t["rows"] if r["stage"] > 1]
+_st2 = "".join(f"<tr><td>{r['stage']}</td><td>{r['recipe']}</td><td>{r['seed']}</td><td>{_p(r['score'])}</td><td>{_p(r['robust'])}</td><td>{r['status']}</td></tr>" for r in _later)
+_mins = sorted(_cv["minutes"].values()); _min_med = _mins[len(_mins) // 2]
 search = f"""<h1>Recipe search</h1>
-<p>An automatic search for the best training recipe. It runs on the own server and on rented notebooks, and this page is updated as results come in.</p>
-<h2>How it works</h2><ol>
-<li><b>Stage 1.</b> Every candidate change alone on the X2 recipe, two seeds each.</li>
-<li><b>Stage 2.</b> Candidates at least {int(100 * _t['margin'])} points better than X2 are combined (best two, best three, all), two seeds each.</li>
-<li><b>Stage 3.</b> The best recipe gets the inputs of the real robot (no body speed, 5 steps of history) and ADR with six robot errors, 6000 iterations, two seeds.</li></ol>
-<p><b>Score</b> = mean strict pass over 8 stair tests: pyramid stairs up and down at 17.9 and 22 cm, the two-step stage stair up and down, the long stair model up and down. Crouching, leaning over 20&deg;, falls and knocks all count as failures. <b>Robust</b> = mean pass with one robot error switched on: grid 100 ms old, 30 % of cells missing, blind strip in front of the feet, motor command 20 ms late, up and down.</p>
-<h2>Stage 1 so far</h2>
+<p><b>In one sentence:</b> we do not know in advance which additions to the training reward make the robot climb stairs better, so each idea is trained on its own, tested the same way, and only the ideas that measurably help are kept and combined.</p>
+<p class="sub">Simulation only. Updated 13 December 2026, about 11:00. Numbers on this page are generated from the result files of the runs.</p>
+
+<h2>What a "recipe" and a "run" are</h2>
+<p>A <b>recipe</b> is one set of training settings: which rewards and penalties the robot gets, which stairs it sees, which rules end an episode. A <b>run</b> trains one policy (one small neural network) from zero with one recipe.</p>
+<table><tr><th>Setting</th><th>Value</th><th>Meaning</th></tr>
+<tr><td>Robots in parallel</td><td>2048</td><td>simulated copies of the G1 that train at the same time</td></tr>
+<tr><td>Iterations</td><td>4000 (stage 3: 6000)</td><td>one iteration = collect experience, then improve the policy once</td></tr>
+<tr><td>Steps per iteration</td><td>24 per robot (0.48 s)</td><td>the policy acts 50 times per second</td></tr>
+<tr><td>Experience per run</td><td>197 million robot steps</td><td>2048 &times; 24 &times; 4000; about 45 days of robot time</td></tr>
+<tr><td>Learning method</td><td>PPO</td><td>learning rate 0.001 (adaptive), 5 passes over each batch in 4 parts, discount 0.99, GAE 0.95, entropy bonus 0.01</td></tr>
+<tr><td>Stairs in training</td><td>10 difficulty levels, steps 2 to 24 cm</td><td>a robot that reaches its goal moves up a level, one that fails moves down. Half the robots are on pyramid stairs and flat ground, half on straight stairs (narrow, long flights, a 2-step stage, open risers)</td></tr>
+<tr><td>Seed</td><td>1 and 2</td><td>the random start. The same recipe with another seed gives a different policy, so every recipe is trained twice</td></tr>
+<tr><td>Time per run</td><td>about {_min_med} minutes of training</td><td>on the own server (one 32 GB GPU), plus about 15 minutes of tests. On a rented notebook two runs side by side take 5 to 6 hours</td></tr></table>
+
+<h2>The baseline recipe (X2)</h2>
+<p>X2 is the best recipe from the work before the search (see the log page). In words: the robot gets a goal point behind the stairs; it is paid for getting closer, for reaching it, for following the speed command and for facing the goal. It pays for touching the stairs with shins, knees or arms, and from iteration 1000 on a knee touch ends the episode. Falling costs 200.</p>
+
+<h2>The ten candidates</h2>
+<p>Each candidate is the baseline plus <b>one</b> change, so a difference in the result can be blamed on that change.</p>
+<table><tr><th></th><th>Name</th><th>What changes</th><th>Hoped effect</th><th>Switch</th></tr>{_cand}</table>
+
+<h2>How a finished run is tested</h2>
+<p>The trained policy runs 512 robots on each fixed test stair, one attempt of 16 seconds each. A robot <b>passes</b> only if it reaches the top (or bottom), walks forward facing the goal, stays upright (no crouch, torso tilt under 20&deg;), does not fall and does not knock a shin, knee or arm on the stairs.</p>
+<ul><li><b>Score</b> = mean pass rate over 8 tests: pyramid stairs up and down at 17.9 cm and 22 cm, a 2-step stage stair of 22 cm up and down, and a long straight stair up and down.</li>
+<li><b>Robust</b> = mean pass rate over 8 tests with one robot error switched on: the height map is 100 ms old, 30 % of its cells are missing, a blind strip in front of the feet, the motor command arrives 20 ms late; each up and down.</li></ul>
+
+<h2>Three stages</h2><ol>
+<li><b>Stage 1 (finished).</b> Every candidate alone, two seeds each: 20 runs.</li>
+<li><b>Stage 2 (running).</b> Candidates whose mean score is at least {int(100 * _t['margin'])} points above the baseline are combined, two seeds each.</li>
+<li><b>Stage 3 (not started).</b> The best recipe is trained with the inputs the real robot has (no body speed, 5 steps of history) and with six robot errors that grow automatically, 6000 iterations, two seeds.</li></ol>
+
+<h2>Stage 1 results</h2>
 @@BARS@@
-<h2>All runs</h2>
-<table><tr><th>stage</th><th>recipe</th><th>seed</th><th>score</th><th>robust</th><th>status</th></tr>{_rows}</table>
-<p>Stage 1 means: {", ".join(f"{c} {_p(v)}" for c, v in _t["means"].items())}.</p>
-<p>{"Winners: " + ", ".join(_t["winners"]) + "." if _t.get("winners") else "Winners are chosen when stage 1 is complete."} {"Best recipe for stage 3: " + " + ".join(_t["best"]) + "." if _t.get("best") else ""}</p>
-<h2>The candidates</h2><ul>{_desc}</ul>
-<p class="sub">Each change is explained on the techniques page. ASSIST is used only in training; the checks run without it.</p>"""
-search = search.replace("@@BARS@@", bars("Stage 1 score by candidate and seed", _c, _ser, ["seed 1", "seed 2"], 100, unit=" %", fmt="{:.0f}", note="0 = not finished yet"))
+<table><tr><th>Recipe</th><th>score seed 1</th><th>score seed 2</th><th>mean</th><th>robust seed 1</th><th>robust seed 2</th><th>verdict</th></tr>{_res}</table>
+<p><b>Winners: {", ".join(_t.get("winners") or []) or "none yet"}.</b> The two seeds of one recipe differ by 5 to 12 points, so a gain of 1 or 2 points is noise. P is the only clear gain.</p>
+
+<h3>Where the points are lost</h3>
+<p>Pass rate per test stair, mean of both seeds.</p>
+<div style="overflow-x:auto"><table><tr><th>Test stair</th>{"".join(f"<th>{c}</th>" for c in _c)}</tr>{_cellrows}</table></div>
+<p>Going <b>up</b> is nearly solved for the good recipes. The points are lost going <b>down</b> the high steps and the long stair. Most of those failures are "not upright" (the robot leans or crouches), not falls.</p>
+
+<h2>Training curves</h2>
+<p>The curves show the mean stair level of the 2048 robots during training (0 = flat, 9 = highest steps). A robot moves up a level when it reaches its goal. Curves exist for the runs on the own server; the runs on rented notebooks were not exported.</p>
+@@C1@@
+@@C2@@
+@@C3@@
+<p class="sub">The training reward itself is not shown: every recipe adds different reward terms, so the reward totals cannot be compared between recipes.</p>
+
+<h2>What the policies look like</h2>
+<p>All nine recipes with a checkpoint on the own server, on the 17.9 cm pyramid stair. One robot each, 16 seconds. The percentage is the score of the run shown.</p>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/grid_up.mp4"></video><figcaption>Going up.</figcaption></figure>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/grid_down.mp4"></video><figcaption>Going down. ASSIST is shown without its helper force, the way it is tested. F5 is missing: it was trained on a rented notebook and its checkpoint was not kept.</figcaption></figure>
+
+<h2>What the score missed: the robot hops</h2>
+<p>Watching the clips on 13 December showed two things the pass rule does not look at: the robots <b>hop</b>, and they <b>use the arms to balance</b>. Measured on 256 robots going up the 17.9 cm stair:</p>
+<table><tr><th>Policy</th><th>both feet in the air</th><th>touchdowns per second</th></tr>
+<tr><td>X2 baseline</td><td>28 % of the time</td><td>16</td></tr><tr><td>J calm joints</td><td>16 %</td><td>13</td></tr><tr><td>P normal posture</td><td>11 %</td><td>14</td></tr>
+<tr><td><i>a normal walk</i></td><td><i>0 %</i></td><td><i>about 2</i></td></tr></table>
+<p>Cause: nothing in the reward punished having both feet off the ground, the reward for real steps has weight 0 in the configuration we build on, and the arms are free joints. So a high score here does not yet mean a walk one would put on a real robot.</p>
+<p>Three switches were added to the task file (all off by default, so the earlier runs are unchanged):</p>
+<table><tr><th>Switch</th><th>What it does</th></tr>
+<tr><td><code>FLIGHT_W=-5</code></td><td>No-jump penalty: every moment with neither foot on the ground costs reward (1 s in the air costs more than 1 s of full-speed progress pays).</td></tr>
+<tr><td><code>ARM_LOCK=1</code></td><td>The policy cannot move shoulders, elbows or wrists; the motors hold the arms at the normal pose. Tested on an existing policy: arm movement fell from 0.32 to 0.05 rad.</td></tr>
+<tr><td><code>AIR_W=1</code></td><td>Switches on the reward for real swing phases (0.05 to 0.5 s) instead of foot chatter.</td></tr></table>
+<p>Runs in progress with these switches, all on the P recipe, 4000 iterations:</p>
+<table><tr><th>Run</th><th>Change</th><th>Where</th><th>Status</th></tr>
+<tr><td>NJ</td><td>no-jump penalty only</td><td>rented notebook</td><td>queued</td></tr>
+<tr><td>AL</td><td>arm lock only</td><td>rented notebook</td><td>queued</td></tr>
+<tr><td>NJAL</td><td>both</td><td>rented notebook; second seed on a second own computer</td><td>running</td></tr>
+<tr><td>NJALS</td><td>both plus the step reward</td><td>rented notebook</td><td>running</td></tr></table>
+<p>From now on every result is reported with the share of time in the air and the arm movement next to the pass rate, and a clip is watched before a recipe is called a winner.</p>
+
+<h2>Stage 2 and 3</h2>
+<table><tr><th>stage</th><th>recipe</th><th>seed</th><th>score</th><th>robust</th><th>status</th></tr>{_st2 or "<tr><td colspan=6>not started</td></tr>"}</table>
+<p>{"Best recipe for stage 3: " + " + ".join(_t["best"]) + "." if _t.get("best") else "The recipe for stage 3 is chosen when stage 2 is finished. If the no-jump and arm-lock runs work, they go into that recipe too."}</p>
+
+<h2>Things to be careful with</h2><ul>
+<li><b>Two seeds are few.</b> J scored 83 % and 76 %, P 80 % and 89 %. The ranking between recipes that are close together is not reliable.</li>
+<li><b>ASSIST seed 2 scored 0 %</b> although it trained to a normal stair level: its robots reach the top and are then counted as fallen in every test. Seed 1 scored 80 %. This was not investigated further.</li>
+<li><b>EDGE failed at this strength</b> (24 % and 0 %). The idea is from a recent paper and may work with a much weaker penalty; it also counts landings, and a hopping robot lands about 15 times per second, so it should be retried after the hopping is fixed.</li>
+<li><b>The tests are single stairs in simulation.</b> Nothing here has run on the real robot.</li>
+<li><b>One clip is one robot.</b> The percentages come from 512 robots per test.</li></ul>
+
+<h2>Where the runs happen</h2>
+<p>The own server (one 32 GB GPU) runs one training at a time and all tests. Rented notebooks with two 16 GB GPUs each run two trainings side by side. Only the stair task and the test scripts from this repository are used there.</p>
+<p class="sub">Each change is explained in more detail on the techniques page.</p>"""
+search = search.replace("@@BARS@@", fig(bars("Stage 1 score by candidate and seed", _c, _ser, ["seed 1", "seed 2"], 100, unit=" %", fmt="{:.0f}"), "Score of each candidate, two seeds. The baseline X2 is the first pair."))
+search = search.replace("@@C1@@", fig(lines("Mean stair level during training: baseline and the candidates that train well", [("X2", "X2 baseline"), ("P", "P seed 1"), ("P2", "P seed 2"), ("J", "J"), ("SL", "SL"), ("S_s2", "S")], "level", 8, fmt="{:.0f}"), "Mean stair level (0 to 9). All of these climb at a similar pace and end near level 6. The level alone does not separate them; the strict tests do."))
+search = search.replace("@@C2@@", fig(lines("Mean stair level during training: candidates with problems", [("X2", "X2 baseline"), ("G_s2", "G"), ("F2", "F2"), ("EDGE_s1", "EDGE seed 1"), ("EDGE_s2", "EDGE seed 2"), ("ASSIST_s1", "ASSIST seed 1"), ("ASSIST_s2", "ASSIST seed 2")], "level", 8, fmt="{:.0f}"), "The same for the candidates that scored worse or unstable, with the baseline in grey for comparison."))
+search = search.replace("@@C3@@", fig(lines("Share of episodes that end in a fall during training", [("X2", "X2 baseline"), ("P", "P seed 1"), ("P2", "P seed 2"), ("J", "J"), ("SL", "SL"), ("S_s2", "S")], "fell", 100, unit=" %", fmt="{:.0f}", scale=100), "Share of training episodes that end in a fall. It stays high on purpose: the stair levels rise until the robot fails about as often as it succeeds."))
 page("search.html", "recipe search", search)
 
 

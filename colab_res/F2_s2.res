@@ -1,0 +1,16 @@
+up0.179_goal 0.996
+up0.22_goal 0.992
+down0.179_goal 0.793
+down0.22_goal 0.521
+H22_solid_up 0.934
+H22_solid_down 0.699
+F_gallery_model_solid_up 0.791
+F_gallery_model_solid_down 0.432
+B_lag100_up 0.805
+B_dropground0.3_up 0.453
+B_blind0-0.3_up 0.0
+D_delay20_up 0.814
+B_lag100_dn 0.631
+B_dropground0.3_dn 0.268
+B_blind0-0.3_dn 0.461
+D_delay20_dn 0.408
