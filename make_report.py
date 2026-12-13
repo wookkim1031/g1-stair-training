@@ -1930,7 +1930,7 @@ for c in _c:
     if c == "X2": v = "baseline"
     elif m is None or None in sc: v = "not finished"
     elif c in (_t.get("winners") or []): v = "<b>winner</b>"
-    elif abs(sc[0] - sc[1]) > 0.5: v = "unstable: one seed works, one fails"
+    elif abs(sc[0] - sc[1]) > 0.5: v = "one seed fails the test by squatting at the goal (see below)"
     elif m < _base - 0.02: v = "worse than the baseline"
     else: v = "no clear gain"
     _VERD[c] = v
@@ -2026,7 +2026,7 @@ search = f"""<h1>Recipe search</h1>
 
 <h2>Things to be careful with</h2><ul>
 <li><b>Two seeds are few.</b> J scored 83 % and 76 %, P 80 % and 89 %. The ranking between recipes that are close together is not reliable.</li>
-<li><b>ASSIST seed 2 scored 0 %</b> although it trained to a normal stair level: its robots reach the top and are then counted as fallen in every test. Seed 1 scored 80 %. This was not investigated further.</li>
+<li><b>ASSIST seed 2 scored 0 %, and that number is misleading.</b> Its robots do not fall over (0 % real falls) and 99.8 % reach the top at normal walking height. They fail because they sink into a deep squat once they stop at the goal: the pelvis drops below 0.40 m for more than half a second, which the test counts as a collapse. Seed 1 also squats at the goal, but less deeply (0.49 to 0.54 m), so it mostly passes. So ASSIST walks well and stands badly; the 0 % describes the stop, not the climb. A posture or stand-tall reward should remove it.</li>
 <li><b>EDGE failed at this strength</b> (24 % and 0 %). The idea is from a recent paper and may work with a much weaker penalty; it also counts landings, and a hopping robot lands about 15 times per second, so it should be retried after the hopping is fixed.</li>
 <li><b>The tests are single stairs in simulation.</b> Nothing here has run on the real robot.</li>
 <li><b>One clip is one robot.</b> The percentages come from 512 robots per test.</li></ul>
