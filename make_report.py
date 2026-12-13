@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("next.html", "Next: what to train"), ("brain.html", "Brain: architecture idea")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("next.html", "Next: what to train"), ("ideas.html", "Ideas: agent team"), ("brain.html", "Brain: architecture idea")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -2212,6 +2212,49 @@ nextp = _nx_css + """<h1>What to train next: a plan for a large run</h1>
 <tr><td>7</td><td>C1, C2, C3</td><td>medium to large</td><td>not started</td></tr></table>
 <p class="sub">The methods named here are explained with formulas and pictures on the techniques page (part 12). Numbers from papers were read from the web versions and should be checked against the papers before they are cited.</p>"""
 page("next.html", "what to train next", nextp)
+
+
+# ---------------- ideas page: creative ideas from an agent team (13 Dec 2026)
+def _md(s):
+    import re as _r
+    out=[]; depth=0
+    def inl(x):
+        x=H.escape(x); x=_r.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", x); x=_r.sub(r"`(.+?)`", r"<code>\1</code>", x); return x
+    def close(to):
+        nonlocal depth
+        while depth>to: out.append("</ul>"); depth-=1
+    for l in s.split("\n"):
+        m=_r.match(r"^(\s*)- (.*)", l)
+        if m:
+            d=len(m.group(1))//2+1
+            while depth<d: out.append("<ul>"); depth+=1
+            close(d); out.append("<li>"+inl(m.group(2))+"</li>"); continue
+        close(0)
+        if l.startswith("### "): out.append("<h3>"+inl(l[4:])+"</h3>")
+        elif l.startswith("## "): out.append("<h2>"+inl(l[3:])+"</h2>")
+        elif l.strip(): out.append("<p>"+inl(l)+"</p>")
+    close(0); return "\n".join(out)
+_ia = _json.load(open("ideas_all.json"))
+_lens = {"body":"how people and animals learn it","assets":"what only we have","curriculum":"where and in which order robots practise","signal":"the learning signal","perception":"what the policy sees","contrarian":"questioning the premises"}
+_rows = "".join(f"<tr><td>{x['mean']}</td><td>{_lens.get(x['lens'],x['lens'])}</td><td><b>{H.escape(x['title'])}</b><br><span class='sub'>{H.escape(x['idea'])}</span></td></tr>" for x in _ia)
+ideasp = """<h1>Creative ideas: what an agent team proposed</h1>
+<p><b>This page is a list of ideas, not results.</b> On 13 December 2026 the plan on the "Next" page was judged too safe: it follows the textbook route (a teacher with perfect inputs, then a student with real sensors) and adds penalties against hopping. The papers on the techniques page each had one idea of their own. So a team of ten language-model agents was asked for ideas of that kind.</p>
+<h2>How the team worked</h2><ol>
+<li><b>Six thinkers</b> worked alone, each from a different angle: how people and animals learn stairs; what can be built only with the things we already have; where and in which order robots practise; the learning signal; what the policy sees; and one that questions the premises. They read the recipe search, the techniques page and the "Next" page. Together they gave 42 ideas.</li>
+<li><b>Three critics</b> scored every idea from 1 to 5: one against our own measurements and whether a cheap test exists, one for novelty against the papers, one for whether it would really move the walking numbers (time in the air, touchdowns per second, going down 22 cm).</li>
+<li><b>An editor</b> merged the 16 best-scored ideas into the shortlist below.</li></ol>
+<p><b>What to keep in mind.</b> Nothing here has been run. The papers named as prior work were found by the agents and have not been checked by a person. Numbers about our own runs were taken by the agents from the other pages of this site; check them there before using them. Scores are opinions of language models, not measurements.</p>
+<h2>The main idea in short: the walk is given, not discovered</h2>
+<p>Today a network has to invent walking joint by joint, and it invents hopping. The proposal turns this around. A pretrained whole-body policy that already walks like a person on flat ground stays frozen and keeps the rhythm, the arms and the pelvis height. The new policy only edits the steps: once per step it reads the height map and sets a few numbers (how high and how far the swing foot goes, pelvis offset, speed). Hopping cannot be expressed in those numbers. Around it: motors with delay and lag from the first iteration, stopping on a tread as part of the task, and practice that starts in the middle of a stair.</p>
+<p>The two ideas with the highest scores question the measurements instead of adding training: whether the "hopping" is partly the foot flickering on the ground (the helper-force policy has 2 to 6 % time in the air but still 15 touchdowns per second), and whether going up and going down simply want different speeds (slower commands raise "down 22 cm" from 51 to 72 % and drop "up 22 cm" from 99 to 73 %).</p>
+<h2>The editor's shortlist</h2>
+<p class="sub">Numbers with # refer to the table of all ideas at the end. B2, A2, P, J, X1, X2, ASSIST and EDGE are the names used on the recipe search and "Next" pages.</p>
+""" + _md(open("ideas_shortlist.md").read()) + """
+<h2>All 42 ideas with their scores</h2>
+<p>Mean of the three critics, 1 (drop) to 5 (strong). The text is the thinker's own, shortened by nobody.</p>
+<p class="sub">"The owner" is the person running this project. The thinkers refer to things that already exist here by letter: (a) a pretrained whole-body policy that walks like a person on flat ground and can follow motion clips; (b) an adapter on top of it that climbs stairs without seeing them; (c) a 3D scan of a real hall with its stairs; (d) recordings of the robot's real LiDAR and depth camera in that hall; (e) a second physics engine for cross-checks; (f) a university cluster; (g) the real robot, used only in a safety harness and only for measurements.</p>
+<table><tr><th>Score</th><th>Angle</th><th>Idea</th></tr>""" + "".join(f"<tr><td>{x['mean']}</td><td>#{x['n']} {_lens.get(x['lens'],x['lens'])}</td><td><b>{H.escape(x['title'])}</b><br><span class='sub'>{H.escape(x['idea'])}</span></td></tr>" for x in _ia) + "</table>"
+page("ideas.html", "creative ideas", ideasp)
 
 
 # ---------------- brain page: architecture idea (a plan, not results)

@@ -1,0 +1,338 @@
+[
+ {
+  "n": 36,
+  "lens": "contrarian",
+  "title": "Hop autopsy: is it flight, or foot chatter made by the simulation and the exploration noise?",
+  "mean": 4.7,
+  "idea": "15 touchdowns per second is one touchdown every 3 policy steps (policy runs at 50 Hz). A body of 35 kg cannot really jump 15 times a second; this looks like feet rattling on the contact, not a gait. Before adding any reward, take the existing checkpoints (X2, P, ASSIST) and measure, with no training: (1) the length of each air phase and how far the pelvis rises in it (chatter = 20-60 ms and under 1 cm); (2) the same rollout with noise-free actions and with a contact threshold of e.g. 20 N held for 2 steps; (3) share of time each leg motor sits at its torque limit in single support; (4) the same policy with softer/harder contact settings and a flat box foot instead of the stock collision shapes; (5) the size of the learned action noise at the end of training (entropy bonus 0.01 may keep it large, and a fast patter is the natural answer to being shaken 50 times a second). Depending on which one explains it, the fix is a contact/foot/noise setting, not a penalty.",
+  "cheap_test": "No training at all, about 1 hour of evaluation on the 32 GB GPU: replay P and X2 on the 17.9 cm stair with 256 robots, log per-foot contact force at simulation rate, print the histogram of air-phase length, pelvis rise per air phase, torque-limit share per joint, and the air share with noise off and with a 20 N / 2-step contact filter. One table decides whether 'hop' means flight or chatter."
+ },
+ {
+  "n": 42,
+  "lens": "contrarian",
+  "title": "Up and down want opposite speeds: let the planner set speed by direction, and check that the 'upright' test is even possible going down 22 cm",
+  "mean": 4,
+  "idea": "The stage 1 table already shows it: the slower recipe raised 'down 22 cm' from 51 to 72 % and the stage stair down from 62 to 86 %, but dropped 'up 22 cm' from 99 to 73 %. Going up uses momentum; going down needs time to lower the body. One speed range for both is the wrong split. The planner knows from the scan whether the path goes up or down, so it can command about 0.6 m/s up and about 0.3 m/s down with no new learning. Also, at 0.5-0.8 m/s on 28 cm treads the command asks for 1.8 to 2.9 steps per second, more than people do, and the speed reward punishes the natural slow-fast rhythm of a stair step; that invites pattering. Second check: with the G1's short legs (about 30 cm thigh and shank) and stiff flat feet, lowering the front foot 22 cm with the back foot flat needs a deep bend of the standing knee. Most 'down' failures are 'not upright', not falls, so the test may be marking a necessary bend as a failure, unless the robot lands toe-first like a person.",
+  "cheap_test": "Mostly no training. (a) Take the two existing SL checkpoints and the P checkpoints and evaluate each stair test over a sweep of commanded speeds inside their trained range; plot pass rate and air share against speed, separately for up and down. (b) A pencil-and-paper or 20-line inverse kinematics check: lowest pelvis height needed to place the front foot 22 cm down with the rear foot flat, compared with the test's crouch limit and with the measured failure poses. (c) One 57-minute run with the command range widened to 0.25-0.8 m/s so one policy can be driven at either speed."
+ },
+ {
+  "n": 9,
+  "lens": "assets",
+  "title": "The blind adapter as a free motion-capture studio: G1-native stair clips, mid-stair starts and a warm start",
+  "mean": 3.7,
+  "idea": "Run the blind stair adapter (asset b) on thousands of stairs in simulation, both directions and all riser heights it can do, and record every successful episode: joint angles, body pose, foot contacts, actions. Keep only episodes that really walk (0 % flight, about 2 touchdowns per second, arms quiet). This data is used three ways: (1) as the motion clips that AMP (arm A2) is waiting for, already fitted to the G1 and physically possible on stairs; (2) as start states, so training episodes begin in the middle of a stair in a walking pose instead of standing at the bottom; (3) to pre-train the height-map policy by copying the adapter's actions, before PPO takes over with a copy-term that fades out.",
+  "cheap_test": "No training: roll out the adapter on 256 robots on the 17.9 cm stair up and down, and measure flight share and touchdowns per second with the existing script. If it walks (under 2 % air), do one 57-minute run of recipe P where half the episodes start from recorded mid-stair states. Report flight share and the two 22 cm descent tests."
+ },
+ {
+  "n": 12,
+  "lens": "assets",
+  "title": "Test whether hopping is a cheat that only a perfect motor allows, then train on the measured motor",
+  "mean": 3.7,
+  "idea": "Hypothesis: 15 touchdowns per second is only possible because the simulated motor follows commands instantly. Hang the real robot in the harness, feet in the air, and play back the leg joint commands of (a) a hopping policy and (b) the tracker's walk, both recorded in simulation; log how well the real joints follow. Fit a simple motor model per joint from this (delay, lag, torque limit against speed) and put it into training from the first iteration, not as a later robustness stage. If the real motor cannot follow 7 Hz foot patter, the simulated one no longer can either, and the patter stops paying without any no-jump penalty.",
+  "cheap_test": "Before any robot time, two things. (1) No training: replay all 20 stage-1 policies in the second engine and plot score drop against flight share; a clear trend supports the hypothesis. (2) One 57-minute run of recipe P with 20 ms action delay plus a first-order lag of about 20 ms on the leg motors from iteration 0, nothing else changed; measure flight share and touchdowns per second. The harness measurement then replaces the guessed 20 ms."
+ },
+ {
+  "n": 18,
+  "lens": "curriculum",
+  "title": "Red light on the stair: the command includes stopping on a tread",
+  "mean": 3.7,
+  "idea": "Make stopping part of the task everywhere, not only at the goal. At random moments, including the middle of a flight, the velocity command drops to zero for 1-3 seconds and then comes back. During the red light the robot must stand still with both feet flat on treads, pelvis at walking height, arms at rest; then it must continue. The strict test gets the same event. The share and length of red lights grow with the population's stair level. A path planner will send exactly this when a person crosses the stair.",
+  "cheap_test": "First without training: add a 2-second zero command mid-stair to the existing test for P, J and ASSIST and count how many hold still and stay tall. Then one 57-minute run on P with red lights in 30 % of episodes; report strict score, air share and the new stop test."
+ },
+ {
+  "n": 22,
+  "lens": "signal",
+  "title": "Let the pretrained walker do the walking; PPO only edits its reference steps",
+  "mean": 3.7,
+  "idea": "Do not train joint commands from zero. Keep the pretrained motion-tracking policy frozen as the low level and feed it a flat-ground walking clip. The new policy sees the height map and outputs about 6 to 8 numbers once per step (not 50 times a second): how much higher and further the swing foot of the reference goes, how much the pelvis of the reference rises or drops, and how much the clip is slowed down. PPO then learns only foot placement, in a tiny action space, and the walk rhythm comes from the clip. A second variant adds a small bounded joint correction (for example at most 0.1 rad) on top of the tracker for the last centimetres.",
+  "cheap_test": "No learning at all first: a hand-written rule lifts the reference swing foot by the riser height read from the map and shifts the landing to the middle of the tread. Run 256 robots on the 17.9 cm stair up and down and measure pass rate, air time and touchdowns per second. If the tracker follows the edited reference at all (even 30 %), start a one-hour PPO run on the 8 numbers."
+ },
+ {
+  "n": 23,
+  "lens": "signal",
+  "title": "Budgets instead of penalties: a violated limit shortens the future, with weights the training sets itself",
+  "mean": 3.7,
+  "idea": "Replace the hand-weighted no-jump penalty by hard budgets: air time at most 1 % of the time, at most 2.5 touchdowns per second, peak foot force at most about 1.5 times body weight, arm motion below a small limit. Use the 'constraints as terminations' trick: when a limit is exceeded, the episode is ended with a probability that grows with the size of the violation, so future reward is scaled down rather than a negative number added. Alternatively use a Lagrange multiplier per limit that rises automatically while the limit is broken and falls when it is kept. Give the limits their own critic with a longer horizon (discount 0.998), so slow problems such as sinking into a squat are seen.",
+  "cheap_test": "One 57-minute run of recipe P with the three budgets (air time, touchdown rate, peak force) as probabilistic terminations, limits tightening linearly over the first 1500 iterations. Compare with the running no-jump runs on strict score, air time and touchdowns per second."
+ },
+ {
+  "n": 37,
+  "lens": "contrarian",
+  "title": "Make hopping impossible to command: a slow action channel, and delay as a friend",
+  "mean": 3.7,
+  "idea": "Instead of punishing hops, take away the bandwidth they need. Put a low-pass filter (cut-off about 3-4 Hz) on the leg joint targets inside the environment, or let the policy act at 25 Hz, and train with the 20 ms motor delay on from the first iteration. A patter of 7 hops per second per foot needs fast, well-timed commands; a walk at 1 step per second does not. The two worst measurements may be one problem: a policy that corrects itself through 15 touchdowns a second has a fast feedback loop, and 20 ms of extra delay is a large phase shift at that rate but almost nothing for a 1 Hz walk. So a policy that cannot hop should also stop being fragile to delay.",
+  "cheap_test": "Zero training first: measure air share and touchdowns per second of the existing X1 checkpoint (trained with 0-20 ms delay, 84 % up). If X1 hops clearly less than X2 (28 %), delay already acts as an anti-hop regulariser. Then one 57-minute run: P recipe + 4 Hz filter on leg targets + fixed 20 ms delay; report air share, touchdowns/s, strict score, and the 20/40 ms delay test."
+ },
+ {
+  "n": 1,
+  "lens": "body",
+  "title": "Step toll: pay per touchdown, not per second (the human collision cost)",
+  "mean": 3.3,
+  "idea": "In human walking the main energy cost is the collision at each foot strike, so people take as few steps as the ground allows. Copy that directly: every touchdown costs a fixed fee, and progress is paid at touchdown in proportion to how far that foot moved since its last touchdown (zero below about 10 cm, full pay at one tread depth). On a stair the cheapest solution is then exactly one touchdown per tread. Add a force ceiling: vertical ground force above about 1.3 times body weight is charged, because walking stays near 1.0-1.2 and hopping lands at 2 or more. The per-second speed reward is replaced on stairs by speed averaged over about one second, since a human pelvis does not move at constant speed on stairs either.",
+  "cheap_test": "One 57-minute run on the P recipe: touchdown fee + step-length pay + 1 s averaged speed term, no flight penalty. Report touchdowns per second, air share, strict score. Success: under 3 touchdowns per second and air under 2 % with the score within a few points of P. A second run with only the fee isolates its effect."
+ },
+ {
+  "n": 2,
+  "lens": "body",
+  "title": "Freeze anywhere: the robot must be able to stop mid-step and stand",
+  "mean": 3.3,
+  "idea": "Small children and old people take stairs quasi-statically: at any instant they could stop and not fall, and they often put both feet on each tread before going on. Train this as a skill: at random moments, also in the middle of a stair and in the middle of a swing, the velocity command drops to zero, and within about 0.4 s the robot must be still, upright, at normal pelvis height, with feet flat on a tread, and hold that for 1-3 s before the command returns. The stand phase is paid with the same posture term that already won (P), and standing height is part of the pass rule. Start with stops only when both feet are down (the child's step-to pattern), then allow stops at any moment.",
+  "cheap_test": "One 57-minute run, P recipe, 30 % of episodes get 1-2 random zero-command windows of 1-3 s. Test adds 'stop on the 3rd tread for 2 s' to the 8 tests. Measure air share, pelvis height while stopped, descent 22 cm pass rate, and the 20 ms delay test."
+ },
+ {
+  "n": 5,
+  "lens": "body",
+  "title": "Single-leg lowering drill: teach the descent as a braking movement first",
+  "mean": 3.3,
+  "idea": "Going down, a human does not fall onto the next step. The standing knee bends under control and brakes the body (muscles working while lengthening), the free foot reaches down toe-first, and it touches while the upper foot still carries weight. Train exactly this part alone before whole descents: the robot stands on a tread edge and must lower one foot to a target 2-22 cm below, touch with low foot speed (under about 0.2 m/s) and low force, then either return or shift its weight, on command. Then in full descents pay a 'reach before release' term: at touchdown of the lower foot, the upper foot must still be loaded and the pelvis must be sinking slowly. First do a 10-minute statics check with the robot model: the knee torque needed to hold the pose at the lowest point of a 22 cm lowering against the G1 knee limit, to know whether a walked 22 cm descent is physically possible or whether 22 cm should leave the test.",
+  "cheap_test": "Statics check first (no GPU). Then one 57-minute run where 25 % of the robots do the drill on straight stairs and the rest the normal task, with the reach-before-release term on. Measure foot speed at touchdown going down, pelvis sink speed, and the four descent tests."
+ },
+ {
+  "n": 6,
+  "lens": "body",
+  "title": "Stairs as a small change to a walk that already exists: anchor to the pretrained walker on flat ground and at standstill",
+  "mean": 3.3,
+  "idea": "A child can walk and stand well long before stairs, and learns stairs as a variation: higher foot lift, fixed step length, same rhythm. Our stair policy instead learns everything from zero and so re-invents standing badly. Use the owner's pretrained human-like walker as an anchor: during stair training, run the walker in parallel on the same robot states with a 'walk at commanded speed' or 'stand' reference, and add a loss that pulls the stair policy's actions toward the walker's actions. The pull is full on flat ground and at zero command, and fades with the height of the stairs under and ahead of the feet, so on a stair the policy is free. No judge network and no stair clips are needed.",
+  "cheap_test": "First check without training: step the walker in the stair environment on flat ground and confirm its actions can be read out per robot at a cost that keeps a run near one hour. Then one run: P recipe + anchor loss. Measure pelvis height at the goal, touchdowns per second on flat ground and on the stair, strict score. A 12 000-iteration run on the own GPU (about 3 hours) tests the squat drift."
+ },
+ {
+  "n": 15,
+  "lens": "curriculum",
+  "title": "Touchdown allowance: hopping runs out of steps instead of being fined",
+  "mean": 3.3,
+  "idea": "Change what ends an episode. Each robot carries an allowance of foot touchdowns that refills at a fixed rate (token bucket: for example capacity 4, refill 2.5 per second). Every touchdown spends one token; with an empty bucket the episode ends like a knee knock does today. The remaining allowance is a policy input. The refill rate starts at today's measured habit (about 16 per second, so nothing changes at first) and is lowered step by step toward 2.5 per second whenever the mean stair level of all robots holds. A second bucket can do the same for time with both feet in the air.",
+  "cheap_test": "One 57-minute run on the P recipe: allowance on, refill lowered from 16/s to 2.5/s between iteration 500 and 3000 gated on mean level. Report strict score, air share, touchdowns/s. Works if touchdowns/s < 3 and air < 2 % with a score within about 5 points of P."
+ },
+ {
+  "n": 19,
+  "lens": "curriculum",
+  "title": "A simulated safety harness that only helps a robot that walks properly",
+  "mean": 3.3,
+  "idea": "Replace the constant helper force by one whose size depends on what the robot is doing. It carries up to half the weight only while the pelvis is at walking height above the stance foot and at least one foot is on the ground. It gives nothing in a squat, and it turns into a downward pull while both feet are in the air, so a hop gains no height. The help fades with the mean stair level of all robots, as in the paper. This is the real robot's gantry turned into a training tool: a rope that rewards standing tall through physics, not through a reward term.",
+  "cheap_test": "One 57-minute run: P + this state-dependent helper, fade tied to population level. Compare with the two ASSIST seeds: air share, pelvis height during the stop at the goal, strict score. Works if air stays under 6 % and pelvis at the goal stays above 0.60 m."
+ },
+ {
+  "n": 3,
+  "lens": "body",
+  "title": "The parent's hand: a helper that holds balance but carries no weight",
+  "mean": 3,
+  "idea": "A child on stairs holds a hand or a rail. The hand does not lift the child; it stops tipping. Our helper force does the opposite: it carries half the weight and gives no balance, and the robot never learns to stand under its full weight (deep squat at the goal). Replace it with a virtual hand on the torso: a spring-damper torque that keeps the torso from pitching and rolling, zero vertical force, plus a 'safety rope' that only acts when the pelvis drops faster than a threshold (it catches falls, it does not carry). Both fade with the mean stair level of all robots, as in the paper, and the reward subtracts a small rent for every newton-metre of help used, so the policy wants to let go.",
+  "cheap_test": "One 57-minute run: balance torque (start with stiffness that holds the torso within about 5 degrees) + rope, no lift force, population-level fade. Compare with ASSIST seeds on air share, pelvis height after stopping at the goal, and descent pass rates, all tested without help."
+ },
+ {
+  "n": 10,
+  "lens": "assets",
+  "title": "Map from memory: read the height map from the hall scan, use live sensors only to locate the robot",
+  "mean": 3,
+  "idea": "The hall and its stairs are already scanned (asset c) and the owner's 3D matcher places the robot in that scan to under 1 cm. So at run time the 693-cell height map is cut out of the stored mesh at the robot's estimated pose, not built from the live LiDAR and depth camera. Live sensors do two jobs only: localisation, and a check whether something stands where the scan says free floor. In training the sensor error model shrinks to one thing: the map is shifted by a few centimetres, turned by a degree or two, and a few tens of milliseconds old.",
+  "cheap_test": "No training: stress-test the current best policy (P) with the perfect map shifted by 1, 2, 3, 5, 8 cm in x and y and turned by 1, 2, 4 degrees, plus 50 and 100 ms age. This gives the localisation accuracy the policy needs. Then replay the recorded real walks (asset d) through the 3D matcher and check that the pose error and update rate stay inside that budget on the stair approach."
+ },
+ {
+  "n": 14,
+  "lens": "assets",
+  "title": "No stair policy at all: bend the tracker's flat walk onto the scanned stairs and let the adapter track it",
+  "mean": 3,
+  "idea": "Take the tracker's human-like flat walk clip and edit it by plain geometry: for a stair cut from the hall scan, place each footstep in the middle of a tread, lift the swing foot over the nose, raise the pelvis path by one riser per step, and solve the leg joints by inverse kinematics. Arms, torso and rhythm stay exactly as in the flat walk. This gives a reference motion for every stair in the hall (17.9 cm risers, the 2-step stage, the gallery stair) up and down. The existing adapter is then trained further to track these bent clips, with the height map added as input so it knows where in the clip it is relative to the steps. Foot placement is computed, not learned.",
+  "cheap_test": "Half a day of scripting plus one hour: bend the flat clip onto the 17.9 cm stair up and down, check by kinematic playback that no joint limit is broken, then let the existing adapter track it without any further training and measure how far it gets, the flight share and the tracking error. If it gets up several steps untrained, a one-hour fine-tune is the next run."
+ },
+ {
+  "n": 17,
+  "lens": "curriculum",
+  "title": "Endless stair: train on a stair treadmill with no top",
+  "mean": 3,
+  "idea": "A straight stair looks the same after moving one tread forward and one riser up. So build one flight of about 12 steps and, whenever a robot passes step 8, move it back four treads and four risers in the same physics step (also its height map, which is identical there). The robot is on an endless stair, up or down, for the whole 16-second episode. There is no approach, no goal and no stop: only the velocity command. Pass and promotion are decided per 10 steps walked: upright, tall, no knock, one foot per tread. Use it for half of the straight-stair robots, with double share for down.",
+  "cheap_test": "One 57-minute run on P with 25 % of robots on the endless stair (half of them down, risers 12-22 cm by level). Compare long stair up/down and pyramid down 22 cm against P's 82 / 64 / 74 %. Also log pelvis height and torso pitch against steps walked to see whether the drift is gone."
+ },
+ {
+  "n": 29,
+  "lens": "perception",
+  "title": "Do not perceive the hall stairs, remember them: the 3D scan as the height map, with only pose error to learn",
+  "mean": 3,
+  "idea": "On the real robot the 693-cell map is not built from live LiDAR or depth at all. The robot localises itself in the hall scan (asset c) and the height map is cut out of the stored mesh at that pose. So the map is always complete: no blind strip at the feet, no late view going down, no LiDAR blind zone. The only error left is a rigid one: the whole map is shifted, rotated or a few tens of ms old. In training we therefore replace all map noise by one random rigid offset per episode (x, y, yaw, height, plus slow drift and a pose delay), and train on the real hall stairs cut from the mesh next to the generated ones. Live sensors are then only used to check the remembered map (is there a person or a box on the stair), not to build it.",
+  "cheap_test": "No training: take the existing best policy (P) and run the 8 strict tests with the perfect map shifted rigidly by 0, 2, 4, 6, 8 cm and 0 to 5 degrees, and aged 0 to 100 ms. This gives a tolerance curve in about 15 minutes of test time. If it breaks at 4 cm, one 57-minute run with rigid offset randomised per episode shows if it can be learned."
+ },
+ {
+  "n": 33,
+  "lens": "perception",
+  "title": "Three lanes along the planned path instead of a square around the body",
+  "mean": 3,
+  "idea": "A path planner will drive the robot anyway, so the policy can read the ground along the planned path rather than around the body. Give it three thin height strips laid along the path: under the left foot line, the centre, and the right foot line, each about 1.5 m long ahead and 0.3 m behind at 3 to 5 cm spacing, plus two numbers for free width to the left and right. That is about 100 numbers instead of 693, with fine resolution in the walking direction where step edges are, and nothing at all at the sides. Each strip carries a second row with the age of each cell, so the policy knows which part is remembered and which is fresh.",
+  "cheap_test": "One 57-minute run: recipe P with the three-lane input in place of the 693-cell map (the path is the straight line to the goal). Compare the strict score and above all the narrow long stair against P. A second run adds the age row with a 30 cm strip that is always 0.6 s old."
+ },
+ {
+  "n": 34,
+  "lens": "perception",
+  "title": "Start from the blind walker and give it only three numbers of sight",
+  "mean": 3,
+  "idea": "The pretrained motion-tracking policy already walks like a person, and its stair adapter climbs blind at 62 to 90 %. Instead of teaching a seeing policy to walk, teach the walker to see a very little. Perception is squeezed into three numbers: which motion to use (flat, up, down), the riser height, and the distance to the first edge. These only choose the clip, scale its step height and shift its timing so the first step lands right; the body control stays with the tracker. A wrong reading can then cause a mistimed step, which the blind adapter already survives by touch, but it cannot cause a hop or an arm swing, because those are not in the clips.",
+  "cheap_test": "With the existing blind adapter, no new training of the tracker: feed the true distance to the first edge and the true riser height to align and scale the stair clip at the right moment, and rerun the stair tests. If 62 to 90 % rises clearly, sight worth three numbers is enough. About an hour including tests."
+ },
+ {
+  "n": 38,
+  "lens": "contrarian",
+  "title": "No stair training from scratch: warp the flat walking clip onto the footholds and let the pretrained tracker follow it",
+  "mean": 3,
+  "idea": "The owner has a tracker that already walks like a human on flat ground and follows motion clips. A stair walk is, to a first approximation, the same walk with each foothold lifted by the height of the tread it lands on and the step length set to the tread depth. So: a small non-learning planner puts footholds on the centre of each tread (on the scanned mesh this is known), the flat walking clip is warped by inverse kinematics so the feet reach those footholds with extra swing clearance and the pelvis follows, and the tracker tracks the warped clip. Only if the tracker fails on the lift, it is fine-tuned on a family of warped clips (risers 2-22 cm, treads 25-32 cm, up and down). The gait comes from the clip, so there is no flight phase and no arm balancing to remove.",
+  "cheap_test": "No training: build one warped clip for the 17.9 cm hall stair (up, then down) and run the frozen tracker on it in the same simulator with 256 robots, 16 s each. Count how many reach the top, air share, where it fails (lift, edge, top-out). Compare with the existing blind stair adapter (62-90 %). If over about 30 % with zero training, a one-hour fine-tune of the tracker on warped clips is the next run."
+ },
+ {
+  "n": 39,
+  "lens": "contrarian",
+  "title": "Start from a walker, not from zero: clone the tracker into the height-map policy and keep it on a leash",
+  "mean": 3,
+  "idea": "PPO from random weights finds the hop first because a patter is the nearest way to make progress, and it never leaves it. Instead, first copy the behaviour of the pretrained walker (flat ground, the speed commands it already takes from the path planner) into the stair policy's own network by imitation: the stair policy acts, the walker says what it would have done, the policy is fitted to that. Then run the normal stair recipe, with one extra term that penalises moving away from the walker's action, strong at the start and fading only on stair cells where the map shows height change. On flat ground and when stopping at the goal the leash stays, which should also remove the squat at the stop.",
+  "cheap_test": "One hour: 500 iterations of imitation on flat ground and 2-6 cm steps, then 3500 iterations of the P recipe with the leash. Compare with P at the same iteration count: air share, touchdowns per second, arm motion, pelvis height when stopped, strict score. Decisive early sign: air share at iteration 1000."
+ },
+ {
+  "n": 16,
+  "lens": "curriculum",
+  "title": "Relay with the pretrained walker: start mid-stride, and be judged by whether the walker can take over",
+  "mean": 2.7,
+  "idea": "Use the pretrained motion-tracking policy (and its blind stair adapter) as a relay partner inside the same simulator. Each episode the walker controls the robot first for a random 0-3 seconds, on the approach or already on the stair, then hands control to the new policy in the middle of a human-like step. After a random few seconds the control goes back to the walker for one second. The new policy gets a bonus only if the walker keeps walking from the state it was handed (no fall, speed kept). No tracking reward, no judge network: the walker itself is the test of 'is this a state a normal walk passes through'.",
+  "cheap_test": "Step 1, no training: hand states of today's P policy to the walker on flat ground and on the 17.9 cm stair and measure how often the walker survives one second, against hand-overs from its own states. If hopping states fail clearly more often, the signal exists. Step 2: one run with only the start part (30 % of episodes begin from recorded walker states) and compare air share at iteration 1000 and 4000."
+ },
+ {
+  "n": 20,
+  "lens": "curriculum",
+  "title": "A population of trainings where the walk test, not the reward, decides who survives and who moves up",
+  "mean": 2.7,
+  "idea": "Two changes to who decides. Inside one run: a robot moves up a stair level only if it arrived AND walked (air share under 2 %, fewer than 3 touchdowns per second, pelvis tall), measured in that episode; hoppers stay on low steps where a walk is easy. Across runs: train 16-32 policies at once, each with its own curriculum settings (share of descents, where the help ends, allowance rate, stair mix). Every 500 iterations each is tested with the strict check plus the gait numbers; the worst quarter copy the weights and settings of the best quarter and change the settings a little. Ranking is by 'strict pass among robots that walked', never by training reward.",
+  "cheap_test": "On the own GPU: only the gate. One run of P where promotion needs arrival plus the walk numbers; look at mean level and air share at 4000 iterations against P. Then a mini-population of 4 members x 1000 robots each for 4 hours with selection every 500 iterations, to see whether the best member's air share falls faster than in a single run."
+ },
+ {
+  "n": 24,
+  "lens": "signal",
+  "title": "Change the currency: pay per tread crossed and per metre, charge a toll per footfall",
+  "mean": 2.7,
+  "idea": "Today the robot is paid per second for matching a speed, and a patter of tiny hops earns that cheaply. Change what is paid: a fixed amount for each new tread that a foot is fully placed on (and for each metre on flat ground), a fixed toll for every touchdown, and a charge for mechanical work per metre travelled (cost of transport). The speed command becomes a loose band (not slower than, not faster than) instead of a target to match every instant. With a toll per footfall and pay per tread, the cheapest way up a stair is exactly one footfall per tread, alternating feet, which is a walk.",
+  "cheap_test": "One run: baseline P, speed-tracking reward replaced by per-tread pay, toll per touchdown set so that 15 touchdowns/s costs more than the progress pays and 2/s costs about 10 %, plus work-per-metre. Measure touchdowns per second, air time, and whether exactly one footfall per tread appears on the 17.9 cm stair."
+ },
+ {
+  "n": 25,
+  "lens": "signal",
+  "title": "Start from a walker, not from noise: clone the blind stair adapter into the map policy, then fine-tune on a leash",
+  "mean": 2.7,
+  "idea": "The blind stair adapter already walks human-like on stairs (62-90 %) but cannot see. Run it in the simulator on all stair types, record what a map-seeing policy would observe, and train the map policy by plain supervised imitation with corrections (DAgger), which takes minutes. Then continue with PPO, but add a leash: a term that keeps the new policy's actions close to the cloned walker's, strong at first and loosened only as the stair level rises. Warm up the critic for 200 iterations with the policy frozen so PPO does not destroy the start. The map then only has to teach where to put the feet; the walk is already there.",
+  "cheap_test": "20 minutes of DAgger from the adapter on 17.9 cm stairs, then 2000 iterations PPO with the leash. Measure air time and touchdowns/s at iteration 0, 500 and 2000: does the walk survive fine-tuning, and does the pass rate rise above the adapter's blind 62-90 %?"
+ },
+ {
+  "n": 26,
+  "lens": "signal",
+  "title": "A gait dial: one policy conditioned on asked step rate and ground-contact share, trained as a population",
+  "mean": 2.7,
+  "idea": "Give the policy two extra inputs: the step rate it should average (for example 1 to 4 per second) and the share of time each foot should be on the ground (0.5 to 0.75). Split the 2048 robots into groups with different values. Reward at the end of each few-second window how close the measured averages were to the asked ones; there is no clock telling the feet when to land, the policy picks the timing itself. After training, test a 5 x 5 grid of dial settings and read off which settings both walk and pass; deploy with the dial at the walking setting.",
+  "cheap_test": "One 57-minute run with the two inputs and the window reward on recipe P. Evaluate 16 dial settings on the 17.9 cm stair up and down: check that measured step rate follows the dial, and plot pass rate per setting."
+ },
+ {
+  "n": 28,
+  "lens": "signal",
+  "title": "Help the robot must buy: the helper force becomes an action with a rising price",
+  "mean": 2.7,
+  "idea": "Today the helper force is a schedule: half the weight carried, fading with stair level. Make it a choice instead: one extra policy output asks for upward (and small balancing) help, and each newton of help costs reward. The price starts near zero and is raised automatically so that the average help used across all robots falls along a set curve to zero by about iteration 3000; from then on help is switched off. The policy then spends help only where it is truly needed, such as the first lowering onto a 22 cm step, and carries its full weight everywhere else from early on.",
+  "cheap_test": "One 57-minute run of the ASSIST recipe with the bought force and automatic price. Measure air time, pelvis height while standing at the goal, and log help used per terrain type over training."
+ },
+ {
+  "n": 40,
+  "lens": "contrarian",
+  "title": "The stair is known: feed the height profile along the planned path from the scan, not a live 693-cell map",
+  "mean": 2.7,
+  "idea": "The hall, including its stairs, is already a mesh, and the localiser places the robot in it to about a centimetre. So the terrain input does not have to come from the head sensors at all: the path planner, which will drive the robot anyway, hands the policy the heights along its planned path, read from the mesh (about 30 numbers ahead of and under the feet, one line, not a field). The live LiDAR and camera are then only used to stop for people and obstacles. The whole list of sensor problems (blind strip at the feet, LiDAR blind ahead, missing cells, 100 ms old map, a depth student) turns into one error: where the robot thinks it is. That error was already tested and tolerated (stair placed 2 cm and 2 degrees wrong).",
+  "cheap_test": "No training, two evaluations of existing policy P: (a) on the narrow long stair, overwrite all map columns with the centre column (the map becomes a line smeared sideways). If 0-4 % jumps up, the side cells are proven guilty and a 1-D input is justified. (b) Run the localiser offline on the recorded hall walks, take its real jitter and lag, and replay that as map shift in the stair tests. Then one 57-minute run with the 1-D profile as the only terrain input."
+ },
+ {
+  "n": 41,
+  "lens": "contrarian",
+  "title": "Feet as the sensor: fill the blind strip from touch, and anchor the map at the standing foot",
+  "mean": 2.7,
+  "idea": "A person does not look at the feet on a stair; the foot that just landed tells where the tread is. Each touchdown gives the exact height and position of one tread from the leg joints alone. Two changes: (1) the cells the head sensors cannot see (the 30 cm strip at the feet) are filled from the last touchdowns, and on a regular stair continued one step ahead from the riser and tread seen so far; (2) the map is expressed relative to the standing foot, not the pelvis. The pelvis leans and bobs and its height is poorly known on the real robot; the standing foot is the one point whose place is certain, and seen from it the stair edges stand still for the whole step.",
+  "cheap_test": "No training: repeat the blind-strip stress test on policy P with the strip filled (a) by holding the heights that were visible before they entered the strip (pure memory) and (b) by the touchdown heights. If 0 % becomes a large number, the blind strip is a map-memory problem, not a learning problem. Then one 57-minute run with the foot-anchored map to see if learning speed or the long stair change."
+ },
+ {
+  "n": 7,
+  "lens": "body",
+  "title": "Let the stair set the rhythm: clock frequency computed from tread depth and speed",
+  "mean": 2.3,
+  "idea": "On a stair a walker has no free choice of step length: one tread per step. So the step rhythm is fixed by physics: steps per second = forward speed / tread depth. Our clock ran at a fixed 0.8 Hz and scored 59 %; with treads near 0.3 m and commands of 0.5-0.8 m/s the stair demands roughly 1.7-2.7 steps per second, so the clock and the stair were in conflict and the robot had to lose to one of them. Compute the clock frequency for each robot at every moment from the height map (tread depth ahead) and the commanded speed, and on flat ground from the human rule that step length grows with speed. Turned around, the same formula gives a speed limit: cap the command on stairs so that the cadence stays at a walking rhythm for the G1's leg length (about 2 steps per second), which is a rule for the path planner, not for the policy.",
+  "cheap_test": "Zero-cost check first: from existing rollouts, compute treads climbed per second for P and for the slow recipe and compare with 2 steps per second; also measure air share of the existing slow-command policies. Then one 57-minute run with the stair-derived clock on the P recipe; compare with the fixed-clock runs (65 %, 53 %)."
+ },
+ {
+  "n": 8,
+  "lens": "assets",
+  "title": "Split body: the pretrained tracker owns arms and waist, the new policy owns only the legs",
+  "mean": 2.3,
+  "idea": "Run the frozen motion tracker (asset a) inside every training environment, asked to track its normal flat-ground walk at the commanded speed. Its outputs for the 14 arm joints and 3 waist joints are sent to the motors unchanged; the stair policy only outputs the 12 leg joints. The arms then swing the human way in step with the legs, instead of being locked (A1) or used as balance weights. A softer variant adds a penalty on the difference between the policy's leg action and the tracker's leg action, with a tolerance that widens with the stair height seen in the map, so rhythm and stance come from the tracker and only the knee lift is free.",
+  "cheap_test": "One 57-minute run of recipe P with arm and waist actions replaced by the tracker's output (tracker fed the current velocity command and a looping flat-walk clip). Compare with the running arm-lock run: strict score, share of time in the air, arm motion, and a rendered clip. Before training: run the existing best policy with tracker-driven arms at test time only, to see how much it currently depends on its arms."
+ },
+ {
+  "n": 11,
+  "lens": "assets",
+  "title": "Real sensor errors as a library: subtract the scan from the recordings",
+  "mean": 2.3,
+  "idea": "For each recorded real walk (asset d), locate the head sensor in the hall scan, ray-cast what a perfect LiDAR and a perfect depth camera would have seen from that pose, and subtract it from what was really recorded. Run the real height-map software on the recordings too and subtract the true map cut from the scan. The result is a few thousand pairs 'true map, real map' with the real holes, the real blind strip, the real edge smearing on step noses and the real lag. In training, instead of invented noise, each robot's perfect map is spoiled by pasting a randomly drawn real error pattern (or by a small network trained to produce such patterns from the true map and the walking speed).",
+  "cheap_test": "CPU only, no training: one recording that includes the stair, 200 frames. Produce the error maps and three numbers: real share of missing cells, real width of the blind strip at the feet, real map age. Compare with the stress-test settings. Then one hour: fine-tune policy P for 2000 iterations with the pasted real error patterns and run the robust tests."
+ },
+ {
+  "n": 13,
+  "lens": "assets",
+  "title": "A slack safety rope in simulation instead of a helper force",
+  "mean": 2.3,
+  "idea": "Copy the real lab's safety harness into training: a rope from above the torso that carries no weight while the robot is upright and only goes tight when the pelvis drops below a set height or the torso tilts too far. When it goes tight, the robot is caught and set back on its feet on the same step, and that catch costs reward (and counts as a fail in every test). The rope's catch height rises with the population's mean stair level so the robot is caught earlier and earlier, and the cost of a catch grows over training until a catch is as bad as a fall today.",
+  "cheap_test": "One 57-minute run: recipe P with the rope (spring that engages below 0.55 m pelvis height, catch cost 20, no upward force otherwise), judged without the rope. Compare with ASSIST and P: flight share, pelvis height while standing at the goal, and the two 22 cm descent tests."
+ },
+ {
+  "n": 21,
+  "lens": "curriculum",
+  "title": "Earn your map: the robot only knows the cells its real sensors would have seen on the way",
+  "mean": 2.3,
+  "idea": "Keep the height-map input but change how it is filled. Every cell starts unknown. Each step, the simulated head LiDAR (with its real blind sector either side of straight ahead) and the depth camera (with its real field of view) are ray-cast against the terrain, and only cells they hit become known and stay known in a map that moves with the robot. Where a robot starts decides what it knows: 3 m before the stair it arrives with a full map, 0.5 m before or already on a tread it knows almost nothing near its feet. The start distance and the start position on the stair are the curriculum, shrinking as the population copes. The last level is the scanned hall itself, with start poses taken from the recorded real walks.",
+  "cheap_test": "No training first: ray-cast the two sensors along a walk up and down the 17.9 cm stair in simulation and plot which of the 693 cells are known at each step; compare with the recorded real LiDAR and depth data on the hall stairs to see that the pattern matches. Then one 57-minute fine-tune of P from its checkpoint with start distance 3 m (nearly full map) shrinking to 1 m, and run the blind-strip stress test (today 0 %)."
+ },
+ {
+  "n": 30,
+  "lens": "perception",
+  "title": "The leg as a ruler: a stair is periodic, so measure it once by touch and by looking behind, then count",
+  "mean": 2.3,
+  "idea": "A regular stair is fully known from three numbers (riser height, tread depth, direction) plus one more per foot: how far the toe is from the next edge (the phase). A small filter keeps these numbers. It is updated from three sources: the camera when steps ahead are visible; the leg itself (the height difference between the two standing feet, read from the joint angles, is the riser height to a few mm; where on the sole the foot tips tells where the edge is); and the LiDAR looking sideways and BEHIND, where it is not blind and where, going down, the steps just descended are in full view. The policy gets the numbers and the phase, not a map near the feet. The gap between the predicted and the felt touchdown height (the surprise) is a free alarm that the stair is not what the filter thinks.",
+  "cheap_test": "No training first: from saved rollouts of the best policy, compute riser height from joint angles and contact at each double stance and compare with the true 17.9 and 22 cm; and compute the phase error after 1, 2, 3 steps. If the ruler is within about 1 cm, do one 57-minute run where the policy gets the true stair numbers plus phase and NO map cells within 40 cm of the feet, and test with the blind strip."
+ },
+ {
+  "n": 31,
+  "lens": "perception",
+  "title": "Replay the real sensor errors: learn the map error from the hall recordings against the hall scan",
+  "mean": 2.3,
+  "idea": "We have real LiDAR and depth recordings from walks through the hall (asset d) and a mesh of the same hall (asset c). Localise each recorded frame in the mesh, build the height map the robot would have built, and subtract the map cut from the mesh. The difference is the true error field of our sensors on our stairs: which cells are missing, how edges get rounded, how old cells are, what the Mid-360 blind sector and the body shadow really look like, separately for flat ground, going up and going down. In training we paste randomly drawn real error fields (or samples from a small generator trained on them) onto the perfect map, instead of inventing noise numbers.",
+  "cheap_test": "Offline, no training: process one recorded walk that passes a stair, produce the error maps and a plot of missing-rate and height error per cell position. Then run the existing policy in the strict tests with these real error fields pasted on (15 minutes). This tells in one afternoon whether the real errors are closer to the 4 cm noise it tolerates or to the blind strip that kills it."
+ },
+ {
+  "n": 4,
+  "lens": "body",
+  "title": "Passive pendulum arms: take the arm motors away from the policy, but leave the arms loose",
+  "mean": 2,
+  "idea": "Human arm swing in walking is mostly passive: the arms hang as pendulums, are driven by the trunk, and cancel the twist of the legs around the vertical axis (Collins, Adamczyk, Kuo 2009). So neither lock the arms (ARM_LOCK) nor let the policy drive them. Give the policy no arm actions and set the shoulder pitch joints to a soft spring with light damping, tuned so the arm's natural swing period is near the stride period (about 1 s); elbows and wrists held. The arms then swing with the opposite leg on their own, and cannot be thrown around as balance weights because nothing commands them. On the real robot this is just low shoulder gains.",
+  "cheap_test": "No training needed for a first look: replay an existing ARM_LOCK or P policy with shoulder stiffness lowered to a few Nm/rad and see whether arms swing in antiphase to the legs and whether yaw wobble of the pelvis drops. Then one 57-minute run trained with passive arms; compare strict score, yaw rate of the pelvis and push recovery against the arm-lock run."
+ },
+ {
+  "n": 27,
+  "lens": "signal",
+  "title": "No policy learning for foot placement: learn a 'will this step work' model from random tries and pick steps by sampling",
+  "mean": 2,
+  "idea": "Use the frozen walker with step edits from idea 1, but do not train a policy. In 2048 simulators, apply random step edits (landing point, lift height, pelvis change) on random stairs for an hour; that gives tens of millions of single steps with outcome labels: fell, knocked, foot hung over an edge, air time, how well the walker tracked. Train a small network that predicts these outcomes from the 7 x 7 map patch around the planned landing point and the edit. At run time, sample 64 candidate edits for the next step, discard those predicted bad, take the best. This is supervised learning plus search, so it is easy to inspect: one can plot the predicted safe landing zone on a tread.",
+  "cheap_test": "One hour of random step edits on the 17.9 and 22 cm stairs, fit the outcome model (minutes), then run sampling-based selection on 256 robots down the 22 cm stair and compare pass rate with policy P (74 %). Depends on the first check of idea 1 succeeding."
+ },
+ {
+  "n": 35,
+  "lens": "perception",
+  "title": "Tell the policy how late it is: measured delay as an input, and act on a predicted body",
+  "mean": 2,
+  "idea": "The motor delay is a number we can measure on the real robot in the harness (send a small sine to one joint, read the encoder, take the lag). In training the delay is drawn per episode from the measured range and given to the policy as an input together with its last three actions, which are the commands still on their way to the motors. A small side network is trained, with no labels needed, to predict the joint and body state one and two control steps ahead; the policy acts on this predicted state instead of the stale one. The same trick is applied to the map: the stored cells are shifted forward by the body motion expected during the map's age.",
+  "cheap_test": "Two 57-minute runs on recipe P with delay drawn from 0 to 40 ms per episode: one with the delay value and three past actions as input, one without. Test at 0, 20 and 40 ms. If the first holds its score at 40 ms and the second does not, the idea is confirmed; the forward predictor is the second step."
+ },
+ {
+  "n": 32,
+  "lens": "perception",
+  "title": "Peek, then commit: look down the stair once before descending, paid by what was learned",
+  "mean": 1.7,
+  "idea": "A person stops at the top of a stair, looks down, and then walks without staring at the feet. The G1 has no neck but has a waist pitch joint. Add a short standing phase at the top of a descent in which the policy may pitch the torso forward (only while both feet are planted) to bring the head sensors over the edge. The reward for this phase is not hand-shaped: it is the drop in error of a small stair estimator (riser, tread, number of steps) that reads the sensor stream, so the policy is paid for information, and learns by itself how far and how long to look. After the peek it walks upright using the remembered stair numbers and touch.",
+  "cheap_test": "No training, pure geometry: place the D435i and Mid-360 at the head pose in the hall mesh at the top of the gallery stair and ray-cast for waist pitch 0, 10, 20, 30 degrees; count how many cells of the first four treads are visible. If the gain is large, one 57-minute run with a scripted 0.5 s peek that fills the map for the descent, tested on the down stairs."
+ }
+]
