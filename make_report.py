@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("brain.html", "Brain: architecture idea")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("next.html", "Next: what to train"), ("brain.html", "Brain: architecture idea")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -2039,6 +2039,179 @@ search = search.replace("@@C1@@", fig(lines("Mean stair level during training: b
 search = search.replace("@@C2@@", fig(lines("Mean stair level during training: candidates with problems", [("X2", "X2 baseline"), ("G_s2", "G"), ("F2", "F2"), ("EDGE_s1", "EDGE seed 1"), ("EDGE_s2", "EDGE seed 2"), ("ASSIST_s1", "ASSIST seed 1"), ("ASSIST_s2", "ASSIST seed 2")], "level", 8, fmt="{:.0f}"), "The same for the candidates that scored worse or unstable, with the baseline in grey for comparison."))
 search = search.replace("@@C3@@", fig(lines("Share of episodes that end in a fall during training", [("X2", "X2 baseline"), ("P", "P seed 1"), ("P2", "P seed 2"), ("J", "J"), ("SL", "SL"), ("S_s2", "S")], "fell", 100, unit=" %", fmt="{:.0f}", scale=100), "Share of training episodes that end in a fall. It stays high on purpose: the stair levels rise until the robot fails about as often as it succeeds."))
 page("search.html", "recipe search", search)
+
+
+# ---------------- next page: what to train next (a plan, written 13 Dec 2026)
+_nx_css = """<style>
+.q3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:1em 0}
+.q3>div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:12px 14px}
+.q3 h3{margin:0 0 2px;font-size:1.05rem} .q3 .q{color:var(--mut);font-size:.88rem;font-style:italic;margin:0 0 8px}
+.q3 .arm{border:1px solid var(--line);border-radius:7px;padding:6px 9px;margin:6px 0;font-size:.9rem;background:var(--bg)}
+.tg{display:inline-block;border-radius:4px;font-size:.7rem;padding:0 5px;margin-left:5px;border:1px solid var(--mut);color:var(--mut)}
+.flow{text-align:center;color:var(--mut);margin:.3em 0}
+.note{background:var(--card);border:1px dashed var(--a);border-radius:10px;padding:10px 14px;margin:1em 0}
+</style>"""
+nextp = _nx_css + """<h1>What to train next: a plan for a large run</h1>
+<p><b>This page is a plan, not a result.</b> It was written on 13 December 2026 after stage 1 of the recipe search, after watching the clips, and after reading the techniques page again. It answers one question: if a lot of computing power were available (a university cluster), what would be the most useful things to train? Nothing on this page has been run unless it says so.</p>
+
+<h2>1. Where we stand</h2>
+<p>Stage 1 of the recipe search trained ten ideas, each alone on the baseline recipe, two seeds each (see the recipe search page). In short:</p>
+<ul>
+<li><b>Normal posture (P)</b> is the only clear gain: 85 % mean score against 75 % for the baseline. <b>Calm joints (J)</b> is second with 79 %.</li>
+<li>Slower commands, stand tall and the softer knee rule give no clear gain. The fixed gait clock and the stronger fail penalty make it worse.</li>
+<li>Two ideas taken from recent papers, the <b>helper force (ASSIST)</b> and <b>safe foot placement (EDGE)</b>, scored badly or unstably. This page argues that both were tested in a weaker form than in the papers.</li>
+<li>Going up is nearly solved. The points are lost going <b>down</b> 22 cm steps and the long stair.</li>
+</ul>
+
+<h2>2. Five things we learned on 13 December</h2>
+<h3>2.1 The robots hop</h3>
+<p>The strict test checks: reached the top, facing forward, upright, no fall, no knock. It does not check <i>how</i> the robot walks. Watching the clips showed hopping and arms used as balance weights. Measured on 256 robots going up the 17.9 cm stair:</p>
+<table><tr><th>Policy</th><th>both feet in the air</th><th>touchdowns per second</th></tr>
+<tr><td>Baseline X2</td><td>28 % of the time</td><td>16</td></tr>
+<tr><td>Calm joints J</td><td>16 %</td><td>13</td></tr>
+<tr><td>Safe foot placement EDGE (two seeds)</td><td>12 %, 10 %</td><td>15, 11</td></tr>
+<tr><td>Normal posture P</td><td>11 %</td><td>14</td></tr>
+<tr><td><b>Helper force ASSIST (two seeds)</b></td><td><b>2 %, 6 %</b></td><td>15, 16</td></tr>
+<tr><td><i>a normal walk</i></td><td><i>0 %</i></td><td><i>about 2</i></td></tr></table>
+<p>Why it happens: no reward term punishes having both feet off the ground, and the reward for real steps has weight 0 in the configuration we build on. A fast patter of tiny hops is a cheap way to follow a speed command, so the training finds it.</p>
+<h3>2.2 The helper force gives the calmest walk</h3>
+<p>ASSIST has by far the least time in the air. A likely reason: early in training the force carries half the weight, so the robot can take slow, full steps onto high stairs without falling, and it keeps that habit.</p>
+<h3>2.3 ASSIST's score of 0 % on seed 2 is misleading</h3>
+<p>Its robots do not fall over (0 % real falls) and 99.8 % reach the top at normal walking height. They fail because they sink into a deep squat once they stop at the goal: the pelvis drops below 0.40 m for more than half a second, which the test counts as a collapse. Seed 1 squats too, less deeply. So ASSIST walks well and stands badly.</p>
+<h3>2.4 EDGE had not finished learning</h3>
+<p>The mean stair level of the EDGE runs was 4.7 at iteration 2000, 5.0 at 3000 and 5.5 at 4000, still rising. The baseline was flat at 5.5, 5.6, 5.7. EDGE was judged at a point where it was still improving.</p>
+<h3>2.5 Two seeds are not enough to rank close recipes</h3>
+<p>The same recipe differs by 5 to 12 points between two seeds. A difference of 2 or 3 points between two recipes means nothing with two seeds.</p>
+
+<h2>3. What reading the techniques page again showed</h2>
+<p>The techniques page explains fourteen methods from recent papers. Comparing them with what we actually ran gives five points.</p>
+<h3>3.1 Our EDGE is not the paper's penalty</h3>
+<table><tr><th></th><th>Paper (Jiang et al., technique 12.1)</th><th>Ours (EDGE)</th></tr>
+<tr><td>When it acts</td><td>at every moment of the swing</td><td>once, at the moment the foot lands</td></tr>
+<tr><td>Riser part</td><td>grows with how fast the foot moves toward the riser and how close it is</td><td>yes or no: is the ground 5 cm ahead of the toe more than 3 cm above the sole</td></tr>
+<tr><td>Edge part</td><td>edge under the front half of the foot, only when the foot is low</td><td>yes or no: ground more than 3 cm below the sole under the front or the heel</td></tr>
+<tr><td>Result</td><td>top stair level at about iteration 3000, against level 6 at 4000 without it</td><td>slower than the baseline, 24 % and 0 %</td></tr></table>
+<p>A penalty that acts all the time tells the policy during the swing that the foot is heading for a bad place, so it can correct. A penalty at landing only says "that was bad" afterwards, about 15 times a second, with no hint what to change. That explains slow learning. The paper also used a human-motion prior (see 3.3), so its robot took normal steps to begin with.</p>
+<h3>3.2 Our ASSIST is not the paper's helper force</h3>
+<p>In the paper (Heyrman et al., technique 12.2) the force depends on the <b>mean stair level of all robots</b>: when the whole population has learned, the help ends for everyone. In our version it depends on <b>each robot's own level</b>. Robots on easy levels, including flat ground, keep getting half their weight carried for the whole training. That may be why both ASSIST seeds stand badly at the goal: on the easy ground where they learned to stop, they never carried their full weight.</p>
+<h3>3.3 The closest papers get a normal walk from human motion, not from penalties</h3>
+<p>Two of the papers closest to our setup use an adversarial motion prior (AMP, technique 12.9). A second network, the judge, sees short pieces of motion and learns to tell recorded human walking from the robot's motion. The policy is rewarded when the judge cannot tell the difference. This gives the rhythm of the legs and the swing of the arms in one term, without writing a rule for each. Our no-jump penalty and arm lock are the cheap substitute. The techniques page already said: if the hand-written terms fail, AMP is next.</p>
+<h3>3.4 Long training drifts into a squat</h3>
+<p>Two earlier runs trained for 12 000 iterations kept reaching the top in 99.5 to 100 % of the tests, but the pelvis rise on a 1.07 m stair fell from 0.93 m to 0.58 m and 0.74 m. A squat is safer against falls, so long training moves there unless something pays for standing tall. Any plan with long runs needs a guard for this.</p>
+<h3>3.5 The policy looks at too much</h3>
+<p>Our policy reads 693 height cells around the robot. The narrow long stair failed (0 to 4 %) because of the cells at the sides of the stair. In the paper of technique 12.2 the policy reads only two small patches of 7 &times; 7 cells around the next two footholds, and reaches the same stair level in about 3.5 times fewer iterations.</p>
+
+<h2>4. The plan: three questions</h2>
+<p>A first draft of this plan tested every on/off combination of eight small switches (256 recipes). That would mostly have re-tested ideas that already gave no clear gain. The plan below asks three separate questions. Inside each question a few alternatives ("arms") are compared with each other.</p>
+<div class="q3">
+<div><h3>A. How do we get a real walk?</h3><p class="q">Today: 10 to 28 % of the time in the air, arms used for balance.</p>
+<div class="arm"><b>A1 Hand-written rules</b><span class="tg">running</span><br>no-jump penalty, arm lock, step reward</div>
+<div class="arm"><b>A2 Human walking as teacher (AMP)</b><span class="tg">new</span><br>a judge network rewards motion that looks like recorded walking</div>
+<div class="arm"><b>A3 A clock whose rhythm the policy chooses</b><span class="tg">new</span><br>the fixed clock scored 59 %</div>
+<div class="arm"><b>A4 Posture rules without data</b><span class="tg">new</span><br>straight knee in stance, arms swing with the legs</div></div>
+<div><h3>B. How do we teach foot placement?</h3><p class="q">Today: EDGE acts once per landing and learned slowly.</p>
+<div class="arm"><b>B1 EDGE as in the paper</b><span class="tg">new</span><br>a penalty at every moment of the swing</div>
+<div class="arm"><b>B2 ASSIST as in the paper</b><span class="tg">new</span><br>help tied to the mean level of all robots</div>
+<div class="arm"><b>B3 ASSIST + EDGE as they are</b><span class="tg">queued</span><br>8000 iterations, then B1 + B2 together</div>
+<div class="arm"><b>B4 Double share of descents</b><span class="tg">new</span><br>going down is where points are lost</div></div>
+<div><h3>C. What should the policy look at?</h3><p class="q">Today: 693 map cells and the true body speed.</p>
+<div class="arm"><b>C1 Only the next two footholds</b><span class="tg">new</span><br>two small map patches instead of the whole map</div>
+<div class="arm"><b>C2 Real-robot inputs with a speed estimator</b><span class="tg">new</span><br>no body speed, 5 steps of history, a small estimating network</div>
+<div class="arm"><b>C3 Teacher and student</b><span class="tg">new</span><br>the best clean policy teaches one with poor inputs</div></div>
+</div>
+<p class="flow">&#9660; each arm: 5 seeds, 8000 iterations, compared inside its own question &#9660; the winners are combined &#9660; robot errors are added &#9660; final check</p>
+
+<h2>5. Question A in detail: how do we get a real walk?</h2>
+<h3>A1 Hand-written rules (running now)</h3>
+<p><b>What.</b> Three switches added to the task file on 13 December. No-jump: every moment with neither foot on the ground costs reward (weight &minus;5, so one second in the air costs more than one second of full-speed progress pays). Arm lock: the policy's commands to shoulders, elbows and wrists are multiplied by zero, so the motors hold the arms in the normal pose. Step reward: the stock term that pays for swing phases of 0.05 to 0.5 s is switched on.</p>
+<p><b>Why first.</b> They are a few lines each and already written. Four runs with them are training (no-jump alone, arm lock alone, both, both plus step reward).</p>
+<p><b>Risk.</b> A penalty forbids one bad habit and the training may find the next one: shuffling without lifting the feet, or standing still. A locked arm also cannot swing naturally, and a robot that cannot use its arms may fall more often when pushed.</p>
+<p><b>It worked if</b> air time is under 2 %, touchdowns are near 2 per second, and the strict score does not drop by more than a few points.</p>
+<h3>A2 Human walking as the teacher (AMP)</h3>
+<p><b>What.</b> Recorded human walking and stair climbing, fitted to the G1's joints, plus a judge network that trains next to the policy. The policy gets a style reward when the judge takes its motion for human. The task rewards (reach the goal, follow the command) stay.</p>
+<p><b>Why.</b> It is how the two closest papers get a walk that looks normal on stairs. It replaces a growing list of hand rules with one learned term.</p>
+<p><b>What it needs.</b> Motion clips: walking on flat ground, and if possible going up and down stairs. Whether we have usable clips is the first thing to check. A judge network, a second loss, and a mix weight between task reward and style reward that has to be tuned.</p>
+<p><b>Risk.</b> If the clips contain only flat walking, the style reward pulls against the high knee lift that 22 cm steps need. One of the papers therefore uses the prior only where it helps. AMP trainings can also be unstable.</p>
+<p><b>Cost.</b> Large: new data handling and a second network. Several days of work before the first run.</p>
+<h3>A3 A clock whose rhythm the policy chooses</h3>
+<p><b>What.</b> Our gait clock ticks at a fixed 0.8 Hz and the policy is paid for putting its feet down in time with it. It scored 59 %, worse than no clock. On stairs the step length is fixed by the stair, so at a given speed the step rhythm is fixed too, and a clock with the wrong rhythm fights the stairs. In the paper of technique 12.6 the policy has one more output that speeds the clock up or slows it down.</p>
+<p><b>Cost.</b> Small: one more action and the clock update.</p>
+<p><b>Risk.</b> The policy may learn to run the clock very fast, which is hopping again. It needs a limit on the frequency.</p>
+<h3>A4 Posture rules without data</h3>
+<p><b>What.</b> Two rules from a paper on G1 walking (Peng et al.): the knee of the standing leg should be nearly straight, and each arm should swing with the opposite leg. Unlike the arm lock, the arms move, but in the normal way.</p>
+<p><b>Cost.</b> Small: two reward terms.</p>
+
+<h2>6. Question B in detail: how do we teach foot placement?</h2>
+<h3>B1 EDGE as in the paper</h3>
+<p><b>What.</b> Rewrite the penalty so it acts during the swing. Riser part: (speed of the foot toward the nearest riser in front of it) &times; (how close it is, from 0 far to 1 touching). Edge part: (how far a step edge lies under the front half of the foot) &times; (how low the foot is). Both are zero when the foot is high or far from a riser.</p>
+<p><b>What it needs.</b> The height of the ground in a small grid under and in front of each foot (we already have rays under each foot for the present version) and the foot's velocity.</p>
+<p><b>Unknowns.</b> The paper does not state the distance thresholds or the two weights. They have to be found by a small sweep.</p>
+<p><b>It worked if</b> the stair level rises at least as fast as the baseline and shin and toe knocks go down.</p>
+<h3>B2 ASSIST as in the paper</h3>
+<p><b>What.</b> One line: the force uses the mean stair level of all robots instead of each robot's own level. When the population passes level 4, nobody is helped any more, on any ground.</p>
+<p><b>It worked if</b> the calm walk stays (air time near 2 %) and the squat at the goal disappears, on both seeds.</p>
+<h3>B3 ASSIST + EDGE as they are (queued)</h3>
+<p>The combination in its present form, trained for 8000 iterations instead of 4000, because EDGE was still rising. It tests the idea directly and cheaply. If it works, B1 and B2 should work better; if it fails, we know the present forms are not enough.</p>
+<h3>B4 Double share of descents</h3>
+<p><b>What.</b> Half of the straight stairs in training go up and half go down. Going down 22 cm is where the good recipes lose their points (51 to 74 % against 92 to 99 % going up). Giving descents twice the share spends more of the training where it is weak.</p>
+<p><b>Risk.</b> Going up may get worse. The per-test table shows both.</p>
+
+<h2>7. Question C in detail: what should the policy look at?</h2>
+<h3>C1 Only the next two footholds</h3>
+<p><b>What.</b> A small network guesses where the next two footsteps will land. The policy gets the height map only in two patches of 7 &times; 7 cells around these points: 102 numbers instead of 693. The guessing network is trained on where the feet really landed in the last rollouts.</p>
+<p><b>Why.</b> Faster learning in the paper, and the policy can no longer be confused by cells far from its feet, which is what broke the narrow long stair.</p>
+<p><b>Risk.</b> The paper's foothold network uses the body speed, which the real robot does not have. It has to be tested together with C2.</p>
+<p><b>Cost.</b> Medium: a new network and a new policy input.</p>
+<h3>C2 Real-robot inputs with a speed estimator</h3>
+<p><b>What.</b> The policy loses the true body speed and gets its last 5 sensor readings. A small extra network is trained to estimate the body speed from this history, with the simulator's true speed as its target; the policy gets the estimate.</p>
+<p><b>Why.</b> The real G1 has no direct measurement of its body speed, and our stress test showed the reference policy breaks without it. Stage 3 of the recipe search removes the speed without an estimator; this arm tests whether the estimator is worth its cost.</p>
+<h3>C3 Teacher and student</h3>
+<p><b>What.</b> First train a teacher with perfect information (we have such policies). Then train a student that gets only what the real robot has: old, incomplete, shifted maps, no body speed, delayed motors. The student is trained to give the same action as the teacher in the same situation.</p>
+<p><b>Why.</b> Our earlier runs that learned directly with all robot errors switched on reached only 6 % going up. Copying a teacher is a much easier learning problem than finding the behaviour from poor inputs.</p>
+<p><b>Cost.</b> Large: a second training stage.</p>
+
+<h2>8. How the arms are compared</h2>
+<table><tr><th>Setting</th><th>Now</th><th>In the large run</th><th>Why</th></tr>
+<tr><td>Seeds per arm</td><td>2</td><td>5, later 10</td><td>seeds differ by 5 to 12 points</td></tr>
+<tr><td>Iterations</td><td>4000</td><td>8000</td><td>EDGE was still improving at 4000</td></tr>
+<tr><td>Robots</td><td>2048</td><td>2048; 8192 for the finalists</td><td>the papers use 4096 to 8192</td></tr>
+<tr><td>What is reported</td><td>score, robust</td><td>score, robust, air time, touchdowns per second, arm motion, pelvis height over training</td><td>the score alone missed the hopping and would miss the squat</td></tr>
+<tr><td>Clips</td><td>after the fact</td><td>the best runs of every arm are rendered and watched before they move on</td><td>a person saw in one minute what the numbers had missed</td></tr></table>
+<div class="note"><b>Walking rule.</b> A run only counts as good if it passes the strict stair tests <b>and</b> walks: under 2 % of the time with both feet in the air, about 2 touchdowns per second, arms still or swinging normally. <b>Squat guard.</b> Long training (20 000 iterations and more) is only used for recipes with a posture term, the pelvis height is logged, and the run is judged at the point before the pelvis starts to sink.</div>
+
+<h2>9. After the three questions</h2><ol>
+<li><b>Tune the strengths</b> of the winning arms (penalty weights, thresholds, when the helper force ends): about 4 values each, 5 seeds.</li>
+<li><b>Combine the winners:</b> the best arm of A with the best of B and the best of C, with normal posture (P) and calm joints (J) on or off. About 12 recipes, 10 seeds each.</li>
+<li><b>Add the robot errors:</b> the best 3 recipes with errors that grow by themselves (motor delay, old map, missing cells, blind strip, map offset, noise) and with pushes. 10 seeds, 20 000 iterations, with the squat guard.</li>
+<li><b>Final check</b> of one or two winners: every stair shape up and down with 2000 robots each, all stress tests, a replay in a second physics engine, and driven by a path planner's commands. Only then is a policy a candidate for a test on the real robot, in a safety harness and started by a person.</li></ol>
+
+<h2>10. How much computing it needs</h2>
+<table><tr><th>Part</th><th>Runs</th><th>GPU-hours (estimate)</th></tr>
+<tr><td>Three questions: 11 arms &times; 5 seeds, 8000 iterations</td><td>55</td><td>about 200</td></tr>
+<tr><td>Tune the strengths</td><td>about 60</td><td>about 150</td></tr>
+<tr><td>Combine the winners: 12 recipes &times; 10 seeds</td><td>120</td><td>about 300</td></tr>
+<tr><td>Robot errors: 3 recipes &times; 10 seeds, 20 000 iterations</td><td>30</td><td>about 200</td></tr>
+<tr><td>Finalists with 8192 robots, 20 000 iterations, 5 seeds</td><td>15</td><td>about 300</td></tr>
+<tr><td><b>Total</b></td><td><b>about 280</b></td><td><b>about 1150</b></td></tr></table>
+<p>These are estimates from today's speed: 4000 iterations with 2048 robots take 57 minutes of training on one 32 GB GPU, plus about 15 minutes of tests. Arms with a second network (AMP, foothold patches, teacher and student) will be slower by an unknown factor, and a cluster GPU may be faster or slower than ours. On one GPU the whole plan would take about 7 weeks; on 50 GPUs about one day of running time, plus the time to write the new arms.</p>
+
+<h2>11. What computing power cannot answer</h2><ul>
+<li><b>The real motor delay.</b> In our tests 20 ms of delay halves the success and 40 ms ends it. Which range to train for has to be measured on the real robot.</li>
+<li><b>The blind strip in front of the feet.</b> A head-mounted sensor cannot see the ground at the feet. Training can make the policy tolerate it; fixing it belongs in the mapping software or a second sensor.</li>
+<li><b>Motion data for AMP.</b> Without usable human walking and stair clips fitted to the G1, arm A2 cannot start.</li>
+<li><b>Simulation is not the robot.</b> Nothing on this site has run on the real robot.</li></ul>
+
+<h2>12. Order of work</h2>
+<table><tr><th>Step</th><th>What</th><th>Size</th><th>Status</th></tr>
+<tr><td>1</td><td>A1: no-jump, arm lock, step reward</td><td>written</td><td>4 runs training</td></tr>
+<tr><td>2</td><td>B3: ASSIST + EDGE as they are, 8000 iterations</td><td>no new code</td><td>queued</td></tr>
+<tr><td>3</td><td>B2: helper force by mean level</td><td>one line</td><td>not started</td></tr>
+<tr><td>4</td><td>B1: EDGE acting during the swing</td><td>about a day, plus a sweep</td><td>not started</td></tr>
+<tr><td>5</td><td>A4 and A3: posture rules, free clock rhythm</td><td>small</td><td>not started</td></tr>
+<tr><td>6</td><td>Check which motion clips exist for A2</td><td>a look, then days</td><td>not started</td></tr>
+<tr><td>7</td><td>C1, C2, C3</td><td>medium to large</td><td>not started</td></tr></table>
+<p class="sub">The methods named here are explained with formulas and pictures on the techniques page (part 12). Numbers from papers were read from the web versions and should be checked against the papers before they are cited.</p>"""
+page("next.html", "what to train next", nextp)
 
 
 # ---------------- brain page: architecture idea (a plan, not results)
