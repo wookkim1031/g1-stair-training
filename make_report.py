@@ -1958,7 +1958,7 @@ _st2 = "".join(f"<tr><td>{r['stage']}</td><td>{r['recipe']}</td><td>{r['seed']}<
 _mins = sorted(_cv["minutes"].values()); _min_med = _mins[len(_mins) // 2]
 search = f"""<h1>Recipe search</h1>
 <p><b>In one sentence:</b> we do not know in advance which additions to the training reward make the robot climb stairs better, so each idea is trained on its own, tested the same way, and only the ideas that measurably help are kept and combined.</p>
-<p class="sub">Simulation only. Updated 14 December 2026, about 01:00. Numbers on this page are generated from the result files of the runs.</p>
+<p class="sub">Simulation only. Updated 14 December 2026, about 01:30. Numbers on this page are generated from the result files of the runs.</p>
 
 <h2>What a "recipe" and a "run" are</h2>
 <p>A <b>recipe</b> is one set of training settings: which rewards and penalties the robot gets, which stairs it sees, which rules end an episode. A <b>run</b> trains one policy (one small neural network) from zero with one recipe.</p>
@@ -2026,7 +2026,7 @@ search = f"""<h1>Recipe search</h1>
 <table><tr><th>Run</th><th>Change</th><th>Where</th><th>Status (14 December, 00:15)</th></tr>
 <tr><td>NJ</td><td>no-jump penalty only</td><td>rented notebook</td><td>trained; not yet on this page</td></tr>
 <tr><td>AL</td><td>arm lock only</td><td>rented notebook</td><td>trained; has to be tested again (see the test error below)</td></tr>
-<tr><td>NJAL</td><td>both</td><td>rented notebook; second seed on a second own computer</td><td><b>seed 1 tested, results below</b>; seed 2 trained, tests running</td></tr>
+<tr><td>NJAL</td><td>both</td><td>rented notebook; second seed on a second own computer</td><td><b>both seeds tested, results below</b></td></tr>
 <tr><td>NJALS</td><td>both plus the step reward</td><td>rented notebook; second seed on a second own computer</td><td><b>seed 1 tested, results below</b>; seed 2 training</td></tr></table>
 <p>From now on every result is reported with the share of time in the air and the arm movement next to the pass rate, and a clip is watched before a recipe is called a winner.</p>
 @@NIGHT@@
@@ -2063,7 +2063,7 @@ def _nscore(run, cells):
     v = [_nv(run, c) for c in cells]
     return None if None in v else sum(v) / len(v)
 _NRUNS = [("v5_X2", "X2|baseline"), ("v5_P", "P|posture"), ("v5_R1", "R|seed 1"), ("v5_R2", "R|seed 2"), ("v7k_NJAL", "NJAL|seed 1")]
-_NRUNS += [(r, n) for r, n in (("v7k_NJALS", "NJALS|seed 1"), ("v7k_NJAL_s2", "NJAL|seed 2")) if _nscore(r, _NSC) is not None and _nscore(r, _NRB) is not None]
+_NRUNS += [(r, n) for r, n in (("v7k_NJAL_s2", "NJAL|seed 2"), ("v7k_NJALS", "NJALS|seed 1")) if _nscore(r, _NSC) is not None and _nscore(r, _NRB) is not None]
 _n1 = bars("Clean score and stress score by run", [n for _, n in _NRUNS],
            [[_nscore(r, _NSC) for r, _ in _NRUNS], [_nscore(r, _NRB) for r, _ in _NRUNS]],
            ["clean stairs (8 tests)", "with sensor and motor errors (8 tests)"], 100, unit=" %", fmt="{:.0f}")
@@ -2097,6 +2097,7 @@ _night = f"""
 <tr><td>R seed 1</td><td rowspan="2">P without body-speed input, with 5 past readings, trained with growing sensor and motor errors (ADR), 6000 iterations</td><td class="n">{_pc(_nscore("v5_R1", _NSC))}</td><td class="n">{_pc(_nscore("v5_R1", _NRB))}</td></tr>
 <tr><td>R seed 2</td><td class="n">{_pc(_nscore("v5_R2", _NSC))}</td><td class="n">{_pc(_nscore("v5_R2", _NRB))}</td></tr>
 <tr><td>NJAL seed 1</td><td>P + no-jump penalty + locked arms</td><td class="n">{_pc(_nscore("v7k_NJAL", _NSC))}</td><td class="n">{_pc(_nscore("v7k_NJAL", _NRB))}</td></tr>
+<tr><td>NJAL seed 2</td><td>the same, second seed, trained on a second own computer</td><td class="n">{_pc(_nscore("v7k_NJAL_s2", _NSC))}</td><td class="n">{_pc(_nscore("v7k_NJAL_s2", _NRB))}</td></tr>
 <tr><td><b>NJALS seed 1</b></td><td>NJAL + reward for real swing phases</td><td class="n"><b>{_pc(_nscore("v7k_NJALS", _NSC))}</b></td><td class="n"><b>{_pc(_nscore("v7k_NJALS", _NRB))}</b></td></tr></table>
 
 <h3>NJAL: does it stop hopping?</h3>
@@ -2109,6 +2110,7 @@ _night = f"""
 <tr><td>Arm joints away from the normal pose</td><td class="n">not measured</td><td class="n">0.03 rad</td><td class="n">0.03 rad</td><td></td></tr></table>
 <ul><li><b>The hopping is mostly gone, and the arms are still.</b></li>
 <li><b>The feet still patter.</b> 14 touchdowns per second is seven times a normal walk. The robot no longer leaves the ground, but it still taps its feet very fast instead of taking long steps. The run NJALS adds a reward for real swing phases against exactly this (next part).</li>
+<li><b>The second seed agrees</b>: 2 % of the time in the air, arms still (0.04 rad), 15 touchdowns per second; {_pc(_nscore("v7k_NJAL_s2", _NSC))} on clean stairs and {_pc(_nscore("v7k_NJAL_s2", _NRB))} with errors.</li>
 <li><b>It costs little on clean stairs</b> (next chart): NJAL is close to P on most stairs and worse on the highest step going up (73 % against 86 %).</li></ul>
 {fig(_n3, "Pass rate on clean stairs. NJAL stays close to P. NJALS is at or above both on every stair, and far above them going down the 22 cm step and the long stair.")}
 
