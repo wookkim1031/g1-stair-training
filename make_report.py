@@ -2449,30 +2449,41 @@ brain = f"""<style>.bxb{{fill:var(--bg);stroke:var(--b);stroke-width:2.5}} .bxc{
 <h2>First step</h2>
 <p>The skill-card function: asked about a stair (height, up or down), it answers with the measured pass rate and how many runs stand behind it. It will be built when the recipe search has finished.</p>"""
 brain += """
-<h2>Thinking before acting: a comparison table (added 13 December)</h2>
-<p>The owner was shown a table from a recent comparison of three robot arm policies on 12 tabletop tasks. Its source paper is not named here, so the numbers below are only the overall totals and a few examples, to explain how to read it and what it means for the brain idea.</p>
-<h3>What is compared</h3>
-<ul><li><b>π0.5</b>: a vision-language-action model: it looks, reads the instruction and outputs arm motions directly.</li>
-<li><b>FLUX</b> and <b>AMP1</b>: two other systems. AMP1 has a separate thinking step before and between actions; the table splits its time into acting and thinking.</li></ul>
-<p>Every task was tried 9 times per system.</p>
+<h2>Thinking before acting: the AMP1 comparison (added 13 December)</h2>
+<p>Source: <a href="https://arxiv.org/abs/2611.09892">On Agentic Manipulation Policies</a> (Apple, arXiv 2611.09892, <a href="https://apple-aiml-research.github.io/ml-amp/">project page</a>). This section explains its real-robot table (Table 1) and what the paper means for the brain idea of this page.</p>
+<h3>What AMP1 is</h3>
+<p>An "agentic manipulation policy": a general frontier language-and-vision model stays in the control loop and commands the robot arm directly. The harness (AMP1) gives it the camera pictures, the ability to run code, and direct motion commands for the arm. It gives it <b>no</b> grasping, pushing or placing skills; the model writes those itself, anew in every episode, and changes its plan as the task unfolds. In the real-robot trials the model was Claude Opus 5.5 at high reasoning effort. Nothing was trained for these tasks and no demonstrations were used.</p>
+<h3>What is compared in Table 1</h3>
+<ul><li><b>π0.5</b>: a vision-language-action model (VLA), trained on robot demonstrations, outputs arm motions directly.</li>
+<li><b>FLUX</b> (FLUX 3 Action): a world-action model (WAM), also a learned specialist policy.</li>
+<li><b>AMP1</b>: the agent described above.</li></ul>
+<p>Robot: one 7-joint arm with a two-finger gripper and three cameras (two shoulder views, one on the wrist). 12 tasks, 9 tries each per system, 108 tries per system.</p>
 <h3>How to read the columns</h3>
 <table><tr><th>Column</th><th>Meaning</th></tr>
 <tr><td>Manipulation</td><td>grasping the object (prehensile) or moving it without a grasp, e.g. pushing (non-prehensile)</td></tr>
-<tr><td>Horizon</td><td>one step, or several sub-tasks in a row</td></tr>
-<tr><td>Reasoning</td><td>what has to be thought out: spatial relations and left/right; recognising by colour or category; leaving something out ("all tools except the hammer"); putting things in order ("nest the cups"); an enabling action before a grasp is possible (e.g. tilting a bowl first); memory of something no longer visible ("uncover the yellow cube" after the cubes were covered)</td></tr>
+<tr><td>Horizon</td><td>one step, or two or more sub-tasks in a row</td></tr>
+<tr><td>Reasoning</td><td>what has to be thought out: spatial relations and left/right; recognising by colour or category; leaving something out ("all tools except the hammer"); putting things in order ("nest the cups"); an enabling action before a grasp is possible; memory of something no longer visible ("uncover the yellow cube" after the cubes were covered)</td></tr>
 <tr><td>Success</td><td>successful tries out of 9</td></tr>
-<tr><td>Average time to success</td><td>seconds, averaged only over the tries that worked; for AMP1 split into acting and thinking</td></tr></table>
+<tr><td>Average time to success</td><td>seconds from the start to task completion, averaged over the successful tries only; for AMP1 split into executing and reasoning</td></tr></table>
 <h3>The totals</h3>
 <table><tr><th></th><th>π0.5</th><th>FLUX</th><th>AMP1</th></tr>
-<tr><td>Success over all tasks</td><td>27.8 %</td><td>45.4 %</td><td>96.3 %</td></tr>
-<tr><td>Average time to success</td><td>62 s</td><td>44 s</td><td>280 s (69 s acting, 211 s thinking)</td></tr></table>
+<tr><td>Success over all tasks</td><td>27.8 % (30 of 108)</td><td>45.4 % (49 of 108)</td><td>96.3 % (104 of 108)</td></tr>
+<tr><td>Average time to success</td><td>62 s</td><td>44 s</td><td>280 s (69 s executing, 211 s reasoning)</td></tr></table>
 <h3>What it shows</h3>
-<ul><li><b>The thinking system almost always succeeds.</b> The gap is largest where the task needs thought: memory, exclusion, an enabling action, pushing with a tool. There the other two mostly manage 0 to 3 of 9 tries.</li>
-<li><b>It is slow, and the slowness is the thinking.</b> About three quarters of its time is thinking. Its acting time alone is close to the others.</li>
-<li><b>The time columns are not a fair race.</b> A dash means no try worked, so there is no time; the fast times of the other two come from their few successes, which are probably the easier tries.</li></ul>
+<ul><li><b>The agent almost always succeeds.</b> The gap is largest where the task needs thought: memory, exclusion, an enabling action, pushing with a tool. There the two learned policies mostly manage 0 to 3 of 9 tries. The paper reports the learned policies often grasp the wrong object, including the one the instruction excludes.</li>
+<li><b>It is slow, and the slowness is the reasoning.</b> About three quarters of its time is reasoning; its executing time alone is close to the others. The paper itself says agentic policies are "not yet practical" for this reason.</li>
+<li><b>Two caveats on fairness.</b> (1) The time columns are not a race: a dash means no try worked, and the fast times of the learned policies come from their few successes. (2) AMP1 was allowed to recover from arm controller errors (for example after a collision reflex); the baselines' tries ended at such an error. Without that recovery AMP1 succeeds in 94 of 108 tries (87.0 %), still far ahead.</li>
+<li><b>AMP1's own failures</b> are mostly collisions with the table, the bin walls or itself, caused by camera calibration errors and a simplified robot model in its motion planning.</li></ul>
+<h3>Other findings of the paper that matter here</h3>
+<ul><li><b>The model choice matters most.</b> On the RoboLab-120 simulation benchmark AMP1 succeeds in 82.8 % with Opus 5.5 and 51.6 % with Haiku 5.5. Without depth and camera calibration, Opus 5.5 still reaches 75.8 % (it triangulates and calibrates itself), Haiku 5.5 falls to 10.7 %.</li>
+<li><b>Pictures, not text.</b> Replacing the camera pictures by text descriptions cuts the success from 82.8 % to 36.8 %.</li>
+<li><b>Helper skills help weak models only.</b> Weaker models do better with ready-made grasp and place routines; stronger models do best without them.</li>
+<li><b>Memory makes it learn without training.</b> With a folder of notes and code that it keeps between episodes (AMP1+), practising a task raises the success on new layouts of a two-arm benchmark from 26.4 % to 84.1 %, and it then needs about 35 % fewer model calls. No weights change.</li>
+<li><b>Ways to make it faster</b> named by the authors: reuse the code it wrote, run feedback loops locally, plan the next motion while the current one runs, or distil the agent's experience into a small fast policy.</li></ul>
 <h3>What it means for the G1 brain</h3>
-<ul><li>It supports the layered idea of this page: a slow deciding layer that plans, and fast skills that execute. Reliability on tasks that need thought comes from the slow layer, not from a faster motor policy.</li>
-<li>3 to 8 minutes per task would be too slow for a conversation, but acceptable for a chore. Open questions: how much of the thinking time a smaller model on our own GPU can save, and whether thinking once at the start is enough or the robot must think again between steps.</li>
-<li>The table is about a fixed arm at a table. A walking robot adds navigation and balance between the thinking steps; nothing in it tests that.</li></ul>
+<ul><li><b>It supports the layered idea of this page</b>: a deciding layer that reasons and fast parts that execute. Reliability on tasks that need thought comes from the reasoning layer, not from a faster motor policy.</li>
+<li><b>It also warns against the "everything on one 32 GB GPU" version.</b> The results depend on a frontier model; a small model that fits on our GPU would be closer to the Haiku 5.5 numbers or below. A realistic split is a large remote model for slow decisions and small local models for speech, perception and motion.</li>
+<li><b>The difference to a walking robot.</b> AMP1 controls a fixed arm that may stop and wait. A G1 must keep its balance and avoid people while the deciding layer thinks, so for us the fast layers (walking, stairs, collision avoidance) must be safe on their own, and the deciding layer can only give goals, never raw joint commands.</li>
+<li><b>Two ideas to take over directly</b>: the memory folder of notes and code that grows with experience, and using a failed motion as a measurement (the paper's agent finds a hidden shelf from where its arm got blocked).</li></ul>
 """
 page("brain.html", "brain, architecture idea", brain)
