@@ -84,4 +84,22 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <li><b>It also warns against the "everything on one 32 GB GPU" version.</b> The results depend on a frontier model; a small model that fits on our GPU would be closer to the Haiku 5.5 numbers or below. A realistic split is a large remote model for slow decisions and small local models for speech, perception and motion.</li>
 <li><b>The difference to a walking robot.</b> AMP1 controls a fixed arm that may stop and wait. A G1 must keep its balance and avoid people while the deciding layer thinks, so for us the fast layers (walking, stairs, collision avoidance) must be safe on their own, and the deciding layer can only give goals, never raw joint commands.</li>
 <li><b>Two ideas to take over directly</b>: the memory folder of notes and code that grows with experience, and using a failed motion as a measurement (the paper's agent finds a hidden shelf from where its arm got blocked).</li></ul>
+
+<h2>Spatial cognition: the core of the brain (added 13 December)</h2>
+<p>Sources: the AMP1 paper above and a talk by its last author, Vladlen Koltun, <a href="https://www.youtube.com/watch?v=xk--yOMrV0g">On Spatial Cognition in Frontier Models</a> (ETH Zurich, 2026).</p>
+<h3>What the talk says</h3>
+<ul><li>Models that understand jokes in pictures could still not find the bathtub in a simulated apartment. The missing piece is <b>spatial cognition</b>: knowing where you are, where things are and how to get there. In animals there is no higher thinking without it.</li>
+<li>His lab's test battery, as of the talk: turning a shape in your head, little progress; "standing at X, facing Y, where is Z?", now better than humans, but solved like a geometer (the model measures positions, draws lines, writes code for the angles); mazes, from about 10 % to above 30 % (humans 100 %); finding a shortcut after a winding walk, first real successes.</li>
+<li>What helps: training on solved examples, and letting the model think in pictures (a visual scratchpad next to its text reasoning).</li>
+<li>His prediction: the first useful robots will navigate everyday spaces from free spoken instructions; manipulation comes later.</li></ul>
+<h3>Why AMP1 supports it</h3>
+<ul><li>AMP1's strengths are spatial: it measures a container before placing (66 % of episodes), aligns its grasp with the object's axes (61 %), rebuilds 3D from several views when depth is missing, recalibrates its cameras from where its gripper appears, and finds a hidden shelf from where its arm was blocked.</li>
+<li>Replacing pictures by text descriptions cuts its success from 82.8 % to 36.8 %; a weaker model without depth and calibration collapses because it cannot rebuild the space itself.</li></ul>
+<h3>Decision for the G1 brain</h3>
+<p>Spatial cognition becomes its own layer between perception and the deciding layer. The language model does not have to imagine the space: it gets a real spatial memory and exact geometry tools, and reasons over them, like the best models in the talk solve perspective tasks with geometry and code.</p>
+<table><tr><th>Step</th><th>What</th><th>Built from</th></tr>
+<tr><td>1. Spatial memory interface</td><td>questions the deciding layer can call: where am I, where is a thing, what is around me or a place, path to a place, can I reach it</td><td>localiser, hall map and twin, open-vocabulary map, scene query, face recognition, path planner</td></tr>
+<tr><td>2. Map picture as scratchpad</td><td>a top-down picture of the hall with the robot, found objects and the planned path, which the model looks at and marks</td><td>hall map, step 1</td></tr>
+<tr><td>3. Spatial test in the twin</td><td>perspective questions in the hall, search for hidden objects, the shortcut back after a winding walk; each with and without the spatial layer</td><td>twin, step 1 and 2</td></tr></table>
+<p class="sub">Status: step 1 started 13 December.</p>
 </body></html>
