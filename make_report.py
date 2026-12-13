@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("next.html", "Next: what to train"), ("ideas.html", "Ideas: agent team"), ("brain.html", "Brain: architecture idea")]
+         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("next.html", "Next: what to train"), ("ideas.html", "Ideas: agent team"), ("grail.html", "Motion data: GRAIL"), ("brain.html", "Brain: architecture idea")]
 def nav(cur):
     return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
 def page(fname, title, content):
@@ -2255,6 +2255,82 @@ ideasp = """<h1>Creative ideas: what an agent team proposed</h1>
 <p class="sub">"The owner" is the person running this project. The thinkers refer to things that already exist here by letter: (a) a pretrained whole-body policy that walks like a person on flat ground and can follow motion clips; (b) an adapter on top of it that climbs stairs without seeing them; (c) a 3D scan of a real hall with its stairs; (d) recordings of the robot's real LiDAR and depth camera in that hall; (e) a second physics engine for cross-checks; (f) a university cluster; (g) the real robot, used only in a safety harness and only for measurements.</p>
 <table><tr><th>Score</th><th>Angle</th><th>Idea</th></tr>""" + "".join(f"<tr><td>{x['mean']}</td><td>#{x['n']} {_lens.get(x['lens'],x['lens'])}</td><td><b>{H.escape(x['title'])}</b><br><span class='sub'>{H.escape(x['idea'])}</span></td></tr>" for x in _ia) + "</table>"
 page("ideas.html", "creative ideas", ideasp)
+
+
+# ---------------- grail page: ready-made motion data (13 Dec 2026)
+grailp = """<h1>Ready-made motion data: GRAIL and HUMOTO</h1>
+<p><b>Status of this page: 13 December 2026.</b> The measurements in parts 2 and 3 are done. The training and tests in part 4 are queued and have no result yet.</p>
+
+<h2>1. What these are</h2>
+<h3>GRAIL (NVIDIA, CoRL 2026)</h3>
+<p>A set of motions made without any robot and without teleoperation. A video model generates a robot-sized character doing a task in a known 3D scene; the 3D motion is recovered from the video, fitted to the Unitree G1, and then played by a simulated G1 so that only physically possible motions remain. The released files are G1 joint trajectories (29 body joints plus hand joints, 25 frames per second) with the object or stair they belong to.</p>
+<table><tr><th>Kind of motion</th><th>Motions</th></tr>
+<tr><td>Stairs, up and down, on 6,952 different stairs</td><td>24,700</td></tr>
+<tr><td>Sitting down on chairs</td><td>1,748</td></tr>
+<tr><td>Picking up from a table</td><td>2,991</td></tr>
+<tr><td>Picking up from the ground</td><td>1,736</td></tr>
+<tr><td>Moving larger objects (table and ground)</td><td>1,273</td></tr>
+<tr><td>Curbs and slopes</td><td>3,649</td></tr></table>
+<p>The numbers are from the dataset card. The data may be used for non-commercial work only (CC BY-NC 4.0); the released policies are under NVIDIA's open model licence. GRAIL also released "tracking" policies: a whole-body policy that follows such a motion while it reads a height map of the ground (for stairs, curbs, slopes, sitting), and an add-on for objects. They are built on the same pretrained whole-body policy we use. The paper reports stair climbing and picking up objects on a real G1 from its own camera picture.</p>
+<p>Links: <a href="https://research.nvidia.com/labs/dair/grail/">project page</a>, <a href="https://arxiv.org/abs/2606.05160">paper</a>, <a href="https://github.com/NVlabs/GRAIL">code</a>, <a href="https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Locomanipulation-GRAIL">dataset</a>.</p>
+<h3>HUMOTO (Adobe and UT Austin, ICCV 2025)</h3>
+<p>735 motion-capture recordings of real people handling objects (7,875 seconds). Very clean, but it is a human skeleton, not a robot: it has to be fitted to the G1 first, and the full set is given out on request. For us GRAIL is the direct route; HUMOTO would add variety later. <a href="https://jiaxin-lu.github.io/humoto/">Project page</a>.</p>
+
+<h2>2. How GRAIL's stair clips walk (measured)</h2>
+<p>We downloaded 1,476 stair clips from the first part of the set and measured the 1,363 that loaded, with the G1 model's kinematics. For comparison: our own from-scratch policies on the recipe search page.</p>
+<table><tr><th></th><th>GRAIL stair clips (median)</th><th>Our from-scratch policies</th></tr>
+<tr><td>Foot touchdowns per second</td><td>1.5</td><td>about 15</td></tr>
+<tr><td>Pelvis above the standing foot</td><td>0.73 m, steady</td><td>some runs squat</td></tr>
+<tr><td>Arm joints, spread over a clip</td><td>0.07 rad</td><td>arm deviation 0.3 to 0.6 rad</td></tr>
+<tr><td>Forward speed</td><td>0.13 m/s</td><td>0.5 to 0.8 m/s commanded</td></tr></table>
+<ul><li><b>They walk, slowly.</b> About 10 seconds per stair.</li>
+<li><b>Few high steps.</b> Estimated step height: 12 to 18 cm for most clips; 24 of 1,363 clips have steps of 20 cm or more. Our hard case is 22 cm.</li>
+<li><b>The parts are sorted.</b> Part 1 holds descents, part 2 ascents, parts 3 and 4 are mixed (from 400 clips of each).</li></ul>
+<p class="sub">Limits of this measurement: the files have 25 frames per second and no contact forces, so true time in the air cannot be measured; "walks" means step rate and posture. The step height is our own estimate from the heights at which the feet rest, in 3 cm bins. The arm numbers are not the same quantity on both sides (spread within a clip against deviation from the default pose).</p>
+
+<h2>3. GRAIL's stair tracker on our own stair clips (test of 15 November)</h2>
+<p>An earlier test ran GRAIL's released stair tracker on our 95 held-out stair clips (generated from text, flattened, the reference lifted onto simulated stairs), 3 seeds, next to our own variants of the same pretrained policy.</p>
+<table><tr><th>Stair</th><th>GRAIL tracker</th><th>GRAIL tracker, randomisation off</th><th>Our fine-tuned policy</th><th>Our adapter</th></tr>
+<tr><td>Up 10 cm</td><td>48 %</td><td>65 %</td><td>89 %</td><td>89 %</td></tr>
+<tr><td>Up 15 cm</td><td>44 %</td><td>60 %</td><td>88 %</td><td>79 %</td></tr>
+<tr><td>Up 20 cm</td><td>27 %</td><td>57 %</td><td>78 %</td><td>62 %</td></tr>
+<tr><td>Down 15 cm</td><td>46 %</td><td>54 %</td><td>72 %</td><td>75 %</td></tr></table>
+<p>Success here means the clip was followed to its end without a termination; it is a tracking test, not the strict stair test of the other pages. <b>Reading:</b> on our clips GRAIL's tracker is clearly worse than what we had. This is not a fair test of GRAIL: it was fed our reference motions on our stairs, not its own motions on the stairs they were made for. What it does show is that the tracker is not something we can simply take; the value for us is the motion data.</p>
+
+<h2>4. What is queued now</h2>
+<h3>4.1 Our policy trained on GRAIL's stair clips</h3>
+<table><tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Start</td><td>our fine-tuned policy of 13 November (trained on 149 walking clips over stair terrain; it has never trained on a stair clip)</td></tr>
+<tr><td>Clips</td><td>300 GRAIL clips going up, 300 going down, the 149 walking clips</td></tr>
+<tr><td>Preparation</td><td>as for our own stair clips: the slow rise or fall of the pelvis (1 s average) is replaced by a constant standing height; during training the reference is lifted onto the simulated stair under the robot</td></tr>
+<tr><td>Trained parts</td><td>as before: the action decoder and the critic; the encoders stay frozen</td></tr>
+<tr><td>Length</td><td>2000 iterations, 4096 robots (about 5 hours on our GPU by the last run)</td></tr>
+<tr><td>Test afterwards</td><td>the same held-out test as in part 3 (95 clips; up 10, 15, 20 cm; down 15 cm; platform; gap; 3 seeds) and flat walking</td></tr></table>
+<p>A 3-iteration trial with 64 robots ran through. One thing this run cannot separate: a gain could come from the stair clips or simply from 2000 more iterations. If the result is close, a control run with walking clips only is needed.</p>
+<h3>4.2 GRAIL's tracker and our policy on our stair heights</h3>
+<p>Simulated stairs with the step heights of the real stairs we care about, 17.9 cm and 22 cm, up and down. Reference motions: 200 GRAIL clips going up and 200 going down that neither policy has trained on in our runs. Both GRAIL's released tracker and our fine-tuned policy are run. This is closer to a fair test of GRAIL's tracker than part 3, because the motions are its own kind; the stairs are still ours, not the ones each clip was made for.</p>
+<h3>4.3 Not set up yet</h3><ul>
+<li>The scanned stair of our hall model as the ground, instead of a generated stair of the same step height.</li>
+<li>GRAIL's tracker on its own clips with the stair each clip was made for (its home test).</li>
+<li>Measuring time in the air and touchdowns of the trained policy with contact forces, as on the recipe search page.</li></ul>
+
+<h2>5. Filming a person instead of generating a video</h2>
+<p>GRAIL's own guide says there is no tested route from a real video to a G1 motion with an object. It lists what a fixed-camera recording would need. Most of it we can supply:</p>
+<table><tr><th>Needed</th><th>What it is</th><th>Do we have it?</th></tr>
+<tr><td>Lens data</td><td>focal length and picture size, so a pixel can be turned into a direction</td><td>yes, from the camera</td></tr>
+<tr><td>Camera position</td><td>where the camera stands and looks, relative to the floor</td><td>yes, if it is measured against the hall scan</td></tr>
+<tr><td>Depth of the background</td><td>distance of the empty scene in the first frame, to fix the true scale</td><td>yes, with a depth camera</td></tr>
+<tr><td>A true-size 3D model of the object or stair</td><td>the thing the person touches, as a mesh in metres</td><td>stairs and furniture yes (hall scan); small objects must be scanned or modelled</td></tr>
+<tr><td>Masks</td><td>for every frame, a black-and-white picture that marks which pixels are the person and which are the object</td><td>can be made with a segmentation model from one click or one word per video</td></tr></table>
+<p><b>Why masks are needed.</b> The reconstruction has to know which pixels belong to the person, which to the object and which to the fixed background. The person's pixels go to the body-pose estimate, the object's pixels to the object tracker, and only background pixels may be used to fix the scale with the depth picture. Without masks, a moving arm in front of a wall would be taken for part of the wall.</p>
+<p>Body motion alone (walking, sitting down, climbing steps, no object tracking) is simpler and needs none of this except the video: tools that turn a video of a person into a G1 motion already exist.</p>
+
+<h2>6. What this changes in the plan</h2><ul>
+<li>The idea "the walk is given, not discovered" (ideas page) needed walking stair motions for the G1. They exist now.</li>
+<li>The open question of the "Next" page, whether usable motion clips exist for a human-motion prior, is answered for stairs.</li>
+<li>Objects and sitting come in the same format, so one body policy that follows motions could cover stairs, chairs and picking things up.</li>
+<li>Still open: a tracker follows a clip, but a path planner sends a speed. Something has to turn "go up this stair" into a motion for that stair.</li></ul>"""
+page("grail.html", "motion data", grailp)
 
 
 # ---------------- brain page: architecture idea (a plan, not results)
