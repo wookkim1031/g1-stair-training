@@ -1800,7 +1800,7 @@ figure img{width:100%;height:auto;display:block;background:#fff;border-radius:6p
 @@RANGES@@
 <p><b>Why relative success.</b> The paper compares the tester result with fixed thresholds. We cannot do that. The stair curriculum keeps the absolute success near the robot's limit (part 5), so it would never reach a fixed 0.9. We ask a different question: do the testers do nearly as well as the other robots on the same stairs? If yes (ratio 0.9 or more), this error is no longer the problem, and its range can grow.</p>
 <p><b>Resume.</b> The five <i>φ</i> values are saved every 50 iterations and read back when training starts again.</p>
-<p><b>Status.</b> <span class="tag">built, being tested</span> The robustness run R is queued after the posture runs: no body-speed input, 5 past readings, ADR, 6 000 iterations. There are no results yet.</p>
+<p><b>Status.</b> <span class="tag">first result</span> The robustness run R (no body-speed input, 5 past readings, ADR, 6 000 iterations) was trained with two seeds on 13 December. It holds up much better under sensor errors than the runs without ADR, but scores lower on clean stairs. The numbers are on the recipe search page.</p>
 <h3>Planned next, if needed: teacher and student <span class="tag">planned</span></h3>
 <p>Lee et al. 2020. First train a teacher that gets perfect information from the simulator. Then train a student that gets only the inputs a real robot has. The student is trained to give the same actions as the teacher. This often works when learning directly from poor inputs fails.</p>
 <figure>@@TEACH@@<figcaption>Teacher and student. Not built for this project yet.</figcaption></figure>
@@ -1958,7 +1958,7 @@ _st2 = "".join(f"<tr><td>{r['stage']}</td><td>{r['recipe']}</td><td>{r['seed']}<
 _mins = sorted(_cv["minutes"].values()); _min_med = _mins[len(_mins) // 2]
 search = f"""<h1>Recipe search</h1>
 <p><b>In one sentence:</b> we do not know in advance which additions to the training reward make the robot climb stairs better, so each idea is trained on its own, tested the same way, and only the ideas that measurably help are kept and combined.</p>
-<p class="sub">Simulation only. Updated 13 December 2026, about 11:00. Numbers on this page are generated from the result files of the runs.</p>
+<p class="sub">Simulation only. Updated 14 December 2026, about 00:15. Numbers on this page are generated from the result files of the runs.</p>
 
 <h2>What a "recipe" and a "run" are</h2>
 <p>A <b>recipe</b> is one set of training settings: which rewards and penalties the robot gets, which stairs it sees, which rules end an episode. A <b>run</b> trains one policy (one small neural network) from zero with one recipe.</p>
@@ -2022,13 +2022,14 @@ search = f"""<h1>Recipe search</h1>
 <tr><td><code>FLIGHT_W=-5</code></td><td>No-jump penalty: every moment with neither foot on the ground costs reward (1 s in the air costs more than 1 s of full-speed progress pays).</td></tr>
 <tr><td><code>ARM_LOCK=1</code></td><td>The policy cannot move shoulders, elbows or wrists; the motors hold the arms at the normal pose. Tested on an existing policy: arm movement fell from 0.32 to 0.05 rad.</td></tr>
 <tr><td><code>AIR_W=1</code></td><td>Switches on the reward for real swing phases (0.05 to 0.5 s) instead of foot chatter.</td></tr></table>
-<p>Runs in progress with these switches, all on the P recipe, 4000 iterations:</p>
-<table><tr><th>Run</th><th>Change</th><th>Where</th><th>Status</th></tr>
-<tr><td>NJ</td><td>no-jump penalty only</td><td>rented notebook</td><td>queued</td></tr>
-<tr><td>AL</td><td>arm lock only</td><td>rented notebook</td><td>queued</td></tr>
-<tr><td>NJAL</td><td>both</td><td>rented notebook; second seed on a second own computer</td><td>running</td></tr>
-<tr><td>NJALS</td><td>both plus the step reward</td><td>rented notebook</td><td>running</td></tr></table>
+<p>Runs with these switches, all on the P recipe, 4000 iterations:</p>
+<table><tr><th>Run</th><th>Change</th><th>Where</th><th>Status (14 December, 00:15)</th></tr>
+<tr><td>NJ</td><td>no-jump penalty only</td><td>rented notebook</td><td>trained; not yet on this page</td></tr>
+<tr><td>AL</td><td>arm lock only</td><td>rented notebook</td><td>trained; has to be tested again (see the test error below)</td></tr>
+<tr><td>NJAL</td><td>both</td><td>rented notebook; second seed on a second own computer</td><td><b>seed 1 tested, results below</b>; seed 2 trained, tests running</td></tr>
+<tr><td>NJALS</td><td>both plus the step reward</td><td>rented notebook; second seed on a second own computer</td><td>seed 1 trained, tests running; seed 2 training</td></tr></table>
 <p>From now on every result is reported with the share of time in the air and the arm movement next to the pass rate, and a clip is watched before a recipe is called a winner.</p>
+@@NIGHT@@
 
 <h2>Stage 2 and 3</h2>
 <table><tr><th>stage</th><th>recipe</th><th>seed</th><th>score</th><th>robust</th><th>status</th></tr>{_st2 or "<tr><td colspan=6>not started</td></tr>"}</table>
@@ -2048,6 +2049,80 @@ search = search.replace("@@BARS@@", fig(bars("Stage 1 score by candidate and see
 search = search.replace("@@C1@@", fig(lines("Mean stair level during training: baseline and the candidates that train well", [("X2", "X2 baseline"), ("P", "P seed 1"), ("P2", "P seed 2"), ("J", "J"), ("SL", "SL"), ("S_s2", "S")], "level", 8, fmt="{:.0f}"), "Mean stair level (0 to 9). All of these climb at a similar pace and end near level 6. The level alone does not separate them; the strict tests do."))
 search = search.replace("@@C2@@", fig(lines("Mean stair level during training: candidates with problems", [("X2", "X2 baseline"), ("G_s2", "G"), ("F2", "F2"), ("EDGE_s1", "EDGE seed 1"), ("EDGE_s2", "EDGE seed 2"), ("ASSIST_s1", "ASSIST seed 1"), ("ASSIST_s2", "ASSIST seed 2")], "level", 8, fmt="{:.0f}"), "The same for the candidates that scored worse or unstable, with the baseline in grey for comparison."))
 search = search.replace("@@C3@@", fig(lines("Share of episodes that end in a fall during training", [("X2", "X2 baseline"), ("P", "P seed 1"), ("P2", "P seed 2"), ("J", "J"), ("SL", "SL"), ("S_s2", "S")], "fell", 100, unit=" %", fmt="{:.0f}", scale=100), "Share of training episodes that end in a fall. It stays high on purpose: the stair levels rise until the robot fails about as often as it succeeds."))
+# ---- results of the night 13/14 December (data: night_cells.json = strict pass and fall share per test cell and run)
+_nc = _json.load(open("night_cells.json"))
+def _nv(run, cell):
+    v = _nc.get(run, {}).get(cell)
+    return None if v is None else 100 * v[0]
+def _nm(runs, cell):
+    v = [_nv(r, cell) for r in runs]; v = [x for x in v if x is not None]
+    return sum(v) / len(v) if v else None
+_NSC = ["up0.179_goal", "up0.22_goal", "down0.179_goal", "down0.22_goal", "H22_solid_up", "H22_solid_down", "F_gallery_model_solid_up", "F_gallery_model_solid_down"]
+_NRB = ["B_lag100_up", "B_lag100_dn", "B_dropground0.3_up", "B_dropground0.3_dn", "B_blind0-0.3_up", "B_blind0-0.3_dn", "D_delay20_up", "D_delay20_dn"]
+def _nscore(run, cells):
+    v = [_nv(run, c) for c in cells]
+    return None if None in v else sum(v) / len(v)
+_NRUNS = [("v5_X2", "X2|baseline"), ("v5_P", "P|posture"), ("v5_R1", "R|seed 1"), ("v5_R2", "R|seed 2"), ("v7k_NJAL", "NJAL|seed 1")]
+_NRUNS += [(r, n) for r, n in (("v7k_NJALS", "NJALS|seed 1"), ("v7k_NJAL_s2", "NJAL|seed 2")) if _nscore(r, _NSC) is not None and _nscore(r, _NRB) is not None]
+_n1 = bars("Clean score and stress score by run", [n for _, n in _NRUNS],
+           [[_nscore(r, _NSC) for r, _ in _NRUNS], [_nscore(r, _NRB) for r, _ in _NRUNS]],
+           ["clean stairs (8 tests)", "with sensor and motor errors (8 tests)"], 100, unit=" %", fmt="{:.0f}")
+_RB = [("B_lag100_up", "map 0.1 s|late, up"), ("B_lag100_dn", "map 0.1 s|late, down"), ("B_dropground0.3_up", "30 % holes|in map, up"), ("B_dropground0.3_dn", "30 % holes|in map, down"),
+       ("B_blind0-0.3_up", "blind strip|at feet, up"), ("B_blind0-0.3_dn", "blind strip|at feet, down"), ("D_delay20_up", "motors 20 ms|late, up"), ("D_delay20_dn", "motors 20 ms|late, down")]
+_n2 = bars("Stress tests one by one: baseline, posture recipe, robustness recipe R", [n for _, n in _RB],
+           [[_nv("v5_X2", c) for c, _ in _RB], [_nv("v5_P", c) for c, _ in _RB], [_nm(["v5_R1", "v5_R2"], c) for c, _ in _RB]],
+           ["X2 baseline", "P posture", "R (mean of 2 seeds)"], 100, unit=" %", fmt="{:.0f}", w=760)
+_ST = [("up0.10_goal", "10 cm|up"), ("up0.179_goal", "17.9 cm|up"), ("up0.22_goal", "22 cm|up"), ("down0.10_goal", "10 cm|down"), ("down0.179_goal", "17.9 cm|down"), ("down0.22_goal", "22 cm|down"),
+       ("F_gallery_model_solid_up", "long stair|up"), ("F_gallery_model_solid_down", "long stair|down")]
+_n3 = bars("Clean stairs by height and direction", [n for _, n in _ST],
+           [[_nv("v5_P", c) for c, _ in _ST], [_nm(["v5_R1", "v5_R2"], c) for c, _ in _ST], [_nv("v7k_NJAL", c) for c, _ in _ST]],
+           ["P posture", "R (mean of 2 seeds)", "NJAL"], 100, unit=" %", fmt="{:.0f}", w=760)
+_n4 = bars("Share of time with both feet in the air, going up the 17.9 cm stair", ["X2|baseline", "J|calm joints", "P|posture", "NJAL|no-jump + arm lock", "a normal|walk"],
+           [[28, 16, 11, 2.2, 0]], ["both feet in the air"], 32, unit=" %", fmt="{:.0f}", w=620)
+_SL = [("flat_p0.2", "flat,|0.2 m/s"), ("flat_p0.5", "flat,|0.5 m/s"), ("up0.179_p0.2", "17.9 cm up,|0.2 m/s"), ("up0.179_p0.5", "17.9 cm up,|0.5 m/s"), ("up0.179_p0.8", "17.9 cm up,|0.8 m/s")]
+_n5 = bars("Pass rate by commanded speed", [n for _, n in _SL],
+           [[_nv("v5_X2", c) for c, _ in _SL], [_nv("v5_P", c) for c, _ in _SL], [_nv("v7k_NJAL", c) for c, _ in _SL]],
+           ["X2 baseline", "P posture", "NJAL"], 100, unit=" %", fmt="{:.0f}", w=620)
+def _pc(x): return "&ndash;" if x is None else f"{x:.0f} %"
+_night = f"""
+<h2>Results of the night 13/14 December</h2>
+<p class="sub">Two new things were tested: the walking-style run NJAL (no-jump penalty and locked arms) and the robustness recipe R. Simulation only, 512 robots per test, strict pass rule.</p>
+<h3>The picture in one chart</h3>
+{fig(_n1, "Blue: mean pass rate on eight clean stair tests. Orange: mean pass rate on eight tests with one error switched on (late or patchy height map, blind strip in front of the feet, late motors). A policy for the real robot needs both bars high. R trades clean-stair score for robustness; NJAL keeps the clean score of P and is a little more robust.")}
+<table><tr><th>Run</th><th>What it is</th><th>Clean stairs</th><th>With errors</th></tr>
+<tr><td>X2</td><td>baseline</td><td class="n">{_pc(_nscore("v5_X2", _NSC))}</td><td class="n">{_pc(_nscore("v5_X2", _NRB))}</td></tr>
+<tr><td>P</td><td>baseline + normal posture</td><td class="n">{_pc(_nscore("v5_P", _NSC))}</td><td class="n">{_pc(_nscore("v5_P", _NRB))}</td></tr>
+<tr><td>R seed 1</td><td rowspan="2">P without body-speed input, with 5 past readings, trained with growing sensor and motor errors (ADR), 6000 iterations</td><td class="n">{_pc(_nscore("v5_R1", _NSC))}</td><td class="n">{_pc(_nscore("v5_R1", _NRB))}</td></tr>
+<tr><td>R seed 2</td><td class="n">{_pc(_nscore("v5_R2", _NSC))}</td><td class="n">{_pc(_nscore("v5_R2", _NRB))}</td></tr>
+<tr><td>NJAL seed 1</td><td>P + no-jump penalty + locked arms</td><td class="n">{_pc(_nscore("v7k_NJAL", _NSC))}</td><td class="n">{_pc(_nscore("v7k_NJAL", _NRB))}</td></tr></table>
+
+<h3>NJAL: does it stop hopping?</h3>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/P_vs_NJAL_up.mp4"></video><figcaption>Going up the 17.9 cm stair. Left: P, the recipe before. Right: NJAL. One robot each. The arms of NJAL stay at the sides; P holds them forward.</figcaption></figure>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/P_vs_NJAL_down.mp4"></video><figcaption>Going down the same stair.</figcaption></figure>
+{fig(_n4, "Measured on 256 robots going up the 17.9 cm stair. With the no-jump penalty the time with both feet in the air falls from 11 % (P) to 2 %.")}
+<table><tr><th>Measured going up 17.9 cm</th><th>P</th><th>NJAL</th><th>a normal walk</th></tr>
+<tr><td>Both feet in the air</td><td class="n">11 %</td><td class="n">2 %</td><td class="n">0 %</td></tr>
+<tr><td>Touchdowns per second</td><td class="n">14</td><td class="n">14</td><td class="n">about 2</td></tr>
+<tr><td>Arm joints away from the normal pose</td><td class="n">not measured</td><td class="n">0.03 rad</td><td></td></tr></table>
+<ul><li><b>The hopping is mostly gone, and the arms are still.</b></li>
+<li><b>The feet still patter.</b> 14 touchdowns per second is seven times a normal walk. The robot no longer leaves the ground, but it still taps its feet very fast instead of taking long steps. The run NJALS adds a reward for real swing phases against exactly this; its tests are running.</li>
+<li><b>It costs little on clean stairs</b> (next chart): NJAL is close to P on most stairs and worse on the highest step going up (73 % against 86 %).</li></ul>
+{fig(_n3, "Pass rate on clean stairs. R is strong going down and weak going up: on the 22 cm step and on the long stair up it almost never passes. NJAL stays close to P.")}
+<h3>A new weak spot: slow commands</h3>
+{fig(_n5, "The same policies at different commanded speeds. At 0.2 m/s NJAL passes 12 % on flat ground and 0 % on the stair. The robots do not fall; they do not arrive.")}
+<p>The policies are trained with commands of 0.5 to 0.8 m/s, so 0.2 m/s is outside what they have seen. P is already weak there on the stair (10 %); NJAL is also weak on flat ground. A planner on the real robot will send slow commands near obstacles, so the training range has to reach down to them.</p>
+
+<h3>Recipe R: robust, but it does not climb well yet</h3>
+{fig(_n2, "Each group is one error switched on, on a stair of 17.9 cm. R is trained with these errors and keeps 80 to 93 % going down where X2 and P drop to about 50 %. Going up, R helps with a late map; holes in the map stay hard for all three, and a blind strip in front of the feet stays near zero.")}
+<ul><li><b>Going down with errors, R is clearly better</b>: 80 to 93 % against 44 to 76 % for X2 and P.</li>
+<li><b>Going up on clean stairs, R is clearly worse</b>: {_pc(_nm(["v5_R1", "v5_R2"], "up0.179_goal"))} on 17.9 cm (P: {_pc(_nv("v5_P", "up0.179_goal"))}) and {_pc(_nm(["v5_R1", "v5_R2"], "up0.22_goal"))} on 22 cm (P: {_pc(_nv("v5_P", "up0.22_goal"))}). Without the body speed as an input the policy has to work its speed out itself, and nothing in the training checks that it does (see the techniques page).</li>
+<li><b>The two seeds differ</b> ({_pc(_nscore("v5_R1", _NSC))} and {_pc(_nscore("v5_R2", _NSC))} on clean stairs), so single differences of a few points mean little.</li>
+<li><b>Nothing survives a blind strip going up.</b> This matters for the real robot, whose laser scanner does not see the floor directly in front of the feet.</li></ul>
+
+<h3>A test error that was found and fixed</h3>
+<p>The first test of NJAL and NJALS on the rented notebook showed 100 % falls in every test. The policies were not at fault. The arm lock is built into the task as a reward term, and both test scripts remove all reward terms before they run. So the tests ran with free arm motors that the policy had never controlled. The tests now keep the arm lock, and the numbers above are from the repeated test. A second error in the stress test (a crash with the 5-reading memory of recipe R) was fixed the same evening; the R numbers above include the repeated tests.</p>
+"""
+search = search.replace("@@NIGHT@@", _night)
 page("search.html", "recipe search", search)
 
 
@@ -2269,7 +2344,7 @@ page("ideas.html", "creative ideas", ideasp)
 
 # ---------------- grail page: ready-made motion data (13 Dec 2026)
 grailp = """<h1>Ready-made motion data: GRAIL and HUMOTO</h1>
-<p><b>Status of this page: 13 December 2026.</b> Parts 2, 3, 5 and 6 are done. The training in part 4.1 has no result yet.</p>
+<p><b>Status of this page: 13 December 2026.</b> Parts 2, 3, 5 and 6 are done; 6.1 (stairs in SuperMimic) is set up and its training is queued. The training in part 4.1 has no result yet.</p>
 
 <h2>1. What these are</h2>
 <h3>GRAIL (NVIDIA, CoRL 2026)</h3>
@@ -2409,6 +2484,19 @@ grailp = grailp.replace("<h2>6. Filming a person", """<h2>6. A tracker without S
 <li>No falls on 400 clips it never saw, after 3 hours on one GPU, from scratch.</li>
 <li>This answers the flat question with yes, so stairs in SuperMimic are worth setting up: a stair in the MuJoCo scene and a height map for the policy and the world model.</li></ul>
 <p class="sub">Limits: SuperMimic was tested on flat ground with flattened clips, the other two on the twin stair with the real clips, so the comparison is about how closely the body follows the clip, not about stairs. One run, one seed. The arm and leg distances are averages over all frames and joints of a group. The clip feet dip up to 5 cm below the floor in about 8 % of frames (see above), which this test cannot follow exactly.</p>
+<h3>6.1 Stairs in SuperMimic (set up 13 December, training queued)</h3>
+<p>The real, unflattened clips now walk on their own stair:</p><ul>
+<li><b>The stair comes from the clip itself.</b> GRAIL's stair files say where the stair stands, but not its shape in a form the simulator can use directly. So each clip's stair is read from its feet: where a foot stands still, and at what height, gives the step levels; the walking line gives their direction. Each level becomes a box. Clips where the boxes do not fit the feet within about 3 cm, or whose levels do not rise or fall steadily, are left out.</li>
+<li><b>Every simulated robot gets its own clip's stair</b> (up to 20 boxes), moved into place whenever it starts a new clip.</li>
+<li><b>The policy and the world model both see a height map</b> around the pelvis: 13 × 5 points, from 0.5 m behind to 0.7 m ahead, 0.3 m to each side. The world model needs it too, so it can predict a foot landing on a step.</li>
+<li><b>A stairs test that counts steps</b>, not only "did not fall": the robot's height change in steps against the clip's, and the share of time with both feet in the air (see the hopping finding on the recipe search page). The flat-ground policy from above is tested on the same stairs as a baseline.</li></ul>
+<table><tr><th></th><th>Clips</th><th>Staircases</th></tr>
+<tr><td>Downloaded (first 1000 of the stair set)</td><td class="n">1000</td><td></td></tr>
+<tr><td>Stair read cleanly from the feet</td><td class="n">405</td><td class="n">234</td></tr>
+<tr><td>Training</td><td class="n">240</td><td class="n">138</td></tr>
+<tr><td>Test: staircases never seen in training</td><td class="n">165</td><td class="n">96</td></tr></table>
+<p>The kept clips have a median step height of 17 cm; 208 go up and 197 go down. 595 clips were left out: 388 because the boxes did not fit the feet, 207 because the levels did not rise or fall steadily (landings, turns on the stair).</p>
+<p><b>Status:</b> 12 hours of training on one H100 on a university cluster, then the stairs test. Queued on 13 December; results are expected on 14 December.</p>
 <h2>7. Filming a person""")
 for a, b in (("<h2>7. What this changes in the plan</h2>", "<h2>8. What this changes in the plan</h2>"),):
     assert a in grailp, a; grailp = grailp.replace(a, b)
