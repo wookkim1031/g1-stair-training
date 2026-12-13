@@ -2259,7 +2259,7 @@ page("ideas.html", "creative ideas", ideasp)
 
 # ---------------- grail page: ready-made motion data (13 Dec 2026)
 grailp = """<h1>Ready-made motion data: GRAIL and HUMOTO</h1>
-<p><b>Status of this page: 13 December 2026.</b> The measurements in parts 2 and 3 are done. The training and tests in part 4 are queued and have no result yet.</p>
+<p><b>Status of this page: 13 December 2026.</b> Parts 2, 3 and 5 are done. The training in part 4.1 is queued and has no result yet.</p>
 
 <h2>1. What these are</h2>
 <h3>GRAIL (NVIDIA, CoRL 2026)</h3>
@@ -2330,6 +2330,42 @@ grailp = """<h1>Ready-made motion data: GRAIL and HUMOTO</h1>
 <li>The open question of the "Next" page, whether usable motion clips exist for a human-motion prior, is answered for stairs.</li>
 <li>Objects and sitting come in the same format, so one body policy that follows motions could cover stairs, chairs and picking things up.</li>
 <li>Still open: a tracker follows a clip, but a path planner sends a speed. Something has to turn "go up this stair" into a motion for that stair.</li></ul>"""
+_gt = _json.load(open("grail_twin_summary.json"))
+_gtask = {"twinup": "Twin stair, up", "twindown": "Twin stair, down", "up": "22 cm steps, up", "down": "22 cm steps, down"}
+_gpol = {"v1r": "our fine-tuned walker", "grail": "GRAIL tracker"}
+_grows = "".join(
+    f"<tr><td>{_gtask[r['task']]}</td><td>{_gpol[r['policy']]}</td><td>{r['success']:.0f} %</td><td>{r['steps_median']:.1f}</td><td>{r['three_plus']:.0f} %</td></tr>"
+    for r in _gt)
+def _gv(task, pol):
+    r = [x for x in _gt if x["task"] == task and x["policy"] == pol][0]; s = r["video_steps"]
+    return (f'<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/grail/{task}_{pol}.mp4"></video>'
+            f'<figcaption>{_gtask[task]}, {_gpol[pol]}. Left: the clip that got furthest ({s[0]:.1f} steps), middle: a typical clip ({s[1]:.1f}), right: the clip that did worst ({s[2]:.1f}).</figcaption></figure>')
+grailp = grailp.replace("<h2>5. Filming a person", """<h2>5. Test on the twin stair (13 December)</h2>
+<h3>What is being followed</h3>
+<p>Both policies here are <b>trackers</b>: they are given a motion clip and try to copy it with the simulated robot, frame by frame. A clip is a recorded motion: for every frame the 29 joint angles and the path and turn of the pelvis. Here the clips are GRAIL stair clips (200 going up, 200 going down, none used in our training). The robot does not see the clip as a picture; it gets the next part of the clip as numbers, plus a height scan of the ground around it.</p>
+<p>The test stops a robot early when one of these happens:</p>
+<table><tr><th>Stop reason</th><th>Meaning</th></tr>
+<tr><td>body tilted too far</td><td>the upper body leans further from the clip's lean than allowed</td></tr>
+<tr><td>body too far from the clip</td><td>the pelvis is too far from where the clip has it</td></tr>
+<tr><td>foot too far from the clip</td><td>a foot is placed too far from where the clip puts it, measured sideways from the pelvis</td></tr>
+<tr><td>hand too far from the clip</td><td>a wrist is too far from where the clip has it</td></tr>
+<tr><td>time out</td><td>the clip ran to its end without any of the stops above</td></tr></table>
+<p>"Success" in the tracking tests is the share of clips that end with time out. <b>This number does not check that the robot went up or down the stair.</b> The clip is laid onto the ground under the robot, so a robot that marches on the spot at the top keeps its pelvis at the right height and its feet in the right place under it, and passes. The videos below show exactly that. So next to the success rate the table gives the number of steps the robot actually went up or down (change of pelvis height divided by the step height) and the share of clips with at least 3 steps.</p>
+<h3>The scene</h3>
+<p>The stair of the hall model: a straight flight of 17 steps, 17.9 cm high and 31.2 cm deep, 1.08 m wide, open on both sides, from the floor to a landing 3.05 m up. Going up, the robot starts on the floor 0.5 m before the first step; going down, on the landing 0.5 m before the edge. For comparison: the earlier generated stair (steps on all four sides, 30 cm deep), with our hardest step height of 22 cm. One seed, 200 clips per run, 9 to 11 seconds per clip. The videos are a replay of the recorded simulation, drawn with a second renderer; the physics is the original run's.</p>
+<table><tr><th>Scene</th><th>Policy</th><th>Tracking "success"</th><th>Steps gone, median</th><th>At least 3 steps</th></tr>""" + _grows + """</table>
+<h3>What it shows</h3><ul>
+<li><b>Going down, our walker does not go down.</b> On the twin stair it scores 91 % "success" but goes down a median of 0 steps and never 3: it stays on the landing and steps on the spot while the clip walks away. GRAIL's tracker scores only 37 % but goes down 3 steps in the median, and half of its clips go 3 steps or more; its best clip walks down almost the whole flight.</li>
+<li><b>Going up, both are weak.</b> A median of 1 to 1.5 steps; about a quarter to a third of the clips get 3 steps or more. Most clips end with "body tilted too far" or "foot too far from the clip" after the first one or two steps.</li>
+<li><b>The success rates of part 3 and of earlier pages are not climbs either.</b> The same flaw applies there for going down. Only the "up" rows of part 3 had a tread count next to them.</li>
+<li>GRAIL's tracker going down is the first policy here that walks down a long stair while following a clip. Its weakness is staying on the clip, not the stair.</li></ul>
+<p class="sub">Limits: one seed; GRAIL clips are slower (about 10 seconds per stair) than the clip time allows here, so no run can reach the top of the 17-step flight within one clip; the scene has no railing or walls; nobody can see the clip itself in these videos (only the robot).</p>
+""" + _gv("twindown", "v1r") + _gv("twindown", "grail") + _gv("twinup", "v1r") + _gv("twinup", "grail") + _gv("down", "v1r") + _gv("down", "grail") + _gv("up", "v1r") + _gv("up", "grail") + """
+<h2>6. Filming a person""")
+for a, b in (("<h2>6. What this changes in the plan</h2>", "<h2>7. What this changes in the plan</h2>"),
+             ("<h3>4.3 Not set up yet</h3><ul>\n<li>The scanned stair of our hall model as the ground, instead of a generated stair of the same step height.</li>\n", "<h3>4.3 Not set up yet</h3><ul>\n"),
+             ("<h3>4.2 GRAIL's tracker and our policy on our stair heights</h3>", "<h3>4.2 GRAIL's tracker and our policy on our stair heights (done, see part 5)</h3>")):
+    assert a in grailp, a; grailp = grailp.replace(a, b)
 page("grail.html", "motion data", grailp)
 
 
