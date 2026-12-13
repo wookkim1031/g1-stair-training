@@ -14,7 +14,7 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
 .nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><div class="ng"><div><a href="index.html">Overview</a></div></div><div class="ng"><span>Stairs: results</span><div><a href="story.html">First two days</a><a href="sonic.html">Pretrained model</a><a href="scratch.html">From scratch</a><a href="log.html">Log 11-12 Dec</a><b>Recipe search</b><a href="grail.html">Motion data: GRAIL</a></div></div><div class="ng"><span>Stairs: method</span><div><a href="plan.html">Plan and decisions</a><a href="method.html">How results were judged</a><a href="techniques.html">Techniques: how and why</a></div></div><div class="ng"><span>Stairs: reading</span><div><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a></div></div><div class="ng"><span>Stairs: next</span><div><a href="next.html">What to train</a><a href="ideas.html">Ideas: agent team</a></div></div><div class="ng"><span>Brain and senses</span><div><a href="brain.html">Brain: architecture idea</a><a href="camera.html">Camera only: stair check</a></div></div><div class="ng"><span>Speech and face</span><div><a href="speech.html">Speech</a><a href="face.html">Face recognition</a></div></div></div><h1>Recipe search</h1>
 <p><b>In one sentence:</b> we do not know in advance which additions to the training reward make the robot climb stairs better, so each idea is trained on its own, tested the same way, and only the ideas that measurably help are kept and combined.</p>
-<p class="sub">Simulation only. Updated 14 December 2026, about 00:15. Numbers on this page are generated from the result files of the runs.</p>
+<p class="sub">Simulation only. Updated 14 December 2026, about 01:00. Numbers on this page are generated from the result files of the runs.</p>
 
 <h2>What a "recipe" and a "run" are</h2>
 <p>A <b>recipe</b> is one set of training settings: which rewards and penalties the robot gets, which stairs it sees, which rules end an episode. A <b>run</b> trains one policy (one small neural network) from zero with one recipe.</p>
@@ -235,11 +235,11 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <tr><td>NJ</td><td>no-jump penalty only</td><td>rented notebook</td><td>trained; not yet on this page</td></tr>
 <tr><td>AL</td><td>arm lock only</td><td>rented notebook</td><td>trained; has to be tested again (see the test error below)</td></tr>
 <tr><td>NJAL</td><td>both</td><td>rented notebook; second seed on a second own computer</td><td><b>seed 1 tested, results below</b>; seed 2 trained, tests running</td></tr>
-<tr><td>NJALS</td><td>both plus the step reward</td><td>rented notebook; second seed on a second own computer</td><td>seed 1 trained, tests running; seed 2 training</td></tr></table>
+<tr><td>NJALS</td><td>both plus the step reward</td><td>rented notebook; second seed on a second own computer</td><td><b>seed 1 tested, results below</b>; seed 2 training</td></tr></table>
 <p>From now on every result is reported with the share of time in the air and the arm movement next to the pass rate, and a clip is watched before a recipe is called a winner.</p>
 
 <h2>Results of the night 13/14 December</h2>
-<p class="sub">Two new things were tested: the walking-style run NJAL (no-jump penalty and locked arms) and the robustness recipe R. Simulation only, 512 robots per test, strict pass rule.</p>
+<p class="sub">Three new things were tested: the walking-style runs NJAL (no-jump penalty and locked arms) and NJALS (the same plus a reward for real steps), and the robustness recipe R. <b>NJALS is the best policy so far.</b> Simulation only, 512 robots per test, strict pass rule.</p>
 <h3>The picture in one chart</h3>
 <figure><svg viewBox="0 0 720 300" role="img" aria-label="Clean score and stress score by run"><title>Clean score and stress score by run</title>
 <line x1="52" x2="708" y1="236.0" y2="236.0" class="grid"/>
@@ -252,45 +252,52 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <text x="46" y="88.5" class="ax" text-anchor="end">75 %</text>
 <line x1="52" x2="708" y1="34.0" y2="34.0" class="grid"/>
 <text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
-<rect x="72.6" y="90.4" width="44.0" height="145.6" class="s0" rx="2"><title>X2 baseline: clean stairs (8 tests) 72 %</title></rect>
-<text x="94.6" y="86.4" class="val" text-anchor="middle">72</text>
-<rect x="118.6" y="145.3" width="44.0" height="90.7" class="s1" rx="2"><title>X2 baseline: with sensor and motor errors (8 tests) 45 %</title></rect>
-<text x="140.6" y="141.3" class="val" text-anchor="middle">45</text>
-<text x="117.6" y="252" class="ax" text-anchor="middle">X2</text>
-<text x="117.6" y="265" class="ax" text-anchor="middle">baseline</text>
-<rect x="203.8" y="74.1" width="44.0" height="161.9" class="s0" rx="2"><title>P posture: clean stairs (8 tests) 80 %</title></rect>
-<text x="225.8" y="70.1" class="val" text-anchor="middle">80</text>
-<rect x="249.8" y="148.2" width="44.0" height="87.8" class="s1" rx="2"><title>P posture: with sensor and motor errors (8 tests) 43 %</title></rect>
-<text x="271.8" y="144.2" class="val" text-anchor="middle">43</text>
-<text x="248.8" y="252" class="ax" text-anchor="middle">P</text>
-<text x="248.8" y="265" class="ax" text-anchor="middle">posture</text>
-<rect x="335.0" y="138.9" width="44.0" height="97.1" class="s0" rx="2"><title>R seed 1: clean stairs (8 tests) 48 %</title></rect>
-<text x="357.0" y="134.9" class="val" text-anchor="middle">48</text>
-<rect x="381.0" y="120.8" width="44.0" height="115.2" class="s1" rx="2"><title>R seed 1: with sensor and motor errors (8 tests) 57 %</title></rect>
-<text x="403.0" y="116.8" class="val" text-anchor="middle">57</text>
-<text x="380.0" y="252" class="ax" text-anchor="middle">R</text>
-<text x="380.0" y="265" class="ax" text-anchor="middle">seed 1</text>
-<rect x="466.2" y="115.9" width="44.0" height="120.1" class="s0" rx="2"><title>R seed 2: clean stairs (8 tests) 59 %</title></rect>
-<text x="488.2" y="111.9" class="val" text-anchor="middle">59</text>
-<rect x="512.2" y="106.6" width="44.0" height="129.4" class="s1" rx="2"><title>R seed 2: with sensor and motor errors (8 tests) 64 %</title></rect>
-<text x="534.2" y="102.6" class="val" text-anchor="middle">64</text>
-<text x="511.2" y="252" class="ax" text-anchor="middle">R</text>
-<text x="511.2" y="265" class="ax" text-anchor="middle">seed 2</text>
-<rect x="597.4" y="83.6" width="44.0" height="152.4" class="s0" rx="2"><title>NJAL seed 1: clean stairs (8 tests) 75 %</title></rect>
-<text x="619.4" y="79.6" class="val" text-anchor="middle">75</text>
-<rect x="643.4" y="129.4" width="44.0" height="106.6" class="s1" rx="2"><title>NJAL seed 1: with sensor and motor errors (8 tests) 53 %</title></rect>
-<text x="665.4" y="125.4" class="val" text-anchor="middle">53</text>
-<text x="642.4" y="252" class="ax" text-anchor="middle">NJAL</text>
-<text x="642.4" y="265" class="ax" text-anchor="middle">seed 1</text>
+<rect x="63.9" y="90.4" width="41.7" height="145.6" class="s0" rx="2"><title>X2 baseline: clean stairs (8 tests) 72 %</title></rect>
+<text x="84.8" y="86.4" class="val" text-anchor="middle">72</text>
+<rect x="107.7" y="145.3" width="41.7" height="90.7" class="s1" rx="2"><title>X2 baseline: with sensor and motor errors (8 tests) 45 %</title></rect>
+<text x="128.5" y="141.3" class="val" text-anchor="middle">45</text>
+<text x="106.7" y="252" class="ax" text-anchor="middle">X2</text>
+<text x="106.7" y="265" class="ax" text-anchor="middle">baseline</text>
+<rect x="173.3" y="74.1" width="41.7" height="161.9" class="s0" rx="2"><title>P posture: clean stairs (8 tests) 80 %</title></rect>
+<text x="194.1" y="70.1" class="val" text-anchor="middle">80</text>
+<rect x="217.0" y="148.2" width="41.7" height="87.8" class="s1" rx="2"><title>P posture: with sensor and motor errors (8 tests) 43 %</title></rect>
+<text x="237.9" y="144.2" class="val" text-anchor="middle">43</text>
+<text x="216.0" y="252" class="ax" text-anchor="middle">P</text>
+<text x="216.0" y="265" class="ax" text-anchor="middle">posture</text>
+<rect x="282.6" y="138.9" width="41.7" height="97.1" class="s0" rx="2"><title>R seed 1: clean stairs (8 tests) 48 %</title></rect>
+<text x="303.5" y="134.9" class="val" text-anchor="middle">48</text>
+<rect x="326.3" y="120.8" width="41.7" height="115.2" class="s1" rx="2"><title>R seed 1: with sensor and motor errors (8 tests) 57 %</title></rect>
+<text x="347.2" y="116.8" class="val" text-anchor="middle">57</text>
+<text x="325.3" y="252" class="ax" text-anchor="middle">R</text>
+<text x="325.3" y="265" class="ax" text-anchor="middle">seed 1</text>
+<rect x="391.9" y="115.9" width="41.7" height="120.1" class="s0" rx="2"><title>R seed 2: clean stairs (8 tests) 59 %</title></rect>
+<text x="412.8" y="111.9" class="val" text-anchor="middle">59</text>
+<rect x="435.7" y="106.6" width="41.7" height="129.4" class="s1" rx="2"><title>R seed 2: with sensor and motor errors (8 tests) 64 %</title></rect>
+<text x="456.5" y="102.6" class="val" text-anchor="middle">64</text>
+<text x="434.7" y="252" class="ax" text-anchor="middle">R</text>
+<text x="434.7" y="265" class="ax" text-anchor="middle">seed 2</text>
+<rect x="501.3" y="83.6" width="41.7" height="152.4" class="s0" rx="2"><title>NJAL seed 1: clean stairs (8 tests) 75 %</title></rect>
+<text x="522.1" y="79.6" class="val" text-anchor="middle">75</text>
+<rect x="545.0" y="129.4" width="41.7" height="106.6" class="s1" rx="2"><title>NJAL seed 1: with sensor and motor errors (8 tests) 53 %</title></rect>
+<text x="565.9" y="125.4" class="val" text-anchor="middle">53</text>
+<text x="544.0" y="252" class="ax" text-anchor="middle">NJAL</text>
+<text x="544.0" y="265" class="ax" text-anchor="middle">seed 1</text>
+<rect x="610.6" y="45.0" width="41.7" height="191.0" class="s0" rx="2"><title>NJALS seed 1: clean stairs (8 tests) 95 %</title></rect>
+<text x="631.5" y="41.0" class="val" text-anchor="middle">95</text>
+<rect x="654.3" y="99.1" width="41.7" height="136.9" class="s1" rx="2"><title>NJALS seed 1: with sensor and motor errors (8 tests) 68 %</title></rect>
+<text x="675.2" y="95.1" class="val" text-anchor="middle">68</text>
+<text x="653.3" y="252" class="ax" text-anchor="middle">NJALS</text>
+<text x="653.3" y="265" class="ax" text-anchor="middle">seed 1</text>
 <rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">clean stairs (8 tests)</text>
 <rect x="236" y="8" width="12" height="12" class="s1" rx="2"/><text x="253" y="18" class="ax">with sensor and motor errors (8 tests)</text>
-</svg><figcaption>Blue: mean pass rate on eight clean stair tests. Orange: mean pass rate on eight tests with one error switched on (late or patchy height map, blind strip in front of the feet, late motors). A policy for the real robot needs both bars high. R trades clean-stair score for robustness; NJAL keeps the clean score of P and is a little more robust.</figcaption></figure>
+</svg><figcaption>Blue: mean pass rate on eight clean stair tests. Orange: mean pass rate on eight tests with one error switched on (late or patchy height map, blind strip in front of the feet, late motors). A policy for the real robot needs both bars high. R trades clean-stair score for robustness. NJAL keeps the clean score of P and is a little more robust. NJALS is the highest on both.</figcaption></figure>
 <table><tr><th>Run</th><th>What it is</th><th>Clean stairs</th><th>With errors</th></tr>
 <tr><td>X2</td><td>baseline</td><td class="n">72 %</td><td class="n">45 %</td></tr>
 <tr><td>P</td><td>baseline + normal posture</td><td class="n">80 %</td><td class="n">43 %</td></tr>
 <tr><td>R seed 1</td><td rowspan="2">P without body-speed input, with 5 past readings, trained with growing sensor and motor errors (ADR), 6000 iterations</td><td class="n">48 %</td><td class="n">57 %</td></tr>
 <tr><td>R seed 2</td><td class="n">59 %</td><td class="n">64 %</td></tr>
-<tr><td>NJAL seed 1</td><td>P + no-jump penalty + locked arms</td><td class="n">75 %</td><td class="n">53 %</td></tr></table>
+<tr><td>NJAL seed 1</td><td>P + no-jump penalty + locked arms</td><td class="n">75 %</td><td class="n">53 %</td></tr>
+<tr><td><b>NJALS seed 1</b></td><td>NJAL + reward for real swing phases</td><td class="n"><b>95 %</b></td><td class="n"><b>68 %</b></td></tr></table>
 
 <h3>NJAL: does it stop hopping?</h3>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/P_vs_NJAL_up.mp4"></video><figcaption>Going up the 17.9 cm stair. Left: P, the recipe before. Right: NJAL. One robot each. The arms of NJAL stay at the sides; P holds them forward.</figcaption></figure>
@@ -306,34 +313,38 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <text x="46" y="88.5" class="ax" text-anchor="end">24 %</text>
 <line x1="52" x2="608" y1="34.0" y2="34.0" class="grid"/>
 <text x="46" y="38.0" class="ax" text-anchor="end">32 %</text>
-<rect x="85.6" y="59.2" width="44.0" height="176.8" class="s0" rx="2"><title>X2 baseline: both feet in the air 28 %</title></rect>
-<text x="107.6" y="55.2" class="val" text-anchor="middle">28</text>
-<text x="107.6" y="252" class="ax" text-anchor="middle">X2</text>
-<text x="107.6" y="265" class="ax" text-anchor="middle">baseline</text>
-<rect x="196.8" y="135.0" width="44.0" height="101.0" class="s0" rx="2"><title>J calm joints: both feet in the air 16 %</title></rect>
-<text x="218.8" y="131.0" class="val" text-anchor="middle">16</text>
-<text x="218.8" y="252" class="ax" text-anchor="middle">J</text>
-<text x="218.8" y="265" class="ax" text-anchor="middle">calm joints</text>
-<rect x="308.0" y="166.6" width="44.0" height="69.4" class="s0" rx="2"><title>P posture: both feet in the air 11 %</title></rect>
-<text x="330.0" y="162.6" class="val" text-anchor="middle">11</text>
-<text x="330.0" y="252" class="ax" text-anchor="middle">P</text>
-<text x="330.0" y="265" class="ax" text-anchor="middle">posture</text>
-<rect x="419.2" y="222.1" width="44.0" height="13.9" class="s0" rx="2"><title>NJAL no-jump + arm lock: both feet in the air 2 %</title></rect>
-<text x="441.2" y="218.1" class="val" text-anchor="middle">2</text>
-<text x="441.2" y="252" class="ax" text-anchor="middle">NJAL</text>
-<text x="441.2" y="265" class="ax" text-anchor="middle">no-jump + arm lock</text>
-<rect x="530.4" y="236.0" width="44.0" height="1.0" class="s0" rx="2"><title>a normal walk: both feet in the air 0 %</title></rect>
-<text x="552.4" y="232.0" class="val" text-anchor="middle">0</text>
-<text x="552.4" y="252" class="ax" text-anchor="middle">a normal</text>
-<text x="552.4" y="265" class="ax" text-anchor="middle">walk</text>
+<rect x="76.3" y="59.2" width="44.0" height="176.8" class="s0" rx="2"><title>X2 baseline: both feet in the air 28 %</title></rect>
+<text x="98.3" y="55.2" class="val" text-anchor="middle">28</text>
+<text x="98.3" y="252" class="ax" text-anchor="middle">X2</text>
+<text x="98.3" y="265" class="ax" text-anchor="middle">baseline</text>
+<rect x="169.0" y="135.0" width="44.0" height="101.0" class="s0" rx="2"><title>J calm joints: both feet in the air 16 %</title></rect>
+<text x="191.0" y="131.0" class="val" text-anchor="middle">16</text>
+<text x="191.0" y="252" class="ax" text-anchor="middle">J</text>
+<text x="191.0" y="265" class="ax" text-anchor="middle">calm joints</text>
+<rect x="261.7" y="166.6" width="44.0" height="69.4" class="s0" rx="2"><title>P posture: both feet in the air 11 %</title></rect>
+<text x="283.7" y="162.6" class="val" text-anchor="middle">11</text>
+<text x="283.7" y="252" class="ax" text-anchor="middle">P</text>
+<text x="283.7" y="265" class="ax" text-anchor="middle">posture</text>
+<rect x="354.3" y="222.1" width="44.0" height="13.9" class="s0" rx="2"><title>NJAL no-jump + arm lock: both feet in the air 2 %</title></rect>
+<text x="376.3" y="218.1" class="val" text-anchor="middle">2</text>
+<text x="376.3" y="252" class="ax" text-anchor="middle">NJAL</text>
+<text x="376.3" y="265" class="ax" text-anchor="middle">no-jump + arm lock</text>
+<rect x="447.0" y="225.3" width="44.0" height="10.7" class="s0" rx="2"><title>NJALS + real steps: both feet in the air 2 %</title></rect>
+<text x="469.0" y="221.3" class="val" text-anchor="middle">2</text>
+<text x="469.0" y="252" class="ax" text-anchor="middle">NJALS</text>
+<text x="469.0" y="265" class="ax" text-anchor="middle">+ real steps</text>
+<rect x="539.7" y="236.0" width="44.0" height="1.0" class="s0" rx="2"><title>a normal walk: both feet in the air 0 %</title></rect>
+<text x="561.7" y="232.0" class="val" text-anchor="middle">0</text>
+<text x="561.7" y="252" class="ax" text-anchor="middle">a normal</text>
+<text x="561.7" y="265" class="ax" text-anchor="middle">walk</text>
 <rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">both feet in the air</text>
 </svg><figcaption>Measured on 256 robots going up the 17.9 cm stair. With the no-jump penalty the time with both feet in the air falls from 11 % (P) to 2 %.</figcaption></figure>
-<table><tr><th>Measured going up 17.9 cm</th><th>P</th><th>NJAL</th><th>a normal walk</th></tr>
-<tr><td>Both feet in the air</td><td class="n">11 %</td><td class="n">2 %</td><td class="n">0 %</td></tr>
-<tr><td>Touchdowns per second</td><td class="n">14</td><td class="n">14</td><td class="n">about 2</td></tr>
-<tr><td>Arm joints away from the normal pose</td><td class="n">not measured</td><td class="n">0.03 rad</td><td></td></tr></table>
+<table><tr><th>Measured going up 17.9 cm</th><th>P</th><th>NJAL</th><th>NJALS</th><th>a normal walk</th></tr>
+<tr><td>Both feet in the air</td><td class="n">11 %</td><td class="n">2 %</td><td class="n">2 %</td><td class="n">0 %</td></tr>
+<tr><td>Touchdowns per second</td><td class="n">14</td><td class="n">14</td><td class="n">11</td><td class="n">about 2</td></tr>
+<tr><td>Arm joints away from the normal pose</td><td class="n">not measured</td><td class="n">0.03 rad</td><td class="n">0.03 rad</td><td></td></tr></table>
 <ul><li><b>The hopping is mostly gone, and the arms are still.</b></li>
-<li><b>The feet still patter.</b> 14 touchdowns per second is seven times a normal walk. The robot no longer leaves the ground, but it still taps its feet very fast instead of taking long steps. The run NJALS adds a reward for real swing phases against exactly this; its tests are running.</li>
+<li><b>The feet still patter.</b> 14 touchdowns per second is seven times a normal walk. The robot no longer leaves the ground, but it still taps its feet very fast instead of taking long steps. The run NJALS adds a reward for real swing phases against exactly this (next part).</li>
 <li><b>It costs little on clean stairs</b> (next chart): NJAL is close to P on most stairs and worse on the highest step going up (73 % against 86 %).</li></ul>
 <figure><svg viewBox="0 0 760 300" role="img" aria-label="Clean stairs by height and direction"><title>Clean stairs by height and direction</title>
 <line x1="52" x2="748" y1="236.0" y2="236.0" class="grid"/>
@@ -348,72 +359,122 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
 <rect x="61.7" y="34.4" width="21.2" height="201.6" class="s0" rx="2"><title>10 cm up: P posture 100 %</title></rect>
 <text x="72.3" y="30.4" class="val" text-anchor="middle">100</text>
-<rect x="84.9" y="44.8" width="21.2" height="191.2" class="s1" rx="2"><title>10 cm up: R (mean of 2 seeds) 95 %</title></rect>
-<text x="95.5" y="40.8" class="val" text-anchor="middle">95</text>
-<rect x="108.1" y="34.4" width="21.2" height="201.6" class="s2" rx="2"><title>10 cm up: NJAL 100 %</title></rect>
-<text x="118.7" y="30.4" class="val" text-anchor="middle">100</text>
+<rect x="84.9" y="34.4" width="21.2" height="201.6" class="s1" rx="2"><title>10 cm up: NJAL 100 %</title></rect>
+<text x="95.5" y="30.4" class="val" text-anchor="middle">100</text>
+<rect x="108.1" y="34.0" width="21.2" height="202.0" class="s2" rx="2"><title>10 cm up: NJALS 100 %</title></rect>
+<text x="118.7" y="30.0" class="val" text-anchor="middle">100</text>
 <text x="95.5" y="252" class="ax" text-anchor="middle">10 cm</text>
 <text x="95.5" y="265" class="ax" text-anchor="middle">up</text>
 <rect x="148.7" y="36.8" width="21.2" height="199.2" class="s0" rx="2"><title>17.9 cm up: P posture 99 %</title></rect>
 <text x="159.3" y="32.8" class="val" text-anchor="middle">99</text>
-<rect x="171.9" y="111.1" width="21.2" height="124.9" class="s1" rx="2"><title>17.9 cm up: R (mean of 2 seeds) 62 %</title></rect>
-<text x="182.5" y="107.1" class="val" text-anchor="middle">62</text>
-<rect x="195.1" y="36.4" width="21.2" height="199.6" class="s2" rx="2"><title>17.9 cm up: NJAL 99 %</title></rect>
-<text x="205.7" y="32.4" class="val" text-anchor="middle">99</text>
+<rect x="171.9" y="36.4" width="21.2" height="199.6" class="s1" rx="2"><title>17.9 cm up: NJAL 99 %</title></rect>
+<text x="182.5" y="32.4" class="val" text-anchor="middle">99</text>
+<rect x="195.1" y="34.8" width="21.2" height="201.2" class="s2" rx="2"><title>17.9 cm up: NJALS 100 %</title></rect>
+<text x="205.7" y="30.8" class="val" text-anchor="middle">100</text>
 <text x="182.5" y="252" class="ax" text-anchor="middle">17.9 cm</text>
 <text x="182.5" y="265" class="ax" text-anchor="middle">up</text>
 <rect x="235.7" y="61.7" width="21.2" height="174.3" class="s0" rx="2"><title>22 cm up: P posture 86 %</title></rect>
 <text x="246.3" y="57.7" class="val" text-anchor="middle">86</text>
-<rect x="258.9" y="211.0" width="21.2" height="25.0" class="s1" rx="2"><title>22 cm up: R (mean of 2 seeds) 12 %</title></rect>
-<text x="269.5" y="207.0" class="val" text-anchor="middle">12</text>
-<rect x="282.1" y="88.7" width="21.2" height="147.3" class="s2" rx="2"><title>22 cm up: NJAL 73 %</title></rect>
-<text x="292.7" y="84.7" class="val" text-anchor="middle">73</text>
+<rect x="258.9" y="88.7" width="21.2" height="147.3" class="s1" rx="2"><title>22 cm up: NJAL 73 %</title></rect>
+<text x="269.5" y="84.7" class="val" text-anchor="middle">73</text>
+<rect x="282.1" y="39.1" width="21.2" height="196.9" class="s2" rx="2"><title>22 cm up: NJALS 98 %</title></rect>
+<text x="292.7" y="35.1" class="val" text-anchor="middle">98</text>
 <text x="269.5" y="252" class="ax" text-anchor="middle">22 cm</text>
 <text x="269.5" y="265" class="ax" text-anchor="middle">up</text>
 <rect x="322.7" y="39.1" width="21.2" height="196.9" class="s0" rx="2"><title>10 cm down: P posture 98 %</title></rect>
 <text x="333.3" y="35.1" class="val" text-anchor="middle">98</text>
-<rect x="345.9" y="34.4" width="21.2" height="201.6" class="s1" rx="2"><title>10 cm down: R (mean of 2 seeds) 100 %</title></rect>
-<text x="356.5" y="30.4" class="val" text-anchor="middle">100</text>
-<rect x="369.1" y="34.0" width="21.2" height="202.0" class="s2" rx="2"><title>10 cm down: NJAL 100 %</title></rect>
+<rect x="345.9" y="34.0" width="21.2" height="202.0" class="s1" rx="2"><title>10 cm down: NJAL 100 %</title></rect>
+<text x="356.5" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="369.1" y="34.0" width="21.2" height="202.0" class="s2" rx="2"><title>10 cm down: NJALS 100 %</title></rect>
 <text x="379.7" y="30.0" class="val" text-anchor="middle">100</text>
 <text x="356.5" y="252" class="ax" text-anchor="middle">10 cm</text>
 <text x="356.5" y="265" class="ax" text-anchor="middle">down</text>
 <rect x="409.7" y="58.0" width="21.2" height="178.0" class="s0" rx="2"><title>17.9 cm down: P posture 88 %</title></rect>
 <text x="420.3" y="54.0" class="val" text-anchor="middle">88</text>
-<rect x="432.9" y="54.5" width="21.2" height="181.5" class="s1" rx="2"><title>17.9 cm down: R (mean of 2 seeds) 90 %</title></rect>
-<text x="443.5" y="50.5" class="val" text-anchor="middle">90</text>
-<rect x="456.1" y="54.6" width="21.2" height="181.4" class="s2" rx="2"><title>17.9 cm down: NJAL 90 %</title></rect>
-<text x="466.7" y="50.6" class="val" text-anchor="middle">90</text>
+<rect x="432.9" y="54.6" width="21.2" height="181.4" class="s1" rx="2"><title>17.9 cm down: NJAL 90 %</title></rect>
+<text x="443.5" y="50.6" class="val" text-anchor="middle">90</text>
+<rect x="456.1" y="34.4" width="21.2" height="201.6" class="s2" rx="2"><title>17.9 cm down: NJALS 100 %</title></rect>
+<text x="466.7" y="30.4" class="val" text-anchor="middle">100</text>
 <text x="443.5" y="252" class="ax" text-anchor="middle">17.9 cm</text>
 <text x="443.5" y="265" class="ax" text-anchor="middle">down</text>
 <rect x="496.7" y="90.4" width="21.2" height="145.6" class="s0" rx="2"><title>22 cm down: P posture 72 %</title></rect>
 <text x="507.3" y="86.4" class="val" text-anchor="middle">72</text>
-<rect x="519.9" y="88.4" width="21.2" height="147.6" class="s1" rx="2"><title>22 cm down: R (mean of 2 seeds) 73 %</title></rect>
-<text x="530.5" y="84.4" class="val" text-anchor="middle">73</text>
-<rect x="543.1" y="92.4" width="21.2" height="143.6" class="s2" rx="2"><title>22 cm down: NJAL 71 %</title></rect>
-<text x="553.7" y="88.4" class="val" text-anchor="middle">71</text>
+<rect x="519.9" y="92.4" width="21.2" height="143.6" class="s1" rx="2"><title>22 cm down: NJAL 71 %</title></rect>
+<text x="530.5" y="88.4" class="val" text-anchor="middle">71</text>
+<rect x="543.1" y="34.8" width="21.2" height="201.2" class="s2" rx="2"><title>22 cm down: NJALS 100 %</title></rect>
+<text x="553.7" y="30.8" class="val" text-anchor="middle">100</text>
 <text x="530.5" y="252" class="ax" text-anchor="middle">22 cm</text>
 <text x="530.5" y="265" class="ax" text-anchor="middle">down</text>
 <rect x="583.7" y="85.3" width="21.2" height="150.7" class="s0" rx="2"><title>long stair up: P posture 75 %</title></rect>
 <text x="594.3" y="81.3" class="val" text-anchor="middle">75</text>
-<rect x="606.9" y="226.7" width="21.2" height="9.3" class="s1" rx="2"><title>long stair up: R (mean of 2 seeds) 5 %</title></rect>
-<text x="617.5" y="222.7" class="val" text-anchor="middle">5</text>
-<rect x="630.1" y="94.0" width="21.2" height="142.0" class="s2" rx="2"><title>long stair up: NJAL 70 %</title></rect>
-<text x="640.7" y="90.0" class="val" text-anchor="middle">70</text>
+<rect x="606.9" y="94.0" width="21.2" height="142.0" class="s1" rx="2"><title>long stair up: NJAL 70 %</title></rect>
+<text x="617.5" y="90.0" class="val" text-anchor="middle">70</text>
+<rect x="630.1" y="67.5" width="21.2" height="168.5" class="s2" rx="2"><title>long stair up: NJALS 83 %</title></rect>
+<text x="640.7" y="63.5" class="val" text-anchor="middle">83</text>
 <text x="617.5" y="252" class="ax" text-anchor="middle">long stair</text>
 <text x="617.5" y="265" class="ax" text-anchor="middle">up</text>
 <rect x="670.7" y="132.2" width="21.2" height="103.8" class="s0" rx="2"><title>long stair down: P posture 51 %</title></rect>
 <text x="681.3" y="128.2" class="val" text-anchor="middle">51</text>
-<rect x="693.9" y="142.9" width="21.2" height="93.1" class="s1" rx="2"><title>long stair down: R (mean of 2 seeds) 46 %</title></rect>
-<text x="704.5" y="138.9" class="val" text-anchor="middle">46</text>
-<rect x="717.1" y="153.2" width="21.2" height="82.8" class="s2" rx="2"><title>long stair down: NJAL 41 %</title></rect>
-<text x="727.7" y="149.2" class="val" text-anchor="middle">41</text>
+<rect x="693.9" y="153.2" width="21.2" height="82.8" class="s1" rx="2"><title>long stair down: NJAL 41 %</title></rect>
+<text x="704.5" y="149.2" class="val" text-anchor="middle">41</text>
+<rect x="717.1" y="65.9" width="21.2" height="170.1" class="s2" rx="2"><title>long stair down: NJALS 84 %</title></rect>
+<text x="727.7" y="61.9" class="val" text-anchor="middle">84</text>
 <text x="704.5" y="252" class="ax" text-anchor="middle">long stair</text>
 <text x="704.5" y="265" class="ax" text-anchor="middle">down</text>
 <rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">P posture</text>
-<rect x="145" y="8" width="12" height="12" class="s1" rx="2"/><text x="162" y="18" class="ax">R (mean of 2 seeds)</text>
-<rect x="308" y="8" width="12" height="12" class="s2" rx="2"/><text x="325" y="18" class="ax">NJAL</text>
-</svg><figcaption>Pass rate on clean stairs. R is strong going down and weak going up: on the 22 cm step and on the long stair up it almost never passes. NJAL stays close to P.</figcaption></figure>
+<rect x="145" y="8" width="12" height="12" class="s1" rx="2"/><text x="162" y="18" class="ax">NJAL</text>
+<rect x="203" y="8" width="12" height="12" class="s2" rx="2"/><text x="220" y="18" class="ax">NJALS</text>
+</svg><figcaption>Pass rate on clean stairs. NJAL stays close to P. NJALS is at or above both on every stair, and far above them going down the 22 cm step and the long stair.</figcaption></figure>
+
+<h3>NJALS: a reward for real steps makes it the best policy so far</h3>
+<p>NJALS is NJAL plus one switch: a reward for swing phases of 0.05 to 0.5 s, so a foot that really travels is paid and a foot that only taps is not. One run, one seed.</p>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJAL_vs_NJALS_up.mp4"></video><figcaption>Going up the 17.9 cm stair. Left: NJAL. Right: NJALS. One robot each.</figcaption></figure>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJAL_vs_NJALS_down.mp4"></video><figcaption>Going down the same stair.</figcaption></figure>
+<ul><li><b>Clean stairs: 95 %</b> (P 80 %, NJAL 75 %). Going down 22 cm it passes 100 % where P and NJAL pass about 72 %; on the long stair down 84 % against 51 % and 41 %.</li>
+<li><b>With errors: 68 %</b>, above recipe R (64 % for its better seed), although NJALS was not trained with these errors. With motors 20 ms late it still passes 92 % going up (P 29 %).</li>
+<li><b>Still open:</b> a blind strip in front of the feet going up (0 %), motors 40 ms late (0 %), and slow commands (below).</li></ul>
+
+<h3>Does the foot stay where it is put?</h3>
+<p>Watching the clips showed one more thing the scores do not see: the robot often puts a foot down on a step and then puts it down again on the same step to keep its balance. A person places the foot once and holds. Counted on 256 robots:</p>
+<figure><svg viewBox="0 0 620 300" role="img" aria-label="How often one foot is put down on one step, going up the 17.9 cm stair"><title>How often one foot is put down on one step, going up the 17.9 cm stair</title>
+<line x1="52" x2="608" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0.00</text>
+<line x1="52" x2="608" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">0.75</text>
+<line x1="52" x2="608" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">1.50</text>
+<line x1="52" x2="608" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">2.25</text>
+<line x1="52" x2="608" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">3.00</text>
+<rect x="76.5" y="72.4" width="44.0" height="163.6" class="s0" rx="2"><title>P posture: touchdowns per foot and step 2.43</title></rect>
+<text x="98.5" y="68.4" class="val" text-anchor="middle">2.43</text>
+<rect x="122.5" y="236.0" width="44.0" height="1.0" class="s1" rx="2"><title>P posture: of these: foot lifted and placed again 0.00</title></rect>
+<text x="144.5" y="232.0" class="val" text-anchor="middle">0.00</text>
+<text x="121.5" y="252" class="ax" text-anchor="middle">P</text>
+<text x="121.5" y="265" class="ax" text-anchor="middle">posture</text>
+<rect x="215.5" y="52.9" width="44.0" height="183.1" class="s0" rx="2"><title>NJAL: touchdowns per foot and step 2.72</title></rect>
+<text x="237.5" y="48.9" class="val" text-anchor="middle">2.72</text>
+<rect x="261.5" y="223.2" width="44.0" height="12.8" class="s1" rx="2"><title>NJAL: of these: foot lifted and placed again 0.19</title></rect>
+<text x="283.5" y="219.2" class="val" text-anchor="middle">0.19</text>
+<text x="260.5" y="252" class="ax" text-anchor="middle">NJAL</text>
+<rect x="354.5" y="104.7" width="44.0" height="131.3" class="s0" rx="2"><title>NJALS: touchdowns per foot and step 1.95</title></rect>
+<text x="376.5" y="100.7" class="val" text-anchor="middle">1.95</text>
+<rect x="400.5" y="236.0" width="44.0" height="1.0" class="s1" rx="2"><title>NJALS: of these: foot lifted and placed again 0.00</title></rect>
+<text x="422.5" y="232.0" class="val" text-anchor="middle">0.00</text>
+<text x="399.5" y="252" class="ax" text-anchor="middle">NJALS</text>
+<rect x="493.5" y="168.7" width="44.0" height="67.3" class="s0" rx="2"><title>a person: touchdowns per foot and step 1.00</title></rect>
+<text x="515.5" y="164.7" class="val" text-anchor="middle">1.00</text>
+<rect x="539.5" y="236.0" width="44.0" height="1.0" class="s1" rx="2"><title>a person: of these: foot lifted and placed again 0.00</title></rect>
+<text x="561.5" y="232.0" class="val" text-anchor="middle">0.00</text>
+<text x="538.5" y="252" class="ax" text-anchor="middle">a person</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">touchdowns per foot and step</text>
+<rect x="278" y="8" width="12" height="12" class="s1" rx="2"/><text x="295" y="18" class="ax">of these: foot lifted and placed again</text>
+</svg><figcaption>Blue: how often one foot touches down on one step. Orange: the part of these where the foot was really lifted (more than 0.06 s and 3 cm) and placed again. The rest are short bounces: the foot loses contact for a few milliseconds and comes back down.</figcaption></figure>
+<ul><li><b>All three bounce on the foot</b>: 2 to 2.7 touchdowns per foot and step where a person has one.</li>
+<li><b>NJAL also really re-steps</b> on about one step in five. The no-jump penalty stopped the hopping, and the robot found another way to correct its balance.</li>
+<li><b>NJALS is the closest to a person</b> (1.95, no real re-steps), but it still bounces about once per step.</li>
+<li><b>Next:</b> a new switch, <code>RESTEP_W</code>, makes every touchdown cost reward when the foot comes down within 6 cm of where it last stood. A normal step moves the foot much further, so walking is not punished. Two runs on top of NJALS (cost 0.1 and 0.3 per re-step) are queued. The risk is a robot that prefers to stand still.</li></ul>
 <h3>A new weak spot: slow commands</h3>
 <figure><svg viewBox="0 0 620 300" role="img" aria-label="Pass rate by commanded speed"><title>Pass rate by commanded speed</title>
 <line x1="52" x2="608" y1="236.0" y2="236.0" class="grid"/>
@@ -426,51 +487,51 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <text x="46" y="88.5" class="ax" text-anchor="end">75 %</text>
 <line x1="52" x2="608" y1="34.0" y2="34.0" class="grid"/>
 <text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
-<rect x="64.1" y="118.0" width="27.7" height="118.0" class="s0" rx="2"><title>flat, 0.2 m/s: X2 baseline 58 %</title></rect>
-<text x="77.9" y="114.0" class="val" text-anchor="middle">58</text>
-<rect x="93.8" y="76.2" width="27.7" height="159.8" class="s1" rx="2"><title>flat, 0.2 m/s: P posture 79 %</title></rect>
-<text x="107.6" y="72.2" class="val" text-anchor="middle">79</text>
-<rect x="123.4" y="211.2" width="27.7" height="24.8" class="s2" rx="2"><title>flat, 0.2 m/s: NJAL 12 %</title></rect>
-<text x="137.3" y="207.2" class="val" text-anchor="middle">12</text>
+<rect x="64.1" y="76.2" width="27.7" height="159.8" class="s0" rx="2"><title>flat, 0.2 m/s: P posture 79 %</title></rect>
+<text x="77.9" y="72.2" class="val" text-anchor="middle">79</text>
+<rect x="93.8" y="211.2" width="27.7" height="24.8" class="s1" rx="2"><title>flat, 0.2 m/s: NJAL 12 %</title></rect>
+<text x="107.6" y="207.2" class="val" text-anchor="middle">12</text>
+<rect x="123.4" y="230.9" width="27.7" height="5.0" class="s2" rx="2"><title>flat, 0.2 m/s: NJALS 2 %</title></rect>
+<text x="137.3" y="226.9" class="val" text-anchor="middle">2</text>
 <text x="107.6" y="252" class="ax" text-anchor="middle">flat,</text>
 <text x="107.6" y="265" class="ax" text-anchor="middle">0.2 m/s</text>
-<rect x="175.3" y="34.0" width="27.7" height="202.0" class="s0" rx="2"><title>flat, 0.5 m/s: X2 baseline 100 %</title></rect>
-<text x="189.1" y="30.0" class="val" text-anchor="middle">100</text>
-<rect x="205.0" y="62.1" width="27.7" height="173.9" class="s1" rx="2"><title>flat, 0.5 m/s: P posture 86 %</title></rect>
-<text x="218.8" y="58.1" class="val" text-anchor="middle">86</text>
-<rect x="234.6" y="34.0" width="27.7" height="202.0" class="s2" rx="2"><title>flat, 0.5 m/s: NJAL 100 %</title></rect>
+<rect x="175.3" y="62.1" width="27.7" height="173.9" class="s0" rx="2"><title>flat, 0.5 m/s: P posture 86 %</title></rect>
+<text x="189.1" y="58.1" class="val" text-anchor="middle">86</text>
+<rect x="205.0" y="34.0" width="27.7" height="202.0" class="s1" rx="2"><title>flat, 0.5 m/s: NJAL 100 %</title></rect>
+<text x="218.8" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="234.6" y="34.0" width="27.7" height="202.0" class="s2" rx="2"><title>flat, 0.5 m/s: NJALS 100 %</title></rect>
 <text x="248.5" y="30.0" class="val" text-anchor="middle">100</text>
 <text x="218.8" y="252" class="ax" text-anchor="middle">flat,</text>
 <text x="218.8" y="265" class="ax" text-anchor="middle">0.5 m/s</text>
-<rect x="286.5" y="147.5" width="27.7" height="88.5" class="s0" rx="2"><title>17.9 cm up, 0.2 m/s: X2 baseline 44 %</title></rect>
-<text x="300.3" y="143.5" class="val" text-anchor="middle">44</text>
-<rect x="316.2" y="216.6" width="27.7" height="19.4" class="s1" rx="2"><title>17.9 cm up, 0.2 m/s: P posture 10 %</title></rect>
-<text x="330.0" y="212.6" class="val" text-anchor="middle">10</text>
-<rect x="345.8" y="236.0" width="27.7" height="1.0" class="s2" rx="2"><title>17.9 cm up, 0.2 m/s: NJAL 0 %</title></rect>
+<rect x="286.5" y="216.6" width="27.7" height="19.4" class="s0" rx="2"><title>17.9 cm up, 0.2 m/s: P posture 10 %</title></rect>
+<text x="300.3" y="212.6" class="val" text-anchor="middle">10</text>
+<rect x="316.2" y="236.0" width="27.7" height="1.0" class="s1" rx="2"><title>17.9 cm up, 0.2 m/s: NJAL 0 %</title></rect>
+<text x="330.0" y="232.0" class="val" text-anchor="middle">0</text>
+<rect x="345.8" y="236.0" width="27.7" height="1.0" class="s2" rx="2"><title>17.9 cm up, 0.2 m/s: NJALS 0 %</title></rect>
 <text x="359.7" y="232.0" class="val" text-anchor="middle">0</text>
 <text x="330.0" y="252" class="ax" text-anchor="middle">17.9 cm up,</text>
 <text x="330.0" y="265" class="ax" text-anchor="middle">0.2 m/s</text>
-<rect x="397.7" y="51.0" width="27.7" height="185.0" class="s0" rx="2"><title>17.9 cm up, 0.5 m/s: X2 baseline 92 %</title></rect>
-<text x="411.5" y="47.0" class="val" text-anchor="middle">92</text>
-<rect x="427.4" y="58.4" width="27.7" height="177.6" class="s1" rx="2"><title>17.9 cm up, 0.5 m/s: P posture 88 %</title></rect>
-<text x="441.2" y="54.4" class="val" text-anchor="middle">88</text>
-<rect x="457.0" y="111.8" width="27.7" height="124.2" class="s2" rx="2"><title>17.9 cm up, 0.5 m/s: NJAL 62 %</title></rect>
-<text x="470.9" y="107.8" class="val" text-anchor="middle">62</text>
+<rect x="397.7" y="58.4" width="27.7" height="177.6" class="s0" rx="2"><title>17.9 cm up, 0.5 m/s: P posture 88 %</title></rect>
+<text x="411.5" y="54.4" class="val" text-anchor="middle">88</text>
+<rect x="427.4" y="111.8" width="27.7" height="124.2" class="s1" rx="2"><title>17.9 cm up, 0.5 m/s: NJAL 62 %</title></rect>
+<text x="441.2" y="107.8" class="val" text-anchor="middle">62</text>
+<rect x="457.0" y="46.3" width="27.7" height="189.7" class="s2" rx="2"><title>17.9 cm up, 0.5 m/s: NJALS 94 %</title></rect>
+<text x="470.9" y="42.3" class="val" text-anchor="middle">94</text>
 <text x="441.2" y="252" class="ax" text-anchor="middle">17.9 cm up,</text>
 <text x="441.2" y="265" class="ax" text-anchor="middle">0.5 m/s</text>
-<rect x="508.9" y="61.7" width="27.7" height="174.3" class="s0" rx="2"><title>17.9 cm up, 0.8 m/s: X2 baseline 86 %</title></rect>
-<text x="522.7" y="57.7" class="val" text-anchor="middle">86</text>
-<rect x="538.6" y="58.8" width="27.7" height="177.2" class="s1" rx="2"><title>17.9 cm up, 0.8 m/s: P posture 88 %</title></rect>
-<text x="552.4" y="54.8" class="val" text-anchor="middle">88</text>
-<rect x="568.2" y="44.7" width="27.7" height="191.3" class="s2" rx="2"><title>17.9 cm up, 0.8 m/s: NJAL 95 %</title></rect>
-<text x="582.1" y="40.7" class="val" text-anchor="middle">95</text>
+<rect x="508.9" y="58.8" width="27.7" height="177.2" class="s0" rx="2"><title>17.9 cm up, 0.8 m/s: P posture 88 %</title></rect>
+<text x="522.7" y="54.8" class="val" text-anchor="middle">88</text>
+<rect x="538.6" y="44.7" width="27.7" height="191.3" class="s1" rx="2"><title>17.9 cm up, 0.8 m/s: NJAL 95 %</title></rect>
+<text x="552.4" y="40.7" class="val" text-anchor="middle">95</text>
+<rect x="568.2" y="49.8" width="27.7" height="186.2" class="s2" rx="2"><title>17.9 cm up, 0.8 m/s: NJALS 92 %</title></rect>
+<text x="582.1" y="45.8" class="val" text-anchor="middle">92</text>
 <text x="552.4" y="252" class="ax" text-anchor="middle">17.9 cm up,</text>
 <text x="552.4" y="265" class="ax" text-anchor="middle">0.8 m/s</text>
-<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">X2 baseline</text>
-<rect x="159" y="8" width="12" height="12" class="s1" rx="2"/><text x="176" y="18" class="ax">P posture</text>
-<rect x="252" y="8" width="12" height="12" class="s2" rx="2"/><text x="269" y="18" class="ax">NJAL</text>
-</svg><figcaption>The same policies at different commanded speeds. At 0.2 m/s NJAL passes 12 % on flat ground and 0 % on the stair. The robots do not fall; they do not arrive.</figcaption></figure>
-<p>The policies are trained with commands of 0.5 to 0.8 m/s, so 0.2 m/s is outside what they have seen. P is already weak there on the stair (10 %); NJAL is also weak on flat ground. A planner on the real robot will send slow commands near obstacles, so the training range has to reach down to them.</p>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">P posture</text>
+<rect x="145" y="8" width="12" height="12" class="s1" rx="2"/><text x="162" y="18" class="ax">NJAL</text>
+<rect x="203" y="8" width="12" height="12" class="s2" rx="2"/><text x="220" y="18" class="ax">NJALS</text>
+</svg><figcaption>The same policies at different commanded speeds. At 0.2 m/s NJAL and NJALS pass 12 % and 3 % on flat ground and 0 % on the stair. The robots do not fall; they do not arrive.</figcaption></figure>
+<p>The policies are trained with commands of 0.5 to 0.8 m/s, so 0.2 m/s is outside what they have seen. P is already weak there on the stair (10 %); NJAL and NJALS are also weak on flat ground, so the new rewards make slow walking harder. A planner on the real robot will send slow commands near obstacles, so the training range has to reach down to them.</p>
 
 <h3>Recipe R: robust, but it does not climb well yet</h3>
 <figure><svg viewBox="0 0 760 300" role="img" aria-label="Stress tests one by one: baseline, posture recipe, robustness recipe R"><title>Stress tests one by one: baseline, posture recipe, robustness recipe R</title>

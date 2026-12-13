@@ -1958,7 +1958,7 @@ _st2 = "".join(f"<tr><td>{r['stage']}</td><td>{r['recipe']}</td><td>{r['seed']}<
 _mins = sorted(_cv["minutes"].values()); _min_med = _mins[len(_mins) // 2]
 search = f"""<h1>Recipe search</h1>
 <p><b>In one sentence:</b> we do not know in advance which additions to the training reward make the robot climb stairs better, so each idea is trained on its own, tested the same way, and only the ideas that measurably help are kept and combined.</p>
-<p class="sub">Simulation only. Updated 14 December 2026, about 00:15. Numbers on this page are generated from the result files of the runs.</p>
+<p class="sub">Simulation only. Updated 14 December 2026, about 01:00. Numbers on this page are generated from the result files of the runs.</p>
 
 <h2>What a "recipe" and a "run" are</h2>
 <p>A <b>recipe</b> is one set of training settings: which rewards and penalties the robot gets, which stairs it sees, which rules end an episode. A <b>run</b> trains one policy (one small neural network) from zero with one recipe.</p>
@@ -2027,7 +2027,7 @@ search = f"""<h1>Recipe search</h1>
 <tr><td>NJ</td><td>no-jump penalty only</td><td>rented notebook</td><td>trained; not yet on this page</td></tr>
 <tr><td>AL</td><td>arm lock only</td><td>rented notebook</td><td>trained; has to be tested again (see the test error below)</td></tr>
 <tr><td>NJAL</td><td>both</td><td>rented notebook; second seed on a second own computer</td><td><b>seed 1 tested, results below</b>; seed 2 trained, tests running</td></tr>
-<tr><td>NJALS</td><td>both plus the step reward</td><td>rented notebook; second seed on a second own computer</td><td>seed 1 trained, tests running; seed 2 training</td></tr></table>
+<tr><td>NJALS</td><td>both plus the step reward</td><td>rented notebook; second seed on a second own computer</td><td><b>seed 1 tested, results below</b>; seed 2 training</td></tr></table>
 <p>From now on every result is reported with the share of time in the air and the arm movement next to the pass rate, and a clip is watched before a recipe is called a winner.</p>
 @@NIGHT@@
 
@@ -2075,42 +2075,61 @@ _n2 = bars("Stress tests one by one: baseline, posture recipe, robustness recipe
 _ST = [("up0.10_goal", "10 cm|up"), ("up0.179_goal", "17.9 cm|up"), ("up0.22_goal", "22 cm|up"), ("down0.10_goal", "10 cm|down"), ("down0.179_goal", "17.9 cm|down"), ("down0.22_goal", "22 cm|down"),
        ("F_gallery_model_solid_up", "long stair|up"), ("F_gallery_model_solid_down", "long stair|down")]
 _n3 = bars("Clean stairs by height and direction", [n for _, n in _ST],
-           [[_nv("v5_P", c) for c, _ in _ST], [_nm(["v5_R1", "v5_R2"], c) for c, _ in _ST], [_nv("v7k_NJAL", c) for c, _ in _ST]],
-           ["P posture", "R (mean of 2 seeds)", "NJAL"], 100, unit=" %", fmt="{:.0f}", w=760)
-_n4 = bars("Share of time with both feet in the air, going up the 17.9 cm stair", ["X2|baseline", "J|calm joints", "P|posture", "NJAL|no-jump + arm lock", "a normal|walk"],
-           [[28, 16, 11, 2.2, 0]], ["both feet in the air"], 32, unit=" %", fmt="{:.0f}", w=620)
+           [[_nv("v5_P", c) for c, _ in _ST], [_nv("v7k_NJAL", c) for c, _ in _ST], [_nv("v7k_NJALS", c) for c, _ in _ST]],
+           ["P posture", "NJAL", "NJALS"], 100, unit=" %", fmt="{:.0f}", w=760)
+_n4 = bars("Share of time with both feet in the air, going up the 17.9 cm stair", ["X2|baseline", "J|calm joints", "P|posture", "NJAL|no-jump + arm lock", "NJALS|+ real steps", "a normal|walk"],
+           [[28, 16, 11, 2.2, 1.7, 0]], ["both feet in the air"], 32, unit=" %", fmt="{:.0f}", w=620)
 _SL = [("flat_p0.2", "flat,|0.2 m/s"), ("flat_p0.5", "flat,|0.5 m/s"), ("up0.179_p0.2", "17.9 cm up,|0.2 m/s"), ("up0.179_p0.5", "17.9 cm up,|0.5 m/s"), ("up0.179_p0.8", "17.9 cm up,|0.8 m/s")]
 _n5 = bars("Pass rate by commanded speed", [n for _, n in _SL],
-           [[_nv("v5_X2", c) for c, _ in _SL], [_nv("v5_P", c) for c, _ in _SL], [_nv("v7k_NJAL", c) for c, _ in _SL]],
-           ["X2 baseline", "P posture", "NJAL"], 100, unit=" %", fmt="{:.0f}", w=620)
+           [[_nv("v5_P", c) for c, _ in _SL], [_nv("v7k_NJAL", c) for c, _ in _SL], [_nv("v7k_NJALS", c) for c, _ in _SL]],
+           ["P posture", "NJAL", "NJALS"], 100, unit=" %", fmt="{:.0f}", w=620)
+_n6 = bars("How often one foot is put down on one step, going up the 17.9 cm stair", ["P|posture", "NJAL", "NJALS", "a person"],
+           [[2.43, 2.72, 1.95, 1.0], [0.0, 0.19, 0.0, 0.0]], ["touchdowns per foot and step", "of these: foot lifted and placed again"], 3, fmt="{:.2f}", w=620)
 def _pc(x): return "&ndash;" if x is None else f"{x:.0f} %"
 _night = f"""
 <h2>Results of the night 13/14 December</h2>
-<p class="sub">Two new things were tested: the walking-style run NJAL (no-jump penalty and locked arms) and the robustness recipe R. Simulation only, 512 robots per test, strict pass rule.</p>
+<p class="sub">Three new things were tested: the walking-style runs NJAL (no-jump penalty and locked arms) and NJALS (the same plus a reward for real steps), and the robustness recipe R. <b>NJALS is the best policy so far.</b> Simulation only, 512 robots per test, strict pass rule.</p>
 <h3>The picture in one chart</h3>
-{fig(_n1, "Blue: mean pass rate on eight clean stair tests. Orange: mean pass rate on eight tests with one error switched on (late or patchy height map, blind strip in front of the feet, late motors). A policy for the real robot needs both bars high. R trades clean-stair score for robustness; NJAL keeps the clean score of P and is a little more robust.")}
+{fig(_n1, "Blue: mean pass rate on eight clean stair tests. Orange: mean pass rate on eight tests with one error switched on (late or patchy height map, blind strip in front of the feet, late motors). A policy for the real robot needs both bars high. R trades clean-stair score for robustness. NJAL keeps the clean score of P and is a little more robust. NJALS is the highest on both.")}
 <table><tr><th>Run</th><th>What it is</th><th>Clean stairs</th><th>With errors</th></tr>
 <tr><td>X2</td><td>baseline</td><td class="n">{_pc(_nscore("v5_X2", _NSC))}</td><td class="n">{_pc(_nscore("v5_X2", _NRB))}</td></tr>
 <tr><td>P</td><td>baseline + normal posture</td><td class="n">{_pc(_nscore("v5_P", _NSC))}</td><td class="n">{_pc(_nscore("v5_P", _NRB))}</td></tr>
 <tr><td>R seed 1</td><td rowspan="2">P without body-speed input, with 5 past readings, trained with growing sensor and motor errors (ADR), 6000 iterations</td><td class="n">{_pc(_nscore("v5_R1", _NSC))}</td><td class="n">{_pc(_nscore("v5_R1", _NRB))}</td></tr>
 <tr><td>R seed 2</td><td class="n">{_pc(_nscore("v5_R2", _NSC))}</td><td class="n">{_pc(_nscore("v5_R2", _NRB))}</td></tr>
-<tr><td>NJAL seed 1</td><td>P + no-jump penalty + locked arms</td><td class="n">{_pc(_nscore("v7k_NJAL", _NSC))}</td><td class="n">{_pc(_nscore("v7k_NJAL", _NRB))}</td></tr></table>
+<tr><td>NJAL seed 1</td><td>P + no-jump penalty + locked arms</td><td class="n">{_pc(_nscore("v7k_NJAL", _NSC))}</td><td class="n">{_pc(_nscore("v7k_NJAL", _NRB))}</td></tr>
+<tr><td><b>NJALS seed 1</b></td><td>NJAL + reward for real swing phases</td><td class="n"><b>{_pc(_nscore("v7k_NJALS", _NSC))}</b></td><td class="n"><b>{_pc(_nscore("v7k_NJALS", _NRB))}</b></td></tr></table>
 
 <h3>NJAL: does it stop hopping?</h3>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/P_vs_NJAL_up.mp4"></video><figcaption>Going up the 17.9 cm stair. Left: P, the recipe before. Right: NJAL. One robot each. The arms of NJAL stay at the sides; P holds them forward.</figcaption></figure>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/P_vs_NJAL_down.mp4"></video><figcaption>Going down the same stair.</figcaption></figure>
 {fig(_n4, "Measured on 256 robots going up the 17.9 cm stair. With the no-jump penalty the time with both feet in the air falls from 11 % (P) to 2 %.")}
-<table><tr><th>Measured going up 17.9 cm</th><th>P</th><th>NJAL</th><th>a normal walk</th></tr>
-<tr><td>Both feet in the air</td><td class="n">11 %</td><td class="n">2 %</td><td class="n">0 %</td></tr>
-<tr><td>Touchdowns per second</td><td class="n">14</td><td class="n">14</td><td class="n">about 2</td></tr>
-<tr><td>Arm joints away from the normal pose</td><td class="n">not measured</td><td class="n">0.03 rad</td><td></td></tr></table>
+<table><tr><th>Measured going up 17.9 cm</th><th>P</th><th>NJAL</th><th>NJALS</th><th>a normal walk</th></tr>
+<tr><td>Both feet in the air</td><td class="n">11 %</td><td class="n">2 %</td><td class="n">2 %</td><td class="n">0 %</td></tr>
+<tr><td>Touchdowns per second</td><td class="n">14</td><td class="n">14</td><td class="n">11</td><td class="n">about 2</td></tr>
+<tr><td>Arm joints away from the normal pose</td><td class="n">not measured</td><td class="n">0.03 rad</td><td class="n">0.03 rad</td><td></td></tr></table>
 <ul><li><b>The hopping is mostly gone, and the arms are still.</b></li>
-<li><b>The feet still patter.</b> 14 touchdowns per second is seven times a normal walk. The robot no longer leaves the ground, but it still taps its feet very fast instead of taking long steps. The run NJALS adds a reward for real swing phases against exactly this; its tests are running.</li>
+<li><b>The feet still patter.</b> 14 touchdowns per second is seven times a normal walk. The robot no longer leaves the ground, but it still taps its feet very fast instead of taking long steps. The run NJALS adds a reward for real swing phases against exactly this (next part).</li>
 <li><b>It costs little on clean stairs</b> (next chart): NJAL is close to P on most stairs and worse on the highest step going up (73 % against 86 %).</li></ul>
-{fig(_n3, "Pass rate on clean stairs. R is strong going down and weak going up: on the 22 cm step and on the long stair up it almost never passes. NJAL stays close to P.")}
+{fig(_n3, "Pass rate on clean stairs. NJAL stays close to P. NJALS is at or above both on every stair, and far above them going down the 22 cm step and the long stair.")}
+
+<h3>NJALS: a reward for real steps makes it the best policy so far</h3>
+<p>NJALS is NJAL plus one switch: a reward for swing phases of 0.05 to 0.5 s, so a foot that really travels is paid and a foot that only taps is not. One run, one seed.</p>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJAL_vs_NJALS_up.mp4"></video><figcaption>Going up the 17.9 cm stair. Left: NJAL. Right: NJALS. One robot each.</figcaption></figure>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJAL_vs_NJALS_down.mp4"></video><figcaption>Going down the same stair.</figcaption></figure>
+<ul><li><b>Clean stairs: {_pc(_nscore("v7k_NJALS", _NSC))}</b> (P {_pc(_nscore("v5_P", _NSC))}, NJAL {_pc(_nscore("v7k_NJAL", _NSC))}). Going down 22 cm it passes {_pc(_nv("v7k_NJALS", "down0.22_goal"))} where P and NJAL pass about 72 %; on the long stair down {_pc(_nv("v7k_NJALS", "F_gallery_model_solid_down"))} against {_pc(_nv("v5_P", "F_gallery_model_solid_down"))} and {_pc(_nv("v7k_NJAL", "F_gallery_model_solid_down"))}.</li>
+<li><b>With errors: {_pc(_nscore("v7k_NJALS", _NRB))}</b>, above recipe R ({_pc(_nscore("v5_R2", _NRB))} for its better seed), although NJALS was not trained with these errors. With motors 20 ms late it still passes {_pc(_nv("v7k_NJALS", "D_delay20_up"))} going up (P {_pc(_nv("v5_P", "D_delay20_up"))}).</li>
+<li><b>Still open:</b> a blind strip in front of the feet going up ({_pc(_nv("v7k_NJALS", "B_blind0-0.3_up"))}), motors 40 ms late ({_pc(_nv("v7k_NJALS", "D_delay40_up"))}), and slow commands (below).</li></ul>
+
+<h3>Does the foot stay where it is put?</h3>
+<p>Watching the clips showed one more thing the scores do not see: the robot often puts a foot down on a step and then puts it down again on the same step to keep its balance. A person places the foot once and holds. Counted on 256 robots:</p>
+{fig(_n6, "Blue: how often one foot touches down on one step. Orange: the part of these where the foot was really lifted (more than 0.06 s and 3 cm) and placed again. The rest are short bounces: the foot loses contact for a few milliseconds and comes back down.")}
+<ul><li><b>All three bounce on the foot</b>: 2 to 2.7 touchdowns per foot and step where a person has one.</li>
+<li><b>NJAL also really re-steps</b> on about one step in five. The no-jump penalty stopped the hopping, and the robot found another way to correct its balance.</li>
+<li><b>NJALS is the closest to a person</b> (1.95, no real re-steps), but it still bounces about once per step.</li>
+<li><b>Next:</b> a new switch, <code>RESTEP_W</code>, makes every touchdown cost reward when the foot comes down within 6 cm of where it last stood. A normal step moves the foot much further, so walking is not punished. Two runs on top of NJALS (cost 0.1 and 0.3 per re-step) are queued. The risk is a robot that prefers to stand still.</li></ul>
 <h3>A new weak spot: slow commands</h3>
-{fig(_n5, "The same policies at different commanded speeds. At 0.2 m/s NJAL passes 12 % on flat ground and 0 % on the stair. The robots do not fall; they do not arrive.")}
-<p>The policies are trained with commands of 0.5 to 0.8 m/s, so 0.2 m/s is outside what they have seen. P is already weak there on the stair (10 %); NJAL is also weak on flat ground. A planner on the real robot will send slow commands near obstacles, so the training range has to reach down to them.</p>
+{fig(_n5, "The same policies at different commanded speeds. At 0.2 m/s NJAL and NJALS pass 12 % and 3 % on flat ground and 0 % on the stair. The robots do not fall; they do not arrive.")}
+<p>The policies are trained with commands of 0.5 to 0.8 m/s, so 0.2 m/s is outside what they have seen. P is already weak there on the stair (10 %); NJAL and NJALS are also weak on flat ground, so the new rewards make slow walking harder. A planner on the real robot will send slow commands near obstacles, so the training range has to reach down to them.</p>
 
 <h3>Recipe R: robust, but it does not climb well yet</h3>
 {fig(_n2, "Each group is one error switched on, on a stair of 17.9 cm. R is trained with these errors and keeps 80 to 93 % going down where X2 and P drop to about 50 %. Going up, R helps with a late map; holes in the map stay hard for all three, and a blind strip in front of the feet stays near zero.")}
