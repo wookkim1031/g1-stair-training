@@ -2269,7 +2269,7 @@ page("ideas.html", "creative ideas", ideasp)
 
 # ---------------- grail page: ready-made motion data (13 Dec 2026)
 grailp = """<h1>Ready-made motion data: GRAIL and HUMOTO</h1>
-<p><b>Status of this page: 13 December 2026.</b> Parts 2, 3 and 5 are done. The training in part 4.1 and the test in part 6 have no result yet.</p>
+<p><b>Status of this page: 13 December 2026.</b> Parts 2, 3, 5 and 6 are done. The training in part 4.1 has no result yet.</p>
 
 <h2>1. What these are</h2>
 <h3>GRAIL (NVIDIA, CoRL 2026)</h3>
@@ -2376,7 +2376,7 @@ for a, b in (("<h2>6. What this changes in the plan</h2>", "<h2>7. What this cha
              ("<h3>4.3 Not set up yet</h3><ul>\n<li>The scanned stair of our hall model as the ground, instead of a generated stair of the same step height.</li>\n", "<h3>4.3 Not set up yet</h3><ul>\n"),
              ("<h3>4.2 GRAIL's tracker and our policy on our stair heights</h3>", "<h3>4.2 GRAIL's tracker and our policy on our stair heights (done, see part 5)</h3>")):
     assert a in grailp, a; grailp = grailp.replace(a, b)
-grailp = grailp.replace("<h2>6. Filming a person", """<h2>6. A tracker without SONIC: SuperMimic (started 13 December)</h2>
+grailp = grailp.replace("<h2>6. Filming a person", """<h2>6. A tracker without SONIC: SuperMimic (13 December)</h2>
 <p>Every policy so far sits on the same pretrained whole-body policy (SONIC), including GRAIL's tracker. SuperMimic (UC Berkeley, CoRL 2026, <a href="https://supermimic.github.io/">project page</a>) is a different way to train a whole-body tracker from scratch: alongside the policy it learns a small differentiable model of the robot (a "world model") and trains the policy through that model's gradients, instead of only by trial and error in the simulator. The paper reports beating SONIC's score after 3 hours on one H100, against 7 days on 128 GPUs for SONIC, and runs on a real G1. It uses MuJoCo, not Isaac.</p>
 <h3>What we already had</h3>
 <p>A reproduction from October: on 2,000 motions of the paper's motion set it reached a normalised return of 0.93 (the paper gives 0.90 for SONIC's released checkpoint), with the variant that tells the policy where the robot is relative to the clip. The paper's own observation set lets the robot drift off course on long clips (6 m and 82° on average in our test). A 3-hour run on our own GPU reached a training return of 0.77. It only knows flat ground.</p>
@@ -2384,11 +2384,31 @@ grailp = grailp.replace("<h2>6. Filming a person", """<h2>6. A tracker without S
 <table><tr><th>Setting</th><th>Value</th></tr>
 <tr><td>Question</td><td>Does a tracker without SONIC copy GRAIL's calm body motion as closely as GRAIL's own tracker?</td></tr>
 <tr><td>Clips</td><td>the same 600 GRAIL stair clips as the fine-tunes of part 4, flattened (slow rise or fall of the pelvis removed), on flat ground; test on the 400 held-out clips</td></tr>
-<tr><td>Training</td><td>from scratch, 4096 robots, 3 hours on one H100 of a university cluster</td></tr>
+<tr><td>Training</td><td>from scratch, 4096 robots, 3 hours on one rented cloud H100 (29,000 iterations)</td></tr>
 <tr><td>Test</td><td>every held-out clip once from its start, no noise or randomisation; falls, return, and per joint group (legs, waist, arms) the distance from the clip and the joint speed, as in the joint table of part 5</td></tr></table>
 <p><b>Limit:</b> flattening stair clips leaves the feet slightly off: in the median frame the lower sole is on the floor, but in about 8 % of frames a sole dips up to 5 cm below it. The tracker cannot follow those frames exactly.</p>
 <p><b>If it holds the body as calmly as GRAIL's tracker,</b> the next step is stairs in SuperMimic: stairs in the MuJoCo scene and a height map for both the policy and the world model. The open question there is whether a learned world model can predict a foot landing on a step edge well enough to learn from it. GRAIL ships each clip's own stair as a 3D file, so clips could be trained on the stair they were made for.</p>
-<p class="sub">Status: training not yet started; the short trial job is waiting in the cluster queue. Results will be added here.</p>
+<h3>Result</h3>
+<p>Training ran the full 3 hours without problems and ended with a training return of 0.89. The test on the 400 held-out clips:</p>
+<table><tr><th>Measure</th><th>Held-out clips (400)</th><th>Training clips (600)</th></tr>
+<tr><td>Falls</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Normalised return (1.0 = perfect copy)</td><td class="n">0.96</td><td class="n">&nbsp;</td></tr>
+<tr><td>Off the clip, legs (rad)</td><td class="n">0.089</td><td class="n">&nbsp;</td></tr>
+<tr><td>Off the clip, waist (rad)</td><td class="n">0.052</td><td class="n">&nbsp;</td></tr>
+<tr><td>Off the clip, arms (rad)</td><td class="n">0.082</td><td class="n">0.080</td></tr></table>
+<p>Next to the two SONIC-based trackers of part 5 (their numbers are from the twin stair, so the scene differs: see the limits below):</p>
+<table><tr><th>Joint group</th><th>SuperMimic, flat</th><th>GRAIL's tracker, twin stair</th><th>Our fine-tuned walker, twin stair</th></tr>
+<tr><td>Legs: off the clip (rad)</td><td class="n">0.089</td><td class="n">0.087 to 0.099</td><td class="n">0.17 to 0.18</td></tr>
+<tr><td>Waist: off the clip (rad)</td><td class="n">0.052</td><td class="n">0.045 to 0.048</td><td class="n">0.11 to 0.12</td></tr>
+<tr><td>Arms: off the clip (rad)</td><td class="n">0.082</td><td class="n">0.054</td><td class="n">0.25 to 0.30</td></tr>
+<tr><td>Legs: joint speed, robot / clip (rad/s)</td><td class="n">0.57 / 0.60</td><td class="n">0.90 / 0.57</td><td class="n">0.61 to 1.04 / 0.57</td></tr>
+<tr><td>Arms: joint speed, robot / clip (rad/s)</td><td class="n">0.28 / 0.24</td><td class="n">0.40 / 0.23 to 0.25</td><td class="n">0.46 to 0.78 / 0.23 to 0.25</td></tr></table>
+<h3>What it shows</h3><ul>
+<li><b>A tracker without SONIC copies the clips about as closely as GRAIL's tracker.</b> Legs and waist are within a few hundredths of a radian of GRAIL's; the arms are a little further off (0.082 against 0.054), and far closer than our fine-tuned walker (0.25 to 0.30).</li>
+<li><b>It moves as calmly as the clip.</b> Its legs turn at the clip's own speed (0.57 against 0.60 rad/s); GRAIL's tracker moves its legs about 1.5 times faster than its clips, our walker up to 1.8 times.</li>
+<li>No falls on 400 clips it never saw, after 3 hours on one GPU, from scratch.</li>
+<li>This answers the flat question with yes, so stairs in SuperMimic are worth setting up: a stair in the MuJoCo scene and a height map for the policy and the world model.</li></ul>
+<p class="sub">Limits: SuperMimic was tested on flat ground with flattened clips, the other two on the twin stair with the real clips, so the comparison is about how closely the body follows the clip, not about stairs. One run, one seed. The arm and leg distances are averages over all frames and joints of a group. The clip feet dip up to 5 cm below the floor in about 8 % of frames (see above), which this test cannot follow exactly.</p>
 <h2>7. Filming a person""")
 for a, b in (("<h2>7. What this changes in the plan</h2>", "<h2>8. What this changes in the plan</h2>"),):
     assert a in grailp, a; grailp = grailp.replace(a, b)
