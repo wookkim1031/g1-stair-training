@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>G1 stair training: summary</title>
+<title>G1 stair training: overview</title>
 <style>
 :root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
 @media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
@@ -12,160 +12,13 @@ figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border
 svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
 .s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
 .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
-.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><b>Summary</b><a href="plan.html">Plan and decisions</a><a href="sonic.html">Tests on the pretrained model</a><a href="scratch.html">Tests from scratch</a><a href="method.html">How results were judged</a><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a><a href="log.html">Log 11-12 Dec: thinking and results</a><a href="techniques.html">Techniques: how and why</a><a href="search.html">Recipe search</a><a href="next.html">Next: what to train</a><a href="ideas.html">Ideas: agent team</a><a href="grail.html">Motion data: GRAIL</a><a href="brain.html">Brain: architecture idea</a><a href="camera.html">Camera only: stair check</a></div>
-<p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 10-11 December 2026</p>
-<h1>Teaching the G1 to climb stairs: what two days of tests showed</h1>
-<p><b>Result in one line (11 December, evening):</b> the number we had been reporting as "85 % success" did not measure climbing at all, and nothing built on the pretrained model climbs a 17.9 cm stair. A policy trained from scratch now walks forward and reaches the top of a 17.9 cm stair in 99 % of the episodes when it gets a plain forward command, in simulation. It is not finished: it knocks its shins on the step edges, and it curves when told to go straight. <b>Update 12 Dec:</b> a later run, V, passes the strict check on 17.9 cm stairs: 96 to 99 % going up over three training seeds, 66 to 85 % going down. It fails on models of our two real stairs and under robot-like sensing. See the <a href="log.html">log of 11-12 Dec</a>.</p>
-<div class="box"><b>The four findings</b>
-<ol><li>The old success rate counted robots that finished the motion clip while stepping on the spot in front of the stairs. Counted honestly, 0 to 4 % climb.</li>
-<li>SONIC alone climbs steps of 3 cm in 56 % of runs, 10 cm in 4 %, and 17.9 cm never.</li>
-<li>Small adapters inside the frozen SONIC model (eight training segments) never beat SONIC alone. Whenever the adapter changed SONIC's output, the robot learned to take shorter steps everywhere.</li>
-<li>Training a new policy from scratch with a stock task did not learn stairs either, but that task only had steps up to 10 cm. A task with our step heights and a goal-reaching reward is now being tested.</li></ol></div>
-
-<h2>11 December in pictures</h2>
-<p>This section sums up the day. The details and all tables are further down.</p>
-<div class="flow">
-<div><b>1. Morning: "99 % climbed"</b>A policy trained only to reach a goal climbed 17.9 cm stairs in 99 % of the episodes.</div>
-<div><b>2. It failed a plain command</b>With "0.5 m/s straight ahead" it did not climb at all. More speed only made it fall.</div>
-<div><b>3. Cause: it walked backwards</b>A trace showed the robot faced away from the goal and moved backwards. A forward command was new to it.</div>
-<div><b>4. Fix: face the goal</b>The command became forward speed plus turn only, and progress was paid only while facing the goal.</div>
-<div><b>5. Stronger contact penalty</b>Five times the penalty for knee, shin and arm contact: clean climbs rose from 0 to 75 % in the old check (strict check: 66 %).</div>
-<div><b>6. Two review teams</b>53 agents checked every run and read the papers. Verdict on 11 Dec: good base, but no run passed a strict check yet. Run V passed it later that day.</div>
-</div>
-<figure><svg viewBox="0 0 720 250" role="img" aria-label="Top view: how the robot walked to the goal before and after the fix"><title>Top view: how the robot walked to the goal before and after the fix</title>
-<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
-<text x="14" y="24" class="tt">Before: walks backwards</text>
-<line x1="230" y1="50" x2="230" y2="160" class="st"/>
-<line x1="244" y1="50" x2="244" y2="160" class="st"/>
-<line x1="258" y1="50" x2="258" y2="160" class="st"/>
-<line x1="272" y1="50" x2="272" y2="160" class="st"/>
-<line x1="286" y1="50" x2="286" y2="160" class="st"/>
-<text x="258" y="176" class="ax" text-anchor="middle">stairs</text>
-<circle cx="300" cy="105" r="7" class="fb"/><text x="300" y="92" class="ax" text-anchor="middle">goal</text>
-<line x1="114" y1="105" x2="210" y2="105" class="sb" marker-end="url(#ah)"/><text x="162.0" y="123" class="ax" text-anchor="middle">direction of travel</text>
-<circle cx="80" cy="105" r="20" class="lnm"/>
-<line x1="80" y1="105" x2="47.1" y2="86.0" class="sa" marker-end="url(#ah)"/>
-<text x="80" y="145" class="ax" text-anchor="middle">robot faces</text>
-<text x="14" y="200" class="tx">faces about 150 degrees away from the goal</text>
-<text x="14" y="216" class="tx">moves backwards and sideways, 0.8 m/s</text>
-<text x="14" y="232" class="tx">plain forward command: spins on the spot</text>
-<text x="374" y="24" class="tt">After the fix: walks forward</text>
-<line x1="590" y1="50" x2="590" y2="160" class="st"/>
-<line x1="604" y1="50" x2="604" y2="160" class="st"/>
-<line x1="618" y1="50" x2="618" y2="160" class="st"/>
-<line x1="632" y1="50" x2="632" y2="160" class="st"/>
-<line x1="646" y1="50" x2="646" y2="160" class="st"/>
-<text x="618" y="176" class="ax" text-anchor="middle">stairs</text>
-<circle cx="660" cy="105" r="7" class="fb"/><text x="660" y="92" class="ax" text-anchor="middle">goal</text>
-<line x1="474" y1="105" x2="570" y2="105" class="sb" marker-end="url(#ah)"/><text x="522.0" y="123" class="ax" text-anchor="middle">direction of travel</text>
-<circle cx="440" cy="105" r="20" class="lnm"/>
-<line x1="440" y1="105" x2="477.9" y2="101.7" class="sa" marker-end="url(#ah)"/>
-<text x="440" y="145" class="ax" text-anchor="middle">robot faces</text>
-<text x="374" y="200" class="tx">faces the goal within 2 to 7 degrees</text>
-<text x="374" y="216" class="tx">walks forward</text>
-<text x="374" y="232" class="tx">plain forward command: climbs (98.7 %, old check)</text>
-<line x1="352" y1="12" x2="352" y2="240" class="grid"/></svg><figcaption>Top view. Blue arrow: where the robot faces. Orange arrow: where it moves. Before the fix the reward paid for getting closer to the goal in any way, and the command itself asked for slow backward motion whenever the robot faced away. Measured on 512 robots.</figcaption></figure>
-<figure><svg viewBox="0 0 720 300" role="img" aria-label="Stairs up 17.9 cm, plain forward command of 0.5 m/s: share of robots at the top"><title>Stairs up 17.9 cm, plain forward command of 0.5 m/s: share of robots at the top</title>
-<line x1="52" x2="708" y1="236.0" y2="236.0" class="grid"/>
-<text x="46" y="240.0" class="ax" text-anchor="end">0.00</text>
-<line x1="52" x2="708" y1="185.5" y2="185.5" class="grid"/>
-<text x="46" y="189.5" class="ax" text-anchor="end">0.25</text>
-<line x1="52" x2="708" y1="135.0" y2="135.0" class="grid"/>
-<text x="46" y="139.0" class="ax" text-anchor="end">0.50</text>
-<line x1="52" x2="708" y1="84.5" y2="84.5" class="grid"/>
-<text x="46" y="88.5" class="ax" text-anchor="end">0.75</text>
-<line x1="52" x2="708" y1="34.0" y2="34.0" class="grid"/>
-<text x="46" y="38.0" class="ax" text-anchor="end">1.00</text>
-<rect x="72.6" y="236.0" width="44.0" height="1.0" class="s0" rx="2"><title>goal reward only (A): reached the top 0.00</title></rect>
-<text x="94.6" y="232.0" class="val" text-anchor="middle">0.00</text>
-<rect x="118.6" y="236.0" width="44.0" height="1.0" class="s1" rx="2"><title>goal reward only (A): reached the top with no knee, shin or arm touch 0.00</title></rect>
-<text x="140.6" y="232.0" class="val" text-anchor="middle">0.00</text>
-<text x="117.6" y="252" class="ax" text-anchor="middle">goal reward</text>
-<text x="117.6" y="265" class="ax" text-anchor="middle">only (A)</text>
-<rect x="203.8" y="236.0" width="44.0" height="1.0" class="s0" rx="2"><title>+ speed reward (I): reached the top 0.00</title></rect>
-<text x="225.8" y="232.0" class="val" text-anchor="middle">0.00</text>
-<rect x="249.8" y="236.0" width="44.0" height="1.0" class="s1" rx="2"><title>+ speed reward (I): reached the top with no knee, shin or arm touch 0.00</title></rect>
-<text x="271.8" y="232.0" class="val" text-anchor="middle">0.00</text>
-<text x="248.8" y="252" class="ax" text-anchor="middle">+ speed</text>
-<text x="248.8" y="265" class="ax" text-anchor="middle">reward (I)</text>
-<rect x="335.0" y="36.6" width="44.0" height="199.4" class="s0" rx="2"><title>+ face the goal (N): reached the top 0.99</title></rect>
-<text x="357.0" y="32.6" class="val" text-anchor="middle">0.99</text>
-<rect x="381.0" y="235.8" width="44.0" height="1.0" class="s1" rx="2"><title>+ face the goal (N): reached the top with no knee, shin or arm touch 0.00</title></rect>
-<text x="403.0" y="231.8" class="val" text-anchor="middle">0.00</text>
-<text x="380.0" y="252" class="ax" text-anchor="middle">+ face the</text>
-<text x="380.0" y="265" class="ax" text-anchor="middle">goal (N)</text>
-<rect x="466.2" y="35.2" width="44.0" height="200.8" class="s0" rx="2"><title>+ knee rule (O): reached the top 0.99</title></rect>
-<text x="488.2" y="31.2" class="val" text-anchor="middle">0.99</text>
-<rect x="512.2" y="199.8" width="44.0" height="36.2" class="s1" rx="2"><title>+ knee rule (O): reached the top with no knee, shin or arm touch 0.18</title></rect>
-<text x="534.2" y="195.8" class="val" text-anchor="middle">0.18</text>
-<text x="511.2" y="252" class="ax" text-anchor="middle">+ knee</text>
-<text x="511.2" y="265" class="ax" text-anchor="middle">rule (O)</text>
-<rect x="597.4" y="35.0" width="44.0" height="201.0" class="s0" rx="2"><title>+ strong penalty (U): reached the top 0.99</title></rect>
-<text x="619.4" y="31.0" class="val" text-anchor="middle">0.99</text>
-<rect x="643.4" y="84.3" width="44.0" height="151.7" class="s1" rx="2"><title>+ strong penalty (U): reached the top with no knee, shin or arm touch 0.75</title></rect>
-<text x="665.4" y="80.3" class="val" text-anchor="middle">0.75</text>
-<text x="642.4" y="252" class="ax" text-anchor="middle">+ strong</text>
-<text x="642.4" y="265" class="ax" text-anchor="middle">penalty (U)</text>
-<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">reached the top</text>
-<rect x="187" y="8" width="12" height="12" class="s1" rx="2"/><text x="204" y="18" class="ax">reached the top with no knee, shin or arm touch</text>
-</svg><figcaption>Each step of the day, tested the same way: stairs up 17.9 cm with a plain forward command, 1024 robots, old check. The letters are the run names. One seed per bar, except the face-the-goal recipe, which a second seed confirms.</figcaption></figure>
-<figure><svg viewBox="0 0 560 300" role="img" aria-label="Share of climbs up 17.9 cm with a knee or shin touch, by strength of the contact penalty"><title>Share of climbs up 17.9 cm with a knee or shin touch, by strength of the contact penalty</title>
-<line x1="52" x2="548" y1="236.0" y2="236.0" class="grid"/>
-<text x="46" y="240.0" class="ax" text-anchor="end">0.00</text>
-<line x1="52" x2="548" y1="185.5" y2="185.5" class="grid"/>
-<text x="46" y="189.5" class="ax" text-anchor="end">0.25</text>
-<line x1="52" x2="548" y1="135.0" y2="135.0" class="grid"/>
-<text x="46" y="139.0" class="ax" text-anchor="end">0.50</text>
-<line x1="52" x2="548" y1="84.5" y2="84.5" class="grid"/>
-<text x="46" y="88.5" class="ax" text-anchor="end">0.75</text>
-<line x1="52" x2="548" y1="34.0" y2="34.0" class="grid"/>
-<text x="46" y="38.0" class="ax" text-anchor="end">1.00</text>
-<rect x="92.0" y="34.2" width="44.0" height="201.8" class="s0" rx="2"><title>no penalty (P): climbs with a knee or shin touch 1.00</title></rect>
-<text x="114.0" y="30.2" class="val" text-anchor="middle">1.00</text>
-<text x="114.0" y="252" class="ax" text-anchor="middle">no penalty</text>
-<text x="114.0" y="265" class="ax" text-anchor="middle">(P)</text>
-<rect x="216.0" y="34.2" width="44.0" height="201.8" class="s0" rx="2"><title>penalty 1 (N): climbs with a knee or shin touch 1.00</title></rect>
-<text x="238.0" y="30.2" class="val" text-anchor="middle">1.00</text>
-<text x="238.0" y="252" class="ax" text-anchor="middle">penalty 1</text>
-<text x="238.0" y="265" class="ax" text-anchor="middle">(N)</text>
-<rect x="340.0" y="65.3" width="44.0" height="170.7" class="s0" rx="2"><title>penalty 1 + knee rule (O): climbs with a knee or shin touch 0.84</title></rect>
-<text x="362.0" y="61.3" class="val" text-anchor="middle">0.84</text>
-<text x="362.0" y="252" class="ax" text-anchor="middle">penalty 1 +</text>
-<text x="362.0" y="265" class="ax" text-anchor="middle">knee rule (O)</text>
-<rect x="464.0" y="177.4" width="44.0" height="58.6" class="s0" rx="2"><title>penalty 5 (U): climbs with a knee or shin touch 0.29</title></rect>
-<text x="486.0" y="173.4" class="val" text-anchor="middle">0.29</text>
-<text x="486.0" y="252" class="ax" text-anchor="middle">penalty 5</text>
-<text x="486.0" y="265" class="ax" text-anchor="middle">(U)</text>
-<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">climbs with a knee or shin touch</text>
-</svg><figcaption>All four runs have the face-the-goal fix and a plain forward command of 0.5 m/s. The weak penalty changes nothing; five times the penalty cuts the touches to under a third. Old check, which misses some short knocks, so the true shares are higher.</figcaption></figure>
-<h3>What the review teams found</h3>
-<div class="flow">
-<div><b>Run review: 20 agents</b>One reviewer per finished run, five reviewers across all runs (check code, shin contact, command following, training curves, literature), a skeptic for every review, one judge.</div>
-<div><b>Paper review: 33 agents</b>Twelve angles read in full (papers and open code), a source critic per angle, six gap topics, a critic of our direction, one editor.</div>
-<div><b>Build team: 3 agents</b>A strict frozen check, a test of the shin shape in the robot model, and new training options.</div>
-</div>
-
-<table><tr><th>Question</th><th>Answer of the reviews</th></tr>
-<tr><td>Are the shin touches real?</td><td>Yes. Short knocks of 20 to 60 ms, about once per step. Counting only knocks above 50 N, run N has about 9 per climb with a median peak near 570 N (the robot weighs 327 N). The shin of the standing leg hits the edge of the next step. It is not kneeling: the shin carries 0.3 to 4 % of the weight.</td></tr>
-<tr><td>Are they needed to climb?</td><td>No. With shin collisions switched off the policy still climbs 97 %.</td></tr>
-<tr><td>Does the robot crouch?</td><td>Not while climbing. But the pelvis is tipped 22 to 27 degrees, in one run the waist joint sits at its end stop, and the robot stops about 10 cm low at the goal.</td></tr>
-<tr><td>Can a path planner drive it today?</td><td>No. It follows forward speed, but with a zero turn command it curves left (about 180 degrees in 16 s). Stop and turn on the spot were never trained. <b>Update 12 Dec, run V:</b> holding the heading at 0.5 m/s works as well as the training command (95 % up, 88 % down). A zero command on a step does not stop the robot; it walks on about 1 m and 23 % fall within 6 s. Turning on the spot fails.</td></tr>
-<tr><td>What do the papers say?</td><td>No paper reports shin contact, crouch or lean on stairs, so there is no known recipe. One idea, that the thick shin shape in the robot model causes the knocks, was tested and ruled out. The reference pose with bent knees is still a possible cause of the low stance. Other stair papers train 8 000 to 50 000 iterations; ours train 3 000.</td></tr></table>
-<h3>What is running now (11 December, 21:00)</h3>
-<table><tr><th>Where</th><th>What</th><th>Why</th></tr>
-<tr><td>Workstation, one after another</td><td>Second and third seed of the strong-penalty run; penalty 10; a run that ends the episode at the first knee touch</td><td>One seed is not enough: two runs with the same seed already differ.</td></tr>
-<tr><td>Kaggle, 2 GPUs, about 8 hours</td><td>Long run of the strong-penalty recipe: 12 000 iterations, two seeds, checked at 3 000, 6 000 and 9 000</td><td>To see whether longer training alone helps.</td></tr>
-<tr><td>Workstation, after those</td><td>Four runs with the new options: penalty per knock, stand-tall reward, planner-style commands (stop, turn on the spot), and all combined</td><td>To remove the knocks and the low stance, and to make the policy drivable by a path planner.</td></tr>
-<tr><td>Colab, 1 GPU</td><td>Strong penalty with stair heights from 10 to 24 cm</td><td>To train at the height of our stair and above.</td></tr>
-<tr><td>Build team</td><td>Strict frozen check (finished on 11 Dec)</td><td>The next runs are judged only by the strict check.</td></tr></table>
-
-<h2>More detail</h2><div class="cards">
-<a href="plan.html"><b>Plan and decisions</b>The setup, the two routes, and why three tests were chosen on 11 December.</a>
-<a href="sonic.html"><b>Tests on the pretrained model</b>The old success rate, what the pretrained model can do alone, and the adapters.</a>
-<a href="scratch.html"><b>Tests from scratch</b>Every from-scratch run with its numbers, up to the face-the-goal fix.</a>
-<a href="method.html"><b>How results were judged</b>The test cells, the old check and its faults, the strict check, the agent reviews, the shin shape test.</a>
-<a href="papers.html"><b>Papers v1: stair methods</b>What was read, how it was checked, the method families as diagrams, and the full source list.</a>
-<a href="papers2.html"><b>Papers v2: commands</b>How other groups tell a stair-walking policy where to go: velocity, goal point or waypoint. Diagrams, comparison tables, and what it means for us.</a>
-<a href="papers3.html"><b>Papers v3: fresh look</b>Nine teams looked at the problem again from zero, each in a different direction. What they found, what we had missed, and what runs now.</a>
-<a href="log.html"><b>Log 11-12 Dec: thinking and results</b>Each question we asked after the first good run, what we tested, what came out, where we were wrong, and the newest numbers.</a>
-</div></body></html>
+.nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><div class="ng"><div><b>Overview</b></div></div><div class="ng"><span>Stairs: results</span><div><a href="story.html">First two days</a><a href="sonic.html">Pretrained model</a><a href="scratch.html">From scratch</a><a href="log.html">Log 11-12 Dec</a><a href="search.html">Recipe search</a><a href="grail.html">Motion data: GRAIL</a></div></div><div class="ng"><span>Stairs: method</span><div><a href="plan.html">Plan and decisions</a><a href="method.html">How results were judged</a><a href="techniques.html">Techniques: how and why</a></div></div><div class="ng"><span>Stairs: reading</span><div><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a></div></div><div class="ng"><span>Stairs: next</span><div><a href="next.html">What to train</a><a href="ideas.html">Ideas: agent team</a></div></div><div class="ng"><span>Brain and senses</span><div><a href="brain.html">Brain: architecture idea</a><a href="camera.html">Camera only: stair check</a></div></div><div class="ng"><span>Speech and face</span><div><a href="speech.html">Speech</a><a href="face.html">Face recognition</a></div></div></div><p class="sub">Unitree G1 humanoid &middot; reports from the lab &middot; updated 13 December 2026</p><h1>Unitree G1: training and test reports</h1><p>These pages report what was tried with a <b>Unitree G1</b> humanoid: teaching it to climb stairs in simulation, and the speech and face recognition built around it. Each page covers one topic and says at the top whether it is a result, a plan or reading.</p><p>Results are reported as measured, including the ones that failed. How the tools are set up is on a second site: <a href="https://wookkim1031.github.io/g1-setup/">G1 setup notes</a>.</p><h2>Where things stand</h2><table><tr><th>Topic</th><th>State</th><th>Read</th></tr><tr><td><b>Stairs, simulation</b></td><td>A policy trained from zero passes the strict check on 17.9 cm stairs: 96 to 99 % going up over three seeds, 66 to 85 % going down (12 Dec). It fails on models of our two real stairs and under robot-like sensing. Later clips showed hopping, which the check does not catch.</td><td><a href="log.html">Log</a>, <a href="search.html">Recipe search</a>, <a href="next.html">Next</a></td></tr><tr><td><b>Stairs, pretrained model</b></td><td>Nothing built on the pretrained walking model climbs a 17.9 cm stair. The old "85 % success" did not measure climbing.</td><td><a href="sonic.html">Pretrained model</a></td></tr><tr><td><b>Stairs, real robot</b></td><td>Nothing has been run on the robot.</td><td>&ndash;</td></tr><tr><td><b>Speech</b></td><td>Runs on the real robot and has been shown to visitors. One turn takes 1.5 to 2 s on the server.</td><td><a href="speech.html">Speech</a></td></tr><tr><td><b>Face recognition</b></td><td>Built and tested on a sample picture only. Not yet tried with the robot's camera.</td><td><a href="face.html">Face recognition</a></td></tr></table><h2>Pages</h2><h3>Stairs: results</h3><p class="sub">What was trained and tested, in the order it happened.</p><table><tr><th style="width:24%">Page</th><th>What it covers</th><th style="width:22%">Status</th></tr><tr><td><a href="story.html">First two days</a></td><td>The first two days in pictures: the wrong success rate, the backward walker, the face-the-goal fix, the review teams</td><td>Results, 10-11 Dec</td></tr><tr><td><a href="sonic.html">Pretrained model</a></td><td>What the pretrained walking model can do on steps, and why small adapters inside it did not help</td><td>Results, negative</td></tr><tr><td><a href="scratch.html">From scratch</a></td><td>Every run trained from zero, with its numbers, up to the face-the-goal fix</td><td>Results</td></tr><tr><td><a href="log.html">Log 11-12 Dec</a></td><td>Each question asked after the first good run, the test, and what came out</td><td>Results, 11-12 Dec</td></tr><tr><td><a href="search.html">Recipe search</a></td><td>Ten additions to the training recipe, each trained alone and tested the same way</td><td>Results, updated 13 Dec</td></tr><tr><td><a href="grail.html">Motion data: GRAIL</a></td><td>Ready-made G1 motions with stair clips, tested on a copy of our stair</td><td>Partly done</td></tr></table><h3>Stairs: method</h3><p class="sub">How the training works and how a result is judged.</p><table><tr><th style="width:24%">Page</th><th>What it covers</th><th style="width:22%">Status</th></tr><tr><td><a href="plan.html">Plan and decisions</a></td><td>The setup, the two routes, and why three tests were chosen</td><td>Background</td></tr><tr><td><a href="method.html">How results were judged</a></td><td>The test cells, the old check and its faults, the strict check</td><td>Background</td></tr><tr><td><a href="techniques.html">Techniques: how and why</a></td><td>Every training method in plain words, with the math and pictures</td><td>Background</td></tr></table><h3>Stairs: reading</h3><p class="sub">What other groups do.</p><table><tr><th style="width:24%">Page</th><th>What it covers</th><th style="width:22%">Status</th></tr><tr><td><a href="papers.html">Papers v1: stair methods</a></td><td>Stair methods in the literature, as diagrams, with the source list</td><td>Reading</td></tr><tr><td><a href="papers2.html">Papers v2: commands</a></td><td>How other groups command a stair policy: speed, goal point or waypoint</td><td>Reading</td></tr><tr><td><a href="papers3.html">Papers v3: fresh look</a></td><td>Nine teams looked at the problem again from zero</td><td>Reading</td></tr></table><h3>Stairs: next</h3><p class="sub">Plans and ideas. Nothing on these pages has been run unless it says so.</p><table><tr><th style="width:24%">Page</th><th>What it covers</th><th style="width:22%">Status</th></tr><tr><td><a href="next.html">What to train</a></td><td>What to train if a lot of computing power were available</td><td>Plan, nothing run</td></tr><tr><td><a href="ideas.html">Ideas: agent team</a></td><td>Ideas proposed by a team of language-model agents</td><td>Ideas, nothing run</td></tr></table><h3>Brain and senses</h3><p class="sub">Beyond stairs: the larger system and one camera test.</p><table><tr><th style="width:24%">Page</th><th>What it covers</th><th style="width:22%">Status</th></tr><tr><td><a href="brain.html">Brain: architecture idea</a></td><td>How seeing, talking, deciding and moving could become one system on one graphics card</td><td>Plan, parts built</td></tr><tr><td><a href="camera.html">Camera only: stair check</a></td><td>Can plain pictures replace the depth camera on a stair? Two checks on the real stair</td><td>Results, 13 Dec</td></tr></table><h3>Speech and face</h3><p class="sub">What the robot hears, says and sees of people.</p><table><tr><th style="width:24%">Page</th><th>What it covers</th><th style="width:22%">Status</th></tr><tr><td><a href="speech.html">Speech</a></td><td>The spoken conversation: how the parts fit together, the software for each job, and seven comparisons</td><td>Running; switched off right now</td></tr><tr><td><a href="face.html">Face recognition</a></td><td>Greeting by name: detector, face print, naming rule, consent, and the options it was compared with</td><td>Built; not yet on the robot</td></tr></table><h2>Words used on every page</h2>
+<table><tr><th style="width:24%">Word</th><th>Meaning</th></tr>
+<tr><td><b>Policy</b></td><td>The small neural network that turns what the robot senses into target angles for its joints, 50 times per second.</td></tr>
+<tr><td><b>Pretrained model</b></td><td>A published whole-body walking model for the G1 that we use as it is, without changing its weights.</td></tr>
+<tr><td><b>From scratch</b></td><td>A policy trained from zero in our own stair task.</td></tr>
+<tr><td><b>Seed</b></td><td>The random starting point of a training run. One recipe is trained with several seeds, because two seeds can end differently.</td></tr>
+<tr><td><b>Strict check</b></td><td>A fixed test after training: reached the top, never fell, facing forward, upright, no hard knock of shin, knee or arm.</td></tr>
+<tr><td><b>17.9 cm</b></td><td>The step height of the stair in our hall.</td></tr>
+<tr><td><b>Client and server</b></td><td>For speech and faces: a small program at the robot (client) and a computer with a graphics card that runs the models (server).</td></tr></table>
+<p>The pages are built by <a href="https://github.com/wookkim1031/g1-stair-training/blob/main/make_report.py">make_report.py</a> in the repository.</p></body></html>

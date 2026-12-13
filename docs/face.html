@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: face recognition, architecture and comparisons</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><div class="ng"><div><a href="index.html">Overview</a></div></div><div class="ng"><span>Stairs: results</span><div><a href="story.html">First two days</a><a href="sonic.html">Pretrained model</a><a href="scratch.html">From scratch</a><a href="log.html">Log 11-12 Dec</a><a href="search.html">Recipe search</a><a href="grail.html">Motion data: GRAIL</a></div></div><div class="ng"><span>Stairs: method</span><div><a href="plan.html">Plan and decisions</a><a href="method.html">How results were judged</a><a href="techniques.html">Techniques: how and why</a></div></div><div class="ng"><span>Stairs: reading</span><div><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a></div></div><div class="ng"><span>Stairs: next</span><div><a href="next.html">What to train</a><a href="ideas.html">Ideas: agent team</a></div></div><div class="ng"><span>Brain and senses</span><div><a href="brain.html">Brain: architecture idea</a><a href="camera.html">Camera only: stair check</a></div></div><div class="ng"><span>Speech and face</span><div><a href="speech.html">Speech</a><b>Face recognition</b></div></div></div><style>.bxb{fill:var(--bg);stroke:var(--b);stroke-width:2.5} .bxc{fill:var(--bg);stroke:var(--c);stroke-width:2.5} .t1{fill:var(--fg);font-size:13.5px} .t2{fill:var(--mut);font-size:12.5px} .th{fill:var(--fg);font-size:15px;font-weight:600} .grp{fill:var(--card);stroke:var(--line);stroke-width:1.5} .pick{background:var(--card);font-weight:600}</style><p class="sub">Unitree G1 humanoid &middot; server only so far &middot; state of 13 December 2026</p>
+<h1>Face recognition: architecture, software and comparisons</h1>
+<p>The goal: the G1 greets a person by name before they speak. This page shows how the parts fit together, which software was chosen, and what it was compared with.</p>
+<div class="box"><b>Status</b>
+<ul><li><span class="ok">Built on 8 December</span> and wired into the speech system the same day.</li>
+<li><span class="bad">Never run with the robot's camera.</span> All tests used a public sample picture. Nobody is enrolled.</li>
+<li>Switched off at the moment.</li></ul></div>
+
+<h2>Architecture</h2>
+<figure><svg viewBox="0 0 860 362" role="img" aria-label="Face recognition architecture: camera, face client, face service, naming rule and the link to speech"><title>Face recognition architecture: camera, face client, face service, naming rule and the link to speech</title><defs><marker id="tm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><text x="14" y="24" class="th">From a camera picture to a greeting by name</text><rect x="10" y="40" width="210" height="310" rx="9" class="grp"/><text x="24" y="62" class="th">Robot</text><rect x="24" y="76" width="182" height="56" rx="7" class="bx"/><text x="115.0" y="100.0" class="th" text-anchor="middle">Head camera</text><text x="115.0" y="118.0" class="t2" text-anchor="middle">colour picture</text><rect x="24" y="152" width="182" height="70" rx="7" class="bxa"/><text x="115.0" y="174.0" class="th" text-anchor="middle">Face client</text><text x="115.0" y="192.0" class="t2" text-anchor="middle">sends pictures, keeps</text><text x="115.0" y="210.0" class="t2" text-anchor="middle">2 of the last 3 answers</text><rect x="24" y="252" width="182" height="70" rx="7" class="bx"/><text x="115.0" y="274.0" class="th" text-anchor="middle">Speech client</text><text x="115.0" y="292.0" class="t2" text-anchor="middle">wakes up, greets,</text><text x="115.0" y="310.0" class="t2" text-anchor="middle">asks for consent</text><rect x="260" y="40" width="590" height="310" rx="9" class="grp"/><text x="274" y="62" class="th">Server (one graphics card)</text><rect x="274" y="76" width="130" height="70" rx="7" class="bxa"/><text x="339.0" y="98.0" class="th" text-anchor="middle">Detect</text><text x="339.0" y="116.0" class="t2" text-anchor="middle">SCRFD finds</text><text x="339.0" y="134.0" class="t2" text-anchor="middle">faces and 5 points</text><rect x="418" y="76" width="130" height="70" rx="7" class="bx"/><text x="483.0" y="98.0" class="th" text-anchor="middle">Straighten</text><text x="483.0" y="116.0" class="t2" text-anchor="middle">turn and crop</text><text x="483.0" y="134.0" class="t2" text-anchor="middle">to 112 x 112</text><rect x="562" y="76" width="130" height="70" rx="7" class="bxa"/><text x="627.0" y="98.0" class="th" text-anchor="middle">Face print</text><text x="627.0" y="116.0" class="t2" text-anchor="middle">ArcFace R50:</text><text x="627.0" y="134.0" class="t2" text-anchor="middle">512 numbers</text><rect x="706" y="76" width="130" height="70" rx="7" class="bxc"/><text x="771.0" y="98.0" class="th" text-anchor="middle">Match</text><text x="771.0" y="116.0" class="t2" text-anchor="middle">compare with</text><text x="771.0" y="134.0" class="t2" text-anchor="middle">stored prints</text><rect x="562" y="170" width="274" height="60" rx="7" class="bxb"/><text x="699.0" y="187.0" class="th" text-anchor="middle">Naming rule</text><text x="699.0" y="205.0" class="t2" text-anchor="middle">big enough, sure, similar enough,</text><text x="699.0" y="223.0" class="t2" text-anchor="middle">clearly ahead of the second-best person</text><rect x="274" y="170" width="274" height="60" rx="7" class="bx"/><text x="411.0" y="187.0" class="th" text-anchor="middle">Stored people</text><text x="411.0" y="205.0" class="t2" text-anchor="middle">name, date, consent note, face prints.</text><text x="411.0" y="223.0" class="t2" text-anchor="middle">No pictures are stored</text><rect x="274" y="252" width="562" height="84" rx="7" class="bx"/><text x="555.0" y="272.0" class="th" text-anchor="middle">Speech server</text><text x="555.0" y="290.0" class="t2" text-anchor="middle">known face while the robot sleeps: greet by name</text><text x="555.0" y="308.0" class="t2" text-anchor="middle">stranger who gave a name: ask once, enrol only after a spoken yes</text><text x="555.0" y="326.0" class="t2" text-anchor="middle">&#8220;forget my face&#8221;: delete at once</text><line x1="115" y1="132" x2="115" y2="146" class="ar" marker-end="url(#tm)"/><path d="M206,180 H240 V111 H268" class="ar" marker-end="url(#tm)"/><line x1="404" y1="111" x2="412" y2="111" class="ar" marker-end="url(#tm)"/><line x1="548" y1="111" x2="556" y2="111" class="ar" marker-end="url(#tm)"/><line x1="692" y1="111" x2="700" y2="111" class="ar" marker-end="url(#tm)"/><line x1="771" y1="146" x2="771" y2="164" class="ar" marker-end="url(#tm)"/><path d="M562,214 H556 V240 H232 V200 H212" class="ar" marker-end="url(#tm)"/><line x1="115" y1="222" x2="115" y2="246" class="ar" marker-end="url(#tm)"/><path d="M212,290 H268" class="ar" marker-end="url(#tm)" marker-start="url(#tm)"/></svg><figcaption>The robot only sends pictures and receives names. Detection and matching run on the server's graphics card. Blue: the models. Orange: the rule that decides whether a name is said. Green: the comparison with the stored people.</figcaption></figure>
+<ul><li><b>One tunnel:</b> the pictures travel through the speech server's address, so the robot needs no second connection.</li>
+<li><b>Speech keeps working</b> when there is no camera or no face service.</li>
+<li><b>No picture is stored anywhere.</b> Only the face print, a list of 512 numbers, is kept.</li></ul>
+
+<h2>Software</h2>
+<table><tr><th>Job</th><th>Software</th><th>Notes</th></tr>
+<tr><td>Find faces</td><td><b>SCRFD</b>, from the InsightFace model pack <code>buffalo_l</code></td><td>Gives a box and five face points (eyes, nose, mouth corners)</td></tr>
+<tr><td>Face print</td><td><b>ArcFace</b> with a ResNet-50, same pack</td><td>Turns a straightened face into 512 numbers; similar faces get similar numbers</td></tr>
+<tr><td>Running the models</td><td>ONNX Runtime on the graphics card</td><td>21 ms per 1280 x 720 picture, 0.7 GB of graphics memory, 0.9 GB of RAM</td></tr>
+<tr><td>Service</td><td>A small web service in Python: recognise, enrol, list people, delete a person</td><td>Listens on the server itself only</td></tr>
+<tr><td>Client on the robot</td><td>Python with OpenCV; picture sources: RealSense, Unitree's video service, webcam, or a file</td><td>The Unitree source is untested on this robot</td></tr>
+<tr><td>Link to speech</td><td>Events to the speech client, questions to the speech server</td><td>See the <a href="speech.html">speech page</a></td></tr></table>
+<p><b>Licence:</b> the InsightFace models are for non-commercial research only. That fits a lab and a thesis, not a product.</p>
+
+<h2>When a name is said</h2>
+<table><tr><th>Check</th><th>Value</th></tr>
+<tr><td>Face width in the picture</td><td>at least 40 pixels</td></tr>
+<tr><td>The detector is sure it is a face</td><td>at least 0.6</td></tr>
+<tr><td>Similarity to the best-matching person</td><td>at least 0.45</td></tr>
+<tr><td>Lead over the second-best person</td><td>at least 0.05</td></tr>
+<tr><td>Same name in the last three pictures</td><td>2 of 3</td></tr>
+<tr><td>Same person greeted again</td><td>at most once per 10 minutes</td></tr></table>
+<p>The value 0.45 is the starting value. It has not been checked on our own recordings.</p>
+
+<h2>Consent</h2>
+<ul><li>A face is biometric data under the GDPR. Only people who agreed are enrolled.</li>
+<li>The robot asks a stranger once per conversation, and only after the person gave a name: may I remember your face? I store no photo, only a pattern of numbers.</li>
+<li>Only a clear spoken yes enrols. The stored entry carries the date and what the person said.</li>
+<li>"Forget my face" deletes the entry at once.</li>
+<li>Known limit: whoever says yes is assumed to be the face in front of the robot.</li></ul>
+
+<h2>Comparisons</h2>
+<p>The options below were compared by reading papers and repositories on 5 December. <b>None of the other models was run by us.</b> The accuracy numbers are the authors' own, on public benchmarks.</p>
+<h3>1. Recognition models</h3>
+<table><tr><th>Model</th><th>Year</th><th>Reported by its authors</th><th>Licence of the weights</th></tr>
+<tr class="pick"><td>ArcFace in InsightFace's <code>buffalo_l</code></td><td>2019 line</td><td>not read</td><td>non-commercial research only</td></tr>
+<tr><td>AdaFace IR101</td><td>2022</td><td>IJB-C 97.66</td><td>commercial use needs a licence from the university</td></tr>
+<tr><td>AdaFace ViT with KP-RPE</td><td>2024</td><td>IJB-C 97.82; TinyFace rank-1 76.10</td><td>no licence stated</td></tr>
+<tr><td>TopoFR R100 / R200</td><td>2024</td><td>IJB-C 97.60 / 97.84</td><td>no licence stated; repository archived</td></tr></table>
+<ul><li>All report about 97 to 98 % on the same benchmark. The models have changed little since 2022.</li>
+<li><b>TinyFace is the closest to our case</b> (faces 55 to 110 pixels wide at 1.5 to 4 m). KP-RPE leads there, so it is the candidate to test next.</li>
+<li>General picture models (DINOv2, CLIP) with small add-ons are not better for faces yet.</li></ul>
+<h3>2. Toolkits</h3>
+<table><tr><th>Toolkit</th><th>What it gives</th><th>Why chosen or not</th></tr>
+<tr class="pick"><td>InsightFace</td><td>Detect, straighten, face print, in one Python package</td><td>Quickest working route; we keep our own small table of names</td></tr>
+<tr><td>DeepFace</td><td>Many detectors and recognisers behind one interface</td><td>Not needed for one model</td></tr>
+<tr><td>CompreFace</td><td>Docker service with a web interface</td><td>More than this use needs</td></tr>
+<tr><td>ROS4HRI</td><td>The ROS 2 standard for people around a robot</td><td>Older face model; gives anonymous ids, not names, at run time</td></tr>
+<tr><td>Frigate</td><td>Camera recorder with a face library</td><td>Built for fixed cameras</td></tr></table>
+<h3>3. Face detectors</h3>
+<table><tr><th>Detector</th><th class="n">WIDER FACE easy / medium / hard</th><th>Licence</th></tr>
+<tr class="pick"><td>SCRFD (10G model)</td><td class="n">95.4 / 94.0 / 82.8</td><td>non-commercial research only</td></tr>
+<tr><td>YuNet (OpenCV)</td><td class="n">88.4 / 86.6 / 75.0</td><td>MIT</td></tr></table>
+
+<h2>Self-test</h2>
+<p>One public sample picture with six people. Three were enrolled from one crop each, three stayed strangers. The picture was then shrunk and blurred.</p>
+<table><tr><th>Face width</th><th class="n">Right name</th><th class="n">Wrong name</th><th class="n">Strangers left unnamed</th><th class="n">Similarity of the enrolled people</th></tr>
+<tr><td>about 100 px (original)</td><td class="n">3 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.98</td></tr>
+<tr><td>about 80 px, blurred</td><td class="n">3 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.95 to 0.98</td></tr>
+<tr><td>about 60 px, blurred</td><td class="n">3 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.89 to 0.96</td></tr>
+<tr><td>about 48 px, blurred</td><td class="n">3 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.82 to 0.93</td></tr>
+<tr><td>about 40 px, blurred</td><td class="n">2 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.70 to 0.88</td></tr>
+<tr><td>about 32 px and 24 px</td><td class="n">0, below the size limit</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.40 to 0.82</td></tr></table>
+<ul><li>Different people scored at most 0.22 against each other (15 pairs).</li>
+<li><b>This test is easy.</b> The enrolled print and the test faces come from the same photo. On another day, in other light and from another angle, similarities are typically 0.5 to 0.8.</li>
+<li>The conversation flow was tested with made-up names on the same picture: ask, yes, enrolled, greeted later, forget; no, nothing stored; no face, no question. All passed.</li></ul>
+
+<h2>How far away it can work</h2>
+<p>Worked out from the head camera's colour lens (69 degrees wide) and a face about 15 cm wide. Not measured.</p>
+<table><tr><th>Colour resolution</th><th class="n">Face is 40 px wide (the limit) at</th><th class="n">60 px wide at</th></tr>
+<tr><td>1280 x 720</td><td class="n">about 3.5 m</td><td class="n">about 2.3 m</td></tr>
+<tr><td>640 x 480</td><td class="n">about 1.7 m</td><td class="n">about 1.2 m</td></tr></table>
+<p>The camera is tilted down for walking. A standing adult's face enters the colour picture only from about 2 to 3 m, so the usable window is about 2 to 3.5 m at the higher resolution.</p>
+
+<h2>Limits and next steps</h2>
+<ul><li><b>No real camera pictures, no real voices, no robot.</b> That is the next test: enrol one person with consent and see whether the robot greets them by name.</li>
+<li><b>The threshold needs our own recordings</b> with people who are not enrolled. Published tests say that telling "known" from "unknown" is where such systems are still weak.</li>
+<li>Blur while the robot walks is not measured.</li>
+<li>A weak face match could be confirmed by the voice print. Not built.</li></ul>
+<h2>Sources</h2>
+<ul class="src"><li><a href="https://github.com/deepinsight/insightface">InsightFace</a> (SCRFD, ArcFace, the <code>buffalo_l</code> pack)</li>
+<li><a href="https://github.com/mk-minchul/AdaFace">AdaFace</a>, <a href="https://arxiv.org/abs/2403.14852">KP-RPE</a>, <a href="https://arxiv.org/html/2410.10587v2">TopoFR</a></li>
+<li><a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet">YuNet</a>, <a href="https://github.com/serengil/deepface">DeepFace</a>, <a href="https://github.com/ros4hri/hri_face_identification">ROS4HRI</a>, <a href="https://docs.frigate.video/configuration/face_recognition">Frigate</a></li>
+<li><a href="https://arxiv.org/abs/2409.07220">Watchlist Challenge</a> (known against unknown faces)</li></ul>
+</body></html>

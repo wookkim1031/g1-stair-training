@@ -1,4 +1,4 @@
-# Builds report/index.html: stair tests of 10-11 Dec 2026, charts as inline SVG.
+# Builds the report pages into report/ (copy them to docs/): stair tests, speech and face pages, charts as inline SVG.
 def bars(title, labels, series, names, ymax, unit="", w=720, h=300, fmt="{:.2f}", note=None):
     L, R, T, B = 52, 12, 34, 64
     pw, ph = w - L - R, h - T - B
@@ -371,11 +371,21 @@ import re, html as H
 head, body = html.split("<body>", 1)
 head += "<body>"
 body = body.replace("</body></html>", "")
-head = head.replace("</style>", ".nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.92rem;margin:0 0 1.2em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
-PAGES = [("index.html", "Summary"), ("plan.html", "Plan and decisions"), ("sonic.html", "Tests on the pretrained model"),
-         ("scratch.html", "Tests from scratch"), ("method.html", "How results were judged"), ("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look"), ("log.html", "Log 11-12 Dec: thinking and results"), ("techniques.html", "Techniques: how and why"), ("search.html", "Recipe search"), ("next.html", "Next: what to train"), ("ideas.html", "Ideas: agent team"), ("grail.html", "Motion data: GRAIL"), ("brain.html", "Brain: architecture idea"), ("camera.html", "Camera only: stair check")]
+head = head.replace("</style>", ".nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
+GROUPS = [("", [("index.html", "Overview")]),
+          ("Stairs: results", [("story.html", "First two days"), ("sonic.html", "Pretrained model"), ("scratch.html", "From scratch"), ("log.html", "Log 11-12 Dec"), ("search.html", "Recipe search"), ("grail.html", "Motion data: GRAIL")]),
+          ("Stairs: method", [("plan.html", "Plan and decisions"), ("method.html", "How results were judged"), ("techniques.html", "Techniques: how and why")]),
+          ("Stairs: reading", [("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look")]),
+          ("Stairs: next", [("next.html", "What to train"), ("ideas.html", "Ideas: agent team")]),
+          ("Brain and senses", [("brain.html", "Brain: architecture idea"), ("camera.html", "Camera only: stair check")]),
+          ("Speech and face", [("speech.html", "Speech"), ("face.html", "Face recognition")])]
+PAGES = [x for _, items in GROUPS for x in items]
 def nav(cur):
-    return '<div class="nav">' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in PAGES) + "</div>"
+    o = ['<div class="nav">']
+    for g, items in GROUPS:
+        o.append('<div class="ng">' + (f'<span>{g}</span>' if g else ""))
+        o.append('<div>' + "".join(f"<b>{t}</b>" if f == cur else f'<a href="{f}">{t}</a>' for f, t in items) + "</div></div>")
+    return "".join(o) + "</div>"
 def page(fname, title, content):
     h = re.sub(r"<title>.*?</title>", f"<title>G1 stair training: {title}</title>", head)
     open("report/" + fname, "w").write(h + nav(fname) + content + "</body></html>")
@@ -398,7 +408,7 @@ cards = """<h2>More detail</h2><div class="cards">
 <a href="papers3.html"><b>Papers v3: fresh look</b>Nine teams looked at the problem again from zero, each in a different direction. What they found, what we had missed, and what runs now.</a>
 <a href="log.html"><b>Log 11-12 Dec: thinking and results</b>Each question we asked after the first good run, what we tested, what came out, where we were wrong, and the newest numbers.</a>
 </div>"""
-page("index.html", "summary", intro + pics + cards)
+page("story.html", "first two days", intro + pics + cards)
 page("plan.html", "plan and decisions", "<h1>Plan and decisions</h1>" + pick("The setup", "Decision of 11 December", "What we are trying", "The plan"))
 page("sonic.html", "tests on the pretrained model", "<h1>Tests on the pretrained model</h1>" + pick("1. ", "2. ", "3. "))
 page("scratch.html", "tests from scratch", "<h1>Tests from scratch</h1>" + pick("4. ", "5. "))
@@ -2552,3 +2562,312 @@ camp = """<h1>Camera only: can pictures replace the depth camera?</h1>
 <p>Run the same on the G1's own head camera while it walks towards the stair, fuse the looks into a height map, and compare step heights and edges with the LiDAR map.</p>
 """
 page("camera.html", "camera only", camp)
+
+# ---------- speech and face: architecture, software, comparisons (added 13 Dec) ----------
+_SF_CSS = "<style>.bxb{fill:var(--bg);stroke:var(--b);stroke-width:2.5} .bxc{fill:var(--bg);stroke:var(--c);stroke-width:2.5} .t1{fill:var(--fg);font-size:13.5px} .t2{fill:var(--mut);font-size:12.5px} .th{fill:var(--fg);font-size:15px;font-weight:600} .grp{fill:var(--card);stroke:var(--line);stroke-width:1.5} .pick{background:var(--card);font-weight:600}</style>"
+
+def sf_speech():
+    b = ['<text x="14" y="24" class="th">One turn of the conversation</text>']
+    b.append('<rect x="10" y="40" width="200" height="330" rx="9" class="grp"/><text x="24" y="62" class="th">Robot</text>')
+    b.append(_box(24, 76, 172, 62, ["4-mic array in the head,", "or a wireless microphone"], "bx", "Microphone", tc="t2"))
+    b.append(_box(24, 186, 172, 62, ["plays the answer"], "bx", "Loudspeaker", tc="t2"))
+    b.append(_box(24, 286, 172, 62, ["wave, handshake"], "bx", "Arms", tc="t2"))
+    b.append('<rect x="250" y="40" width="230" height="330" rx="9" class="grp"/><text x="264" y="62" class="th">Client (no graphics card)</text>')
+    b.append(_box(264, 76, 202, 56, ["Silero VAD cuts out sentences"], "bxa", "Speech detector", tc="t2"))
+    b.append(_box(264, 146, 202, 56, ["has the person finished?"], "bx", "End-of-turn check", tc="t2"))
+    b.append(_box(264, 216, 202, 56, ["asleep, listening, speaking"], "bx", "State machine", tc="t2"))
+    b.append(_box(264, 286, 202, 62, ["plays the answer; microphone", "ignored while the robot speaks"], "bx", "Playback with echo guard", tc="t2"))
+    b.append('<rect x="520" y="40" width="330" height="330" rx="9" class="grp"/><text x="534" y="62" class="th">Server (one graphics card)</text>')
+    b.append(_box(534, 76, 302, 44, ["Whisper large-v3-turbo"], "bxa", "Speech to text", tc="t2"))
+    b.append(_box(534, 132, 146, 56, ["Nemotron", "Content Safety"], "bxb", "Safety check", tc="t2"))
+    b.append(_box(690, 132, 146, 56, ["e5 embeddings,", "2 best passages"], "bxc", "Retrieval", tc="t2"))
+    b.append(_box(534, 200, 302, 56, ["Gemma 3 12B through Ollama, answer as JSON:", "meant for me? what to say? what next?"], "bxa", "Language model", tc="t2"))
+    b.append(_box(534, 268, 146, 44, ["on the answer"], "bxb", "Safety check", tc="t2"))
+    b.append(_box(690, 268, 146, 44, ["Piper, German"], "bxa", "Text to speech", tc="t2"))
+    b.append(_box(534, 322, 146, 40, ["Sortformer + TitaNet"], "bx", "Who speaks", tc="t2", lh=16))
+    b.append(_box(690, 322, 146, 40, ["InsightFace"], "bx", "Who is seen", tc="t2", lh=16))
+    b.append('<line x1="196" y1="104" x2="258" y2="104" class="ar" marker-end="url(#tm)"/>')
+    b.append('<line x1="466" y1="100" x2="528" y2="100" class="ar" marker-end="url(#tm)"/><text x="497" y="92" class="t2" text-anchor="middle">sound</text>')
+    b.append('<path d="M836,290 H844 V378 H365 V354" class="ar" marker-end="url(#tm)"/><text x="560" y="394" class="t2" text-anchor="middle">answer as sound, plus the next step (listen, say goodbye, sleep)</text>')
+    b.append('<path d="M264,300 H240 V217 H202" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M264,244 H226 V332 H202" class="da" marker-end="url(#tm)"/>')
+    return _svg(860, 404, "Speech architecture: robot, client and server, and the models on the server", "".join(b))
+
+def sf_face():
+    b = ['<text x="14" y="24" class="th">From a camera picture to a greeting by name</text>']
+    b.append('<rect x="10" y="40" width="210" height="310" rx="9" class="grp"/><text x="24" y="62" class="th">Robot</text>')
+    b.append(_box(24, 76, 182, 56, ["colour picture"], "bx", "Head camera", tc="t2"))
+    b.append(_box(24, 152, 182, 70, ["sends pictures, keeps", "2 of the last 3 answers"], "bxa", "Face client", tc="t2"))
+    b.append(_box(24, 252, 182, 70, ["wakes up, greets,", "asks for consent"], "bx", "Speech client", tc="t2"))
+    b.append('<rect x="260" y="40" width="590" height="310" rx="9" class="grp"/><text x="274" y="62" class="th">Server (one graphics card)</text>')
+    b.append(_box(274, 76, 130, 70, ["SCRFD finds", "faces and 5 points"], "bxa", "Detect", tc="t2"))
+    b.append(_box(418, 76, 130, 70, ["turn and crop", "to 112 x 112"], "bx", "Straighten", tc="t2"))
+    b.append(_box(562, 76, 130, 70, ["ArcFace R50:", "512 numbers"], "bxa", "Face print", tc="t2"))
+    b.append(_box(706, 76, 130, 70, ["compare with", "stored prints"], "bxc", "Match", tc="t2"))
+    b.append(_box(562, 170, 274, 60, ["big enough, sure, similar enough,", "clearly ahead of the second-best person"], "bxb", "Naming rule", tc="t2"))
+    b.append(_box(274, 170, 274, 60, ["name, date, consent note, face prints.", "No pictures are stored"], "bx", "Stored people", tc="t2"))
+    b.append(_box(274, 252, 562, 84, ["known face while the robot sleeps: greet by name", "stranger who gave a name: ask once, enrol only after a spoken yes", "&#8220;forget my face&#8221;: delete at once"], "bx", "Speech server", tc="t2"))
+    b.append('<line x1="115" y1="132" x2="115" y2="146" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M206,180 H240 V111 H268" class="ar" marker-end="url(#tm)"/>')
+    for x in (404, 548, 692):
+        b.append(f'<line x1="{x}" y1="111" x2="{x+8}" y2="111" class="ar" marker-end="url(#tm)"/>')
+    b.append('<line x1="771" y1="146" x2="771" y2="164" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M562,214 H556 V240 H232 V200 H212" class="ar" marker-end="url(#tm)"/>')
+    b.append('<line x1="115" y1="222" x2="115" y2="246" class="ar" marker-end="url(#tm)"/>')
+    b.append('<path d="M212,290 H268" class="ar" marker-end="url(#tm)" marker-start="url(#tm)"/>')
+    return _svg(860, 362, "Face recognition architecture: camera, face client, face service, naming rule and the link to speech", "".join(b))
+
+speechp = _SF_CSS + """<p class="sub">Unitree G1 humanoid &middot; real robot and server &middot; state of 13 December 2026</p>
+<h1>Speech: architecture, software and comparisons</h1>
+<p>The G1 holds a short spoken conversation in German: it wakes up when called by name, answers questions about the place it stands in, and says goodbye. This page shows how the parts fit together, which software does each job, and which alternatives were compared before a part was chosen.</p>
+<div class="box"><b>Status</b>
+<ul><li><span class="ok">Built and shown to visitors</span> several times in November and December.</li>
+<li>Switched off at the moment, to leave the graphics card to the stair training.</li>
+<li>It only talks. A spoken instruction does not make the robot walk. The conversation can trigger a wave and a handshake, nothing else.</li></ul></div>
+<p>The step-by-step setup with commands and gotchas is on the setup site: <a href="https://wookkim1031.github.io/g1-setup/voice.html">Voice</a>.</p>
+
+<h2>Architecture</h2>
+<figure>""" + sf_speech() + """<figcaption>Three parts. The robot only has ears, a mouth and arms. The client is a small program next to the microphone. The server keeps all models loaded on one graphics card. Blue: the models every turn needs. Orange: safety. Green: retrieval. The dashed arrow is the gesture command.</figcaption></figure>
+<ul><li><b>Why three parts:</b> the heavy models can move to a stronger computer without changing anything on the robot.</li>
+<li><b>One request per turn:</b> the client sends one sentence as sound and gets back the answer as sound, plus what to do next.</li>
+<li><b>The language model decides the flow:</b> it answers in a fixed form with five fields: was this meant for me, what do I say, what comes next (listen, say goodbye, sleep), did the person give a name, did the person agree to face enrolment.</li>
+<li><b>If a side service is missing</b> (who speaks, who is seen), speech works as before without it.</li></ul>
+
+<h2>Software, part by part</h2>
+<table><tr><th>Job</th><th>Software</th><th>What it does here</th><th>Measured</th></tr>
+<tr><td>Sound in</td><td>The robot's own 4-microphone array (network stream), or a wireless microphone with two channels</td><td>16,000 samples per second. With the wireless set, each channel is one person</td><td>&ndash;</td></tr>
+<tr><td>Speech detection</td><td><b>Silero VAD</b> (ONNX Runtime). The first version used loudness only</td><td>Cuts sentences out of the sound stream</td><td>Sentence ends after 0.5 s of quiet</td></tr>
+<tr><td>Wake word</td><td>No model of its own: text match on the speech-to-text output</td><td>The robot's name, or a greeting, wakes it. Words at least 75 % similar to the name count</td><td>Miss rate not measured</td></tr>
+<tr><td>End of turn</td><td>A text rule, no model</td><td>If a sentence stops on "and", "because" or trails off, the client listens on and sends the joined sound again</td><td>Written from 618 sentences heard at one event</td></tr>
+<tr><td>Speech to text</td><td><b>Whisper large-v3-turbo</b></td><td>Writes down one sentence</td><td>0.06 to 0.1 s per sentence; 5 % word errors in quiet</td></tr>
+<tr><td>Safety check</td><td><b>Nemotron Content Safety</b> (4 billion parameters)</td><td>Judges the question while the answer is written, then the answer before it is spoken</td><td>19 of 19 German test cases right; about 0.2 s per check</td></tr>
+<tr><td>Retrieval</td><td><b>multilingual-e5-base</b> embeddings over about 170 web pages and a hand-written fact file</td><td>Hands the two best-fitting passages and today's date to the language model</td><td>0.03 to 0.06 s</td></tr>
+<tr><td>Language model</td><td><b>Gemma 3</b>, 12 billion parameters, served by <b>Ollama</b>, answer forced into a JSON form</td><td>Writes the answer in at most two sentences and decides the next step</td><td>0.6 to 0.9 s for the answer</td></tr>
+<tr><td>Text to speech</td><td><b>Piper</b> with a German voice, sound packed with Opus</td><td>Reads the answer aloud</td><td>0.1 to 0.6 s</td></tr>
+<tr><td>Sound out</td><td>Unitree SDK, <code>AudioClient.PlayStream</code></td><td>Plays the answer on the robot's loudspeaker</td><td>&ndash;</td></tr>
+<tr><td>Gestures</td><td>Unitree's arm-action service</td><td>Wave on wake-up and goodbye, handshake when it learns a name. The end of the handshake is felt through the arm's motor forces</td><td>&ndash;</td></tr>
+<tr><td>Who speaks</td><td><b>Streaming Sortformer v2</b> and <b>TitaNet-large</b> (NVIDIA NeMo)</td><td>Splits a clip by speaker and makes a voice print per speaker. Experimental</td><td>30 to 50 ms per clip</td></tr>
+<tr><td>Who is seen</td><td>InsightFace, see the <a href="face.html">face page</a></td><td>Greets a known face by name</td><td>Not yet on the robot</td></tr>
+<tr><td>Link robot to server</td><td>SSH tunnel over a private network (WireGuard-based)</td><td>The client on the robot's onboard computer reaches the server without a cable</td><td>&ndash;</td></tr></table>
+
+<h2>Time for one turn</h2>
+<table><tr><th>Stage</th><th class="n">Time</th></tr>
+<tr><td>Waiting for the end of the sentence (client)</td><td class="n">about 0.5 s</td></tr>
+<tr><td>Speech to text</td><td class="n">0.06 to 0.1 s</td></tr>
+<tr><td>Retrieval</td><td class="n">0.03 to 0.06 s</td></tr>
+<tr><td>Language model reads the prompt</td><td class="n">0.24 to 0.58 s</td></tr>
+<tr><td>Language model writes the answer</td><td class="n">0.6 to 0.9 s (1.7 s when long)</td></tr>
+<tr><td>Safety check of the answer</td><td class="n">about 0.2 s</td></tr>
+<tr><td>Text to speech and packing</td><td class="n">0.1 to 0.6 s</td></tr>
+<tr><td><b>One turn on the server</b></td><td class="n"><b>about 1.5 to 2 s</b></td></tr></table>
+<p>Measured on 2 December on a server with one 32 GB graphics card. The wireless link to the robot is not included.</p>
+
+<h2>Comparisons</h2>
+<p>The row with the grey background is the one in use.</p>
+<h3>1. Speech to text</h3>
+<p>150 German sentences from the public FLEURS test set (34 minutes), once clean and twice with real room noise mixed in. The numbers are word error rates: lower is better.</p>
+<table><tr><th>Model</th><th class="n">Quiet</th><th class="n">Noise at 10 dB</th><th class="n">Noise at 5 dB</th><th class="n">Time per sentence</th></tr>
+<tr class="pick"><td>Whisper large-v3-turbo</td><td class="n">5.0 %</td><td class="n">11.5 %</td><td class="n">24.9 %</td><td class="n">0.33 s</td></tr>
+<tr><td>Parakeet TDT 0.6B v3</td><td class="n">5.0 %</td><td class="n">12.1 %</td><td class="n">21.5 %</td><td class="n">0.10 s</td></tr></table>
+<ul><li>Parakeet is three times faster and equally accurate on this test.</li>
+<li><b>Whisper stayed:</b> Parakeet detects the language itself and answered real German recordings from the robot's microphone in English.</li>
+<li>The robot's built-in speech recognition could not be used from our code: its interface returned an error.</li></ul>
+<h3>2. Embedding model for retrieval</h3>
+<p>22 test questions over the same text collection (472 passages).</p>
+<table><tr><th>Model</th><th class="n">Right passage first</th><th class="n">Right passage in the top 3</th><th class="n">Time per question</th></tr>
+<tr class="pick"><td>multilingual-e5-base</td><td class="n">19 of 22</td><td class="n">21 of 22</td><td class="n">6 ms</td></tr>
+<tr><td>llama-nemotron-embed-1b-v2</td><td class="n">19 of 22</td><td class="n">21 of 22</td><td class="n">14 ms</td></tr></table>
+<p>Same score, so the faster and smaller model stayed.</p>
+<h3>3. Additions to retrieval</h3>
+<table><tr><th>Addition</th><th>Result on 56 test questions</th></tr>
+<tr><td>Cleaning the page text (footers, duplicate pages, event dates in the passage head)</td><td>Right passage first: 36 to 41 of 43. Right answer after the whole chain: 45 to 49 of 50</td></tr>
+<tr><td>Keyword search next to the embeddings (BM25 hybrid)</td><td>Not worth it</td></tr>
+<tr><td>A reranking model</td><td>Not worth it</td></tr>
+<tr><td>A score threshold for off-topic questions</td><td>Not worth it</td></tr></table>
+<h3>4. Language model</h3>
+<table><tr><th>Model</th><th>Result</th></tr>
+<tr class="pick"><td>Gemma 3, 12 billion parameters</td><td>Short German answers, follows the JSON form</td></tr>
+<tr><td>Qwen 3, 30 billion parameters</td><td>Its thinking text leaked into the spoken answer with the Ollama version we ran. Not used for speech</td></tr>
+<tr><td>One speech-to-speech model in the cloud (Gemini Live)</td><td>A variant was written and never run. It needs internet, and the chain above runs fully on our own server</td></tr></table>
+<p>This is a choice from trying, not a scored test.</p>
+<h3>5. Where the models run</h3>
+<table><tr><th>Computer</th><th class="n">Time per answer, whole chain</th></tr>
+<tr class="pick"><td>Server with one 32 GB graphics card</td><td class="n">1.0 to 1.6 s</td></tr>
+<tr><td>Small desktop AI computer</td><td class="n">2.5 to 3.4 s</td></tr></table>
+<p>Under two seconds feels like a slow person. Over three feels broken.</p>
+<h3>6. Voice prints: who is speaking</h3>
+<table><tr><th>Model</th><th class="n">Right person</th><th class="n">Similarity, same person</th><th class="n">Similarity, other person</th></tr>
+<tr><td>ECAPA</td><td class="n">3 of 3</td><td class="n" colspan="2">smaller gap between the two</td></tr>
+<tr class="pick"><td>TitaNet-large</td><td class="n">3 of 3</td><td class="n">0.45</td><td class="n">0.25</td></tr></table>
+<p>Both were right on the few labelled turns we have. TitaNet keeps the two people further apart, so it was chosen. Three turns is a very small sample.</p>
+<p>How the logic around the voice print changed, replayed on one recorded demo with two people:</p>
+<table><tr><th>Version</th><th class="n">Turns given to the right person</th></tr>
+<tr><td>Short clip counts as the current partner (live demo)</td><td class="n">2 of 4</td></tr>
+<tr><td>Memory of the last 60 s, voices linked across clips</td><td class="n">3 of 4</td></tr>
+<tr class="pick"><td>Same, and the voice print grows with each linked turn</td><td class="n">4 of 4</td></tr></table>
+<h3>7. Speech detection</h3>
+<table><tr><th>Method</th><th>Notes</th></tr>
+<tr><td>Loudness against the room's own noise (first version)</td><td>Simple, but every loud sound went to the server</td></tr>
+<tr class="pick"><td>Silero VAD (second version)</td><td>Reacts to speech, not to loudness. The two were not measured side by side</td></tr></table>
+
+<h2>Limits</h2>
+<ul><li><b>No error rate on the robot's own microphone.</b> The numbers above are test sentences with noise added. Real recordings from the robot have no written reference.</li>
+<li><b>Wake word reliability is not measured:</b> how often it misses, and how often it wakes by mistake.</li>
+<li><b>Voice prints rest on a handful of turns.</b> A test set with several people at two distances is planned, not recorded.</li>
+<li><b>Short questions are misheard more often</b> than full sentences.</li></ul>
+"""
+page("speech.html", "speech, architecture and comparisons", speechp)
+
+facep = _SF_CSS + """<p class="sub">Unitree G1 humanoid &middot; server only so far &middot; state of 13 December 2026</p>
+<h1>Face recognition: architecture, software and comparisons</h1>
+<p>The goal: the G1 greets a person by name before they speak. This page shows how the parts fit together, which software was chosen, and what it was compared with.</p>
+<div class="box"><b>Status</b>
+<ul><li><span class="ok">Built on 8 December</span> and wired into the speech system the same day.</li>
+<li><span class="bad">Never run with the robot's camera.</span> All tests used a public sample picture. Nobody is enrolled.</li>
+<li>Switched off at the moment.</li></ul></div>
+
+<h2>Architecture</h2>
+<figure>""" + sf_face() + """<figcaption>The robot only sends pictures and receives names. Detection and matching run on the server's graphics card. Blue: the models. Orange: the rule that decides whether a name is said. Green: the comparison with the stored people.</figcaption></figure>
+<ul><li><b>One tunnel:</b> the pictures travel through the speech server's address, so the robot needs no second connection.</li>
+<li><b>Speech keeps working</b> when there is no camera or no face service.</li>
+<li><b>No picture is stored anywhere.</b> Only the face print, a list of 512 numbers, is kept.</li></ul>
+
+<h2>Software</h2>
+<table><tr><th>Job</th><th>Software</th><th>Notes</th></tr>
+<tr><td>Find faces</td><td><b>SCRFD</b>, from the InsightFace model pack <code>buffalo_l</code></td><td>Gives a box and five face points (eyes, nose, mouth corners)</td></tr>
+<tr><td>Face print</td><td><b>ArcFace</b> with a ResNet-50, same pack</td><td>Turns a straightened face into 512 numbers; similar faces get similar numbers</td></tr>
+<tr><td>Running the models</td><td>ONNX Runtime on the graphics card</td><td>21 ms per 1280 x 720 picture, 0.7 GB of graphics memory, 0.9 GB of RAM</td></tr>
+<tr><td>Service</td><td>A small web service in Python: recognise, enrol, list people, delete a person</td><td>Listens on the server itself only</td></tr>
+<tr><td>Client on the robot</td><td>Python with OpenCV; picture sources: RealSense, Unitree's video service, webcam, or a file</td><td>The Unitree source is untested on this robot</td></tr>
+<tr><td>Link to speech</td><td>Events to the speech client, questions to the speech server</td><td>See the <a href="speech.html">speech page</a></td></tr></table>
+<p><b>Licence:</b> the InsightFace models are for non-commercial research only. That fits a lab and a thesis, not a product.</p>
+
+<h2>When a name is said</h2>
+<table><tr><th>Check</th><th>Value</th></tr>
+<tr><td>Face width in the picture</td><td>at least 40 pixels</td></tr>
+<tr><td>The detector is sure it is a face</td><td>at least 0.6</td></tr>
+<tr><td>Similarity to the best-matching person</td><td>at least 0.45</td></tr>
+<tr><td>Lead over the second-best person</td><td>at least 0.05</td></tr>
+<tr><td>Same name in the last three pictures</td><td>2 of 3</td></tr>
+<tr><td>Same person greeted again</td><td>at most once per 10 minutes</td></tr></table>
+<p>The value 0.45 is the starting value. It has not been checked on our own recordings.</p>
+
+<h2>Consent</h2>
+<ul><li>A face is biometric data under the GDPR. Only people who agreed are enrolled.</li>
+<li>The robot asks a stranger once per conversation, and only after the person gave a name: may I remember your face? I store no photo, only a pattern of numbers.</li>
+<li>Only a clear spoken yes enrols. The stored entry carries the date and what the person said.</li>
+<li>"Forget my face" deletes the entry at once.</li>
+<li>Known limit: whoever says yes is assumed to be the face in front of the robot.</li></ul>
+
+<h2>Comparisons</h2>
+<p>The options below were compared by reading papers and repositories on 5 December. <b>None of the other models was run by us.</b> The accuracy numbers are the authors' own, on public benchmarks.</p>
+<h3>1. Recognition models</h3>
+<table><tr><th>Model</th><th>Year</th><th>Reported by its authors</th><th>Licence of the weights</th></tr>
+<tr class="pick"><td>ArcFace in InsightFace's <code>buffalo_l</code></td><td>2019 line</td><td>not read</td><td>non-commercial research only</td></tr>
+<tr><td>AdaFace IR101</td><td>2022</td><td>IJB-C 97.66</td><td>commercial use needs a licence from the university</td></tr>
+<tr><td>AdaFace ViT with KP-RPE</td><td>2024</td><td>IJB-C 97.82; TinyFace rank-1 76.10</td><td>no licence stated</td></tr>
+<tr><td>TopoFR R100 / R200</td><td>2024</td><td>IJB-C 97.60 / 97.84</td><td>no licence stated; repository archived</td></tr></table>
+<ul><li>All report about 97 to 98 % on the same benchmark. The models have changed little since 2022.</li>
+<li><b>TinyFace is the closest to our case</b> (faces 55 to 110 pixels wide at 1.5 to 4 m). KP-RPE leads there, so it is the candidate to test next.</li>
+<li>General picture models (DINOv2, CLIP) with small add-ons are not better for faces yet.</li></ul>
+<h3>2. Toolkits</h3>
+<table><tr><th>Toolkit</th><th>What it gives</th><th>Why chosen or not</th></tr>
+<tr class="pick"><td>InsightFace</td><td>Detect, straighten, face print, in one Python package</td><td>Quickest working route; we keep our own small table of names</td></tr>
+<tr><td>DeepFace</td><td>Many detectors and recognisers behind one interface</td><td>Not needed for one model</td></tr>
+<tr><td>CompreFace</td><td>Docker service with a web interface</td><td>More than this use needs</td></tr>
+<tr><td>ROS4HRI</td><td>The ROS 2 standard for people around a robot</td><td>Older face model; gives anonymous ids, not names, at run time</td></tr>
+<tr><td>Frigate</td><td>Camera recorder with a face library</td><td>Built for fixed cameras</td></tr></table>
+<h3>3. Face detectors</h3>
+<table><tr><th>Detector</th><th class="n">WIDER FACE easy / medium / hard</th><th>Licence</th></tr>
+<tr class="pick"><td>SCRFD (10G model)</td><td class="n">95.4 / 94.0 / 82.8</td><td>non-commercial research only</td></tr>
+<tr><td>YuNet (OpenCV)</td><td class="n">88.4 / 86.6 / 75.0</td><td>MIT</td></tr></table>
+
+<h2>Self-test</h2>
+<p>One public sample picture with six people. Three were enrolled from one crop each, three stayed strangers. The picture was then shrunk and blurred.</p>
+<table><tr><th>Face width</th><th class="n">Right name</th><th class="n">Wrong name</th><th class="n">Strangers left unnamed</th><th class="n">Similarity of the enrolled people</th></tr>
+<tr><td>about 100 px (original)</td><td class="n">3 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.98</td></tr>
+<tr><td>about 80 px, blurred</td><td class="n">3 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.95 to 0.98</td></tr>
+<tr><td>about 60 px, blurred</td><td class="n">3 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.89 to 0.96</td></tr>
+<tr><td>about 48 px, blurred</td><td class="n">3 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.82 to 0.93</td></tr>
+<tr><td>about 40 px, blurred</td><td class="n">2 of 3</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.70 to 0.88</td></tr>
+<tr><td>about 32 px and 24 px</td><td class="n">0, below the size limit</td><td class="n">0</td><td class="n">3 of 3</td><td class="n">0.40 to 0.82</td></tr></table>
+<ul><li>Different people scored at most 0.22 against each other (15 pairs).</li>
+<li><b>This test is easy.</b> The enrolled print and the test faces come from the same photo. On another day, in other light and from another angle, similarities are typically 0.5 to 0.8.</li>
+<li>The conversation flow was tested with made-up names on the same picture: ask, yes, enrolled, greeted later, forget; no, nothing stored; no face, no question. All passed.</li></ul>
+
+<h2>How far away it can work</h2>
+<p>Worked out from the head camera's colour lens (69 degrees wide) and a face about 15 cm wide. Not measured.</p>
+<table><tr><th>Colour resolution</th><th class="n">Face is 40 px wide (the limit) at</th><th class="n">60 px wide at</th></tr>
+<tr><td>1280 x 720</td><td class="n">about 3.5 m</td><td class="n">about 2.3 m</td></tr>
+<tr><td>640 x 480</td><td class="n">about 1.7 m</td><td class="n">about 1.2 m</td></tr></table>
+<p>The camera is tilted down for walking. A standing adult's face enters the colour picture only from about 2 to 3 m, so the usable window is about 2 to 3.5 m at the higher resolution.</p>
+
+<h2>Limits and next steps</h2>
+<ul><li><b>No real camera pictures, no real voices, no robot.</b> That is the next test: enrol one person with consent and see whether the robot greets them by name.</li>
+<li><b>The threshold needs our own recordings</b> with people who are not enrolled. Published tests say that telling "known" from "unknown" is where such systems are still weak.</li>
+<li>Blur while the robot walks is not measured.</li>
+<li>A weak face match could be confirmed by the voice print. Not built.</li></ul>
+<h2>Sources</h2>
+<ul class="src"><li><a href="https://github.com/deepinsight/insightface">InsightFace</a> (SCRFD, ArcFace, the <code>buffalo_l</code> pack)</li>
+<li><a href="https://github.com/mk-minchul/AdaFace">AdaFace</a>, <a href="https://arxiv.org/abs/2403.14852">KP-RPE</a>, <a href="https://arxiv.org/html/2410.10587v2">TopoFR</a></li>
+<li><a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet">YuNet</a>, <a href="https://github.com/serengil/deepface">DeepFace</a>, <a href="https://github.com/ros4hri/hri_face_identification">ROS4HRI</a>, <a href="https://docs.frigate.video/configuration/face_recognition">Frigate</a></li>
+<li><a href="https://arxiv.org/abs/2409.07220">Watchlist Challenge</a> (known against unknown faces)</li></ul>
+"""
+page("face.html", "face recognition, architecture and comparisons", facep)
+
+# ---------- overview page: one table per group ----------
+_DESC = {
+ "story.html": ("The first two days in pictures: the wrong success rate, the backward walker, the face-the-goal fix, the review teams", "Results, 10-11 Dec"),
+ "sonic.html": ("What the pretrained walking model can do on steps, and why small adapters inside it did not help", "Results, negative"),
+ "scratch.html": ("Every run trained from zero, with its numbers, up to the face-the-goal fix", "Results"),
+ "log.html": ("Each question asked after the first good run, the test, and what came out", "Results, 11-12 Dec"),
+ "search.html": ("Ten additions to the training recipe, each trained alone and tested the same way", "Results, updated 13 Dec"),
+ "grail.html": ("Ready-made G1 motions with stair clips, tested on a copy of our stair", "Partly done"),
+ "plan.html": ("The setup, the two routes, and why three tests were chosen", "Background"),
+ "method.html": ("The test cells, the old check and its faults, the strict check", "Background"),
+ "techniques.html": ("Every training method in plain words, with the math and pictures", "Background"),
+ "papers.html": ("Stair methods in the literature, as diagrams, with the source list", "Reading"),
+ "papers2.html": ("How other groups command a stair policy: speed, goal point or waypoint", "Reading"),
+ "papers3.html": ("Nine teams looked at the problem again from zero", "Reading"),
+ "next.html": ("What to train if a lot of computing power were available", "Plan, nothing run"),
+ "ideas.html": ("Ideas proposed by a team of language-model agents", "Ideas, nothing run"),
+ "brain.html": ("How seeing, talking, deciding and moving could become one system on one graphics card", "Plan, parts built"),
+ "camera.html": ("Can plain pictures replace the depth camera on a stair? Two checks on the real stair", "Results, 13 Dec"),
+ "speech.html": ("The spoken conversation: how the parts fit together, the software for each job, and seven comparisons", "Running; switched off right now"),
+ "face.html": ("Greeting by name: detector, face print, naming rule, consent, and the options it was compared with", "Built; not yet on the robot"),
+}
+_GNOTE = {"Stairs: results": "What was trained and tested, in the order it happened.",
+          "Stairs: method": "How the training works and how a result is judged.",
+          "Stairs: reading": "What other groups do.",
+          "Stairs: next": "Plans and ideas. Nothing on these pages has been run unless it says so.",
+          "Brain and senses": "Beyond stairs: the larger system and one camera test.",
+          "Speech and face": "What the robot hears, says and sees of people."}
+_ov = ['<p class="sub">Unitree G1 humanoid &middot; reports from the lab &middot; updated 13 December 2026</p>',
+       '<h1>Unitree G1: training and test reports</h1>',
+       '<p>These pages report what was tried with a <b>Unitree G1</b> humanoid: teaching it to climb stairs in simulation, and the speech and face recognition built around it. Each page covers one topic and says at the top whether it is a result, a plan or reading.</p>',
+       '<p>Results are reported as measured, including the ones that failed. How the tools are set up is on a second site: <a href="https://wookkim1031.github.io/g1-setup/">G1 setup notes</a>.</p>',
+       '<h2>Where things stand</h2>',
+       '<table><tr><th>Topic</th><th>State</th><th>Read</th></tr>',
+       '<tr><td><b>Stairs, simulation</b></td><td>A policy trained from zero passes the strict check on 17.9 cm stairs: 96 to 99 % going up over three seeds, 66 to 85 % going down (12 Dec). It fails on models of our two real stairs and under robot-like sensing. Later clips showed hopping, which the check does not catch.</td><td><a href="log.html">Log</a>, <a href="search.html">Recipe search</a>, <a href="next.html">Next</a></td></tr>',
+       '<tr><td><b>Stairs, pretrained model</b></td><td>Nothing built on the pretrained walking model climbs a 17.9 cm stair. The old "85 % success" did not measure climbing.</td><td><a href="sonic.html">Pretrained model</a></td></tr>',
+       '<tr><td><b>Stairs, real robot</b></td><td>Nothing has been run on the robot.</td><td>&ndash;</td></tr>',
+       '<tr><td><b>Speech</b></td><td>Runs on the real robot and has been shown to visitors. One turn takes 1.5 to 2 s on the server.</td><td><a href="speech.html">Speech</a></td></tr>',
+       '<tr><td><b>Face recognition</b></td><td>Built and tested on a sample picture only. Not yet tried with the robot\'s camera.</td><td><a href="face.html">Face recognition</a></td></tr></table>',
+       '<h2>Pages</h2>']
+for g, items in GROUPS[1:]:
+    _ov.append(f"<h3>{g}</h3><p class=\"sub\">{_GNOTE[g]}</p><table><tr><th style=\"width:24%\">Page</th><th>What it covers</th><th style=\"width:22%\">Status</th></tr>")
+    for f, t in items:
+        d, s = _DESC[f]
+        _ov.append(f'<tr><td><a href="{f}">{t}</a></td><td>{d}</td><td>{s}</td></tr>')
+    _ov.append("</table>")
+_ov.append("""<h2>Words used on every page</h2>
+<table><tr><th style="width:24%">Word</th><th>Meaning</th></tr>
+<tr><td><b>Policy</b></td><td>The small neural network that turns what the robot senses into target angles for its joints, 50 times per second.</td></tr>
+<tr><td><b>Pretrained model</b></td><td>A published whole-body walking model for the G1 that we use as it is, without changing its weights.</td></tr>
+<tr><td><b>From scratch</b></td><td>A policy trained from zero in our own stair task.</td></tr>
+<tr><td><b>Seed</b></td><td>The random starting point of a training run. One recipe is trained with several seeds, because two seeds can end differently.</td></tr>
+<tr><td><b>Strict check</b></td><td>A fixed test after training: reached the top, never fell, facing forward, upright, no hard knock of shin, knee or arm.</td></tr>
+<tr><td><b>17.9 cm</b></td><td>The step height of the stair in our hall.</td></tr>
+<tr><td><b>Client and server</b></td><td>For speech and faces: a small program at the robot (client) and a computer with a graphics card that runs the models (server).</td></tr></table>
+<p>The pages are built by <a href="https://github.com/wookkim1031/g1-stair-training/blob/main/make_report.py">make_report.py</a> in the repository.</p>""")
+page("index.html", "overview", "".join(_ov))

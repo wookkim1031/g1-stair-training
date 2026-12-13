@@ -1,0 +1,113 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: speech, architecture and comparisons</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><div class="ng"><div><a href="index.html">Overview</a></div></div><div class="ng"><span>Stairs: results</span><div><a href="story.html">First two days</a><a href="sonic.html">Pretrained model</a><a href="scratch.html">From scratch</a><a href="log.html">Log 11-12 Dec</a><a href="search.html">Recipe search</a><a href="grail.html">Motion data: GRAIL</a></div></div><div class="ng"><span>Stairs: method</span><div><a href="plan.html">Plan and decisions</a><a href="method.html">How results were judged</a><a href="techniques.html">Techniques: how and why</a></div></div><div class="ng"><span>Stairs: reading</span><div><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a></div></div><div class="ng"><span>Stairs: next</span><div><a href="next.html">What to train</a><a href="ideas.html">Ideas: agent team</a></div></div><div class="ng"><span>Brain and senses</span><div><a href="brain.html">Brain: architecture idea</a><a href="camera.html">Camera only: stair check</a></div></div><div class="ng"><span>Speech and face</span><div><b>Speech</b><a href="face.html">Face recognition</a></div></div></div><style>.bxb{fill:var(--bg);stroke:var(--b);stroke-width:2.5} .bxc{fill:var(--bg);stroke:var(--c);stroke-width:2.5} .t1{fill:var(--fg);font-size:13.5px} .t2{fill:var(--mut);font-size:12.5px} .th{fill:var(--fg);font-size:15px;font-weight:600} .grp{fill:var(--card);stroke:var(--line);stroke-width:1.5} .pick{background:var(--card);font-weight:600}</style><p class="sub">Unitree G1 humanoid &middot; real robot and server &middot; state of 13 December 2026</p>
+<h1>Speech: architecture, software and comparisons</h1>
+<p>The G1 holds a short spoken conversation in German: it wakes up when called by name, answers questions about the place it stands in, and says goodbye. This page shows how the parts fit together, which software does each job, and which alternatives were compared before a part was chosen.</p>
+<div class="box"><b>Status</b>
+<ul><li><span class="ok">Built and shown to visitors</span> several times in November and December.</li>
+<li>Switched off at the moment, to leave the graphics card to the stair training.</li>
+<li>It only talks. A spoken instruction does not make the robot walk. The conversation can trigger a wave and a handshake, nothing else.</li></ul></div>
+<p>The step-by-step setup with commands and gotchas is on the setup site: <a href="https://wookkim1031.github.io/g1-setup/voice.html">Voice</a>.</p>
+
+<h2>Architecture</h2>
+<figure><svg viewBox="0 0 860 404" role="img" aria-label="Speech architecture: robot, client and server, and the models on the server"><title>Speech architecture: robot, client and server, and the models on the server</title><defs><marker id="tm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs><text x="14" y="24" class="th">One turn of the conversation</text><rect x="10" y="40" width="200" height="330" rx="9" class="grp"/><text x="24" y="62" class="th">Robot</text><rect x="24" y="76" width="172" height="62" rx="7" class="bx"/><text x="110.0" y="94.0" class="th" text-anchor="middle">Microphone</text><text x="110.0" y="112.0" class="t2" text-anchor="middle">4-mic array in the head,</text><text x="110.0" y="130.0" class="t2" text-anchor="middle">or a wireless microphone</text><rect x="24" y="186" width="172" height="62" rx="7" class="bx"/><text x="110.0" y="213.0" class="th" text-anchor="middle">Loudspeaker</text><text x="110.0" y="231.0" class="t2" text-anchor="middle">plays the answer</text><rect x="24" y="286" width="172" height="62" rx="7" class="bx"/><text x="110.0" y="313.0" class="th" text-anchor="middle">Arms</text><text x="110.0" y="331.0" class="t2" text-anchor="middle">wave, handshake</text><rect x="250" y="40" width="230" height="330" rx="9" class="grp"/><text x="264" y="62" class="th">Client (no graphics card)</text><rect x="264" y="76" width="202" height="56" rx="7" class="bxa"/><text x="365.0" y="100.0" class="th" text-anchor="middle">Speech detector</text><text x="365.0" y="118.0" class="t2" text-anchor="middle">Silero VAD cuts out sentences</text><rect x="264" y="146" width="202" height="56" rx="7" class="bx"/><text x="365.0" y="170.0" class="th" text-anchor="middle">End-of-turn check</text><text x="365.0" y="188.0" class="t2" text-anchor="middle">has the person finished?</text><rect x="264" y="216" width="202" height="56" rx="7" class="bx"/><text x="365.0" y="240.0" class="th" text-anchor="middle">State machine</text><text x="365.0" y="258.0" class="t2" text-anchor="middle">asleep, listening, speaking</text><rect x="264" y="286" width="202" height="62" rx="7" class="bx"/><text x="365.0" y="304.0" class="th" text-anchor="middle">Playback with echo guard</text><text x="365.0" y="322.0" class="t2" text-anchor="middle">plays the answer; microphone</text><text x="365.0" y="340.0" class="t2" text-anchor="middle">ignored while the robot speaks</text><rect x="520" y="40" width="330" height="330" rx="9" class="grp"/><text x="534" y="62" class="th">Server (one graphics card)</text><rect x="534" y="76" width="302" height="44" rx="7" class="bxa"/><text x="685.0" y="94.0" class="th" text-anchor="middle">Speech to text</text><text x="685.0" y="112.0" class="t2" text-anchor="middle">Whisper large-v3-turbo</text><rect x="534" y="132" width="146" height="56" rx="7" class="bxb"/><text x="607.0" y="147.0" class="th" text-anchor="middle">Safety check</text><text x="607.0" y="165.0" class="t2" text-anchor="middle">Nemotron</text><text x="607.0" y="183.0" class="t2" text-anchor="middle">Content Safety</text><rect x="690" y="132" width="146" height="56" rx="7" class="bxc"/><text x="763.0" y="147.0" class="th" text-anchor="middle">Retrieval</text><text x="763.0" y="165.0" class="t2" text-anchor="middle">e5 embeddings,</text><text x="763.0" y="183.0" class="t2" text-anchor="middle">2 best passages</text><rect x="534" y="200" width="302" height="56" rx="7" class="bxa"/><text x="685.0" y="215.0" class="th" text-anchor="middle">Language model</text><text x="685.0" y="233.0" class="t2" text-anchor="middle">Gemma 3 12B through Ollama, answer as JSON:</text><text x="685.0" y="251.0" class="t2" text-anchor="middle">meant for me? what to say? what next?</text><rect x="534" y="268" width="146" height="44" rx="7" class="bxb"/><text x="607.0" y="286.0" class="th" text-anchor="middle">Safety check</text><text x="607.0" y="304.0" class="t2" text-anchor="middle">on the answer</text><rect x="690" y="268" width="146" height="44" rx="7" class="bxa"/><text x="763.0" y="286.0" class="th" text-anchor="middle">Text to speech</text><text x="763.0" y="304.0" class="t2" text-anchor="middle">Piper, German</text><rect x="534" y="322" width="146" height="40" rx="7" class="bx"/><text x="607.0" y="339.0" class="th" text-anchor="middle">Who speaks</text><text x="607.0" y="355.0" class="t2" text-anchor="middle">Sortformer + TitaNet</text><rect x="690" y="322" width="146" height="40" rx="7" class="bx"/><text x="763.0" y="339.0" class="th" text-anchor="middle">Who is seen</text><text x="763.0" y="355.0" class="t2" text-anchor="middle">InsightFace</text><line x1="196" y1="104" x2="258" y2="104" class="ar" marker-end="url(#tm)"/><line x1="466" y1="100" x2="528" y2="100" class="ar" marker-end="url(#tm)"/><text x="497" y="92" class="t2" text-anchor="middle">sound</text><path d="M836,290 H844 V378 H365 V354" class="ar" marker-end="url(#tm)"/><text x="560" y="394" class="t2" text-anchor="middle">answer as sound, plus the next step (listen, say goodbye, sleep)</text><path d="M264,300 H240 V217 H202" class="ar" marker-end="url(#tm)"/><path d="M264,244 H226 V332 H202" class="da" marker-end="url(#tm)"/></svg><figcaption>Three parts. The robot only has ears, a mouth and arms. The client is a small program next to the microphone. The server keeps all models loaded on one graphics card. Blue: the models every turn needs. Orange: safety. Green: retrieval. The dashed arrow is the gesture command.</figcaption></figure>
+<ul><li><b>Why three parts:</b> the heavy models can move to a stronger computer without changing anything on the robot.</li>
+<li><b>One request per turn:</b> the client sends one sentence as sound and gets back the answer as sound, plus what to do next.</li>
+<li><b>The language model decides the flow:</b> it answers in a fixed form with five fields: was this meant for me, what do I say, what comes next (listen, say goodbye, sleep), did the person give a name, did the person agree to face enrolment.</li>
+<li><b>If a side service is missing</b> (who speaks, who is seen), speech works as before without it.</li></ul>
+
+<h2>Software, part by part</h2>
+<table><tr><th>Job</th><th>Software</th><th>What it does here</th><th>Measured</th></tr>
+<tr><td>Sound in</td><td>The robot's own 4-microphone array (network stream), or a wireless microphone with two channels</td><td>16,000 samples per second. With the wireless set, each channel is one person</td><td>&ndash;</td></tr>
+<tr><td>Speech detection</td><td><b>Silero VAD</b> (ONNX Runtime). The first version used loudness only</td><td>Cuts sentences out of the sound stream</td><td>Sentence ends after 0.5 s of quiet</td></tr>
+<tr><td>Wake word</td><td>No model of its own: text match on the speech-to-text output</td><td>The robot's name, or a greeting, wakes it. Words at least 75 % similar to the name count</td><td>Miss rate not measured</td></tr>
+<tr><td>End of turn</td><td>A text rule, no model</td><td>If a sentence stops on "and", "because" or trails off, the client listens on and sends the joined sound again</td><td>Written from 618 sentences heard at one event</td></tr>
+<tr><td>Speech to text</td><td><b>Whisper large-v3-turbo</b></td><td>Writes down one sentence</td><td>0.06 to 0.1 s per sentence; 5 % word errors in quiet</td></tr>
+<tr><td>Safety check</td><td><b>Nemotron Content Safety</b> (4 billion parameters)</td><td>Judges the question while the answer is written, then the answer before it is spoken</td><td>19 of 19 German test cases right; about 0.2 s per check</td></tr>
+<tr><td>Retrieval</td><td><b>multilingual-e5-base</b> embeddings over about 170 web pages and a hand-written fact file</td><td>Hands the two best-fitting passages and today's date to the language model</td><td>0.03 to 0.06 s</td></tr>
+<tr><td>Language model</td><td><b>Gemma 3</b>, 12 billion parameters, served by <b>Ollama</b>, answer forced into a JSON form</td><td>Writes the answer in at most two sentences and decides the next step</td><td>0.6 to 0.9 s for the answer</td></tr>
+<tr><td>Text to speech</td><td><b>Piper</b> with a German voice, sound packed with Opus</td><td>Reads the answer aloud</td><td>0.1 to 0.6 s</td></tr>
+<tr><td>Sound out</td><td>Unitree SDK, <code>AudioClient.PlayStream</code></td><td>Plays the answer on the robot's loudspeaker</td><td>&ndash;</td></tr>
+<tr><td>Gestures</td><td>Unitree's arm-action service</td><td>Wave on wake-up and goodbye, handshake when it learns a name. The end of the handshake is felt through the arm's motor forces</td><td>&ndash;</td></tr>
+<tr><td>Who speaks</td><td><b>Streaming Sortformer v2</b> and <b>TitaNet-large</b> (NVIDIA NeMo)</td><td>Splits a clip by speaker and makes a voice print per speaker. Experimental</td><td>30 to 50 ms per clip</td></tr>
+<tr><td>Who is seen</td><td>InsightFace, see the <a href="face.html">face page</a></td><td>Greets a known face by name</td><td>Not yet on the robot</td></tr>
+<tr><td>Link robot to server</td><td>SSH tunnel over a private network (WireGuard-based)</td><td>The client on the robot's onboard computer reaches the server without a cable</td><td>&ndash;</td></tr></table>
+
+<h2>Time for one turn</h2>
+<table><tr><th>Stage</th><th class="n">Time</th></tr>
+<tr><td>Waiting for the end of the sentence (client)</td><td class="n">about 0.5 s</td></tr>
+<tr><td>Speech to text</td><td class="n">0.06 to 0.1 s</td></tr>
+<tr><td>Retrieval</td><td class="n">0.03 to 0.06 s</td></tr>
+<tr><td>Language model reads the prompt</td><td class="n">0.24 to 0.58 s</td></tr>
+<tr><td>Language model writes the answer</td><td class="n">0.6 to 0.9 s (1.7 s when long)</td></tr>
+<tr><td>Safety check of the answer</td><td class="n">about 0.2 s</td></tr>
+<tr><td>Text to speech and packing</td><td class="n">0.1 to 0.6 s</td></tr>
+<tr><td><b>One turn on the server</b></td><td class="n"><b>about 1.5 to 2 s</b></td></tr></table>
+<p>Measured on 2 December on a server with one 32 GB graphics card. The wireless link to the robot is not included.</p>
+
+<h2>Comparisons</h2>
+<p>The row with the grey background is the one in use.</p>
+<h3>1. Speech to text</h3>
+<p>150 German sentences from the public FLEURS test set (34 minutes), once clean and twice with real room noise mixed in. The numbers are word error rates: lower is better.</p>
+<table><tr><th>Model</th><th class="n">Quiet</th><th class="n">Noise at 10 dB</th><th class="n">Noise at 5 dB</th><th class="n">Time per sentence</th></tr>
+<tr class="pick"><td>Whisper large-v3-turbo</td><td class="n">5.0 %</td><td class="n">11.5 %</td><td class="n">24.9 %</td><td class="n">0.33 s</td></tr>
+<tr><td>Parakeet TDT 0.6B v3</td><td class="n">5.0 %</td><td class="n">12.1 %</td><td class="n">21.5 %</td><td class="n">0.10 s</td></tr></table>
+<ul><li>Parakeet is three times faster and equally accurate on this test.</li>
+<li><b>Whisper stayed:</b> Parakeet detects the language itself and answered real German recordings from the robot's microphone in English.</li>
+<li>The robot's built-in speech recognition could not be used from our code: its interface returned an error.</li></ul>
+<h3>2. Embedding model for retrieval</h3>
+<p>22 test questions over the same text collection (472 passages).</p>
+<table><tr><th>Model</th><th class="n">Right passage first</th><th class="n">Right passage in the top 3</th><th class="n">Time per question</th></tr>
+<tr class="pick"><td>multilingual-e5-base</td><td class="n">19 of 22</td><td class="n">21 of 22</td><td class="n">6 ms</td></tr>
+<tr><td>llama-nemotron-embed-1b-v2</td><td class="n">19 of 22</td><td class="n">21 of 22</td><td class="n">14 ms</td></tr></table>
+<p>Same score, so the faster and smaller model stayed.</p>
+<h3>3. Additions to retrieval</h3>
+<table><tr><th>Addition</th><th>Result on 56 test questions</th></tr>
+<tr><td>Cleaning the page text (footers, duplicate pages, event dates in the passage head)</td><td>Right passage first: 36 to 41 of 43. Right answer after the whole chain: 45 to 49 of 50</td></tr>
+<tr><td>Keyword search next to the embeddings (BM25 hybrid)</td><td>Not worth it</td></tr>
+<tr><td>A reranking model</td><td>Not worth it</td></tr>
+<tr><td>A score threshold for off-topic questions</td><td>Not worth it</td></tr></table>
+<h3>4. Language model</h3>
+<table><tr><th>Model</th><th>Result</th></tr>
+<tr class="pick"><td>Gemma 3, 12 billion parameters</td><td>Short German answers, follows the JSON form</td></tr>
+<tr><td>Qwen 3, 30 billion parameters</td><td>Its thinking text leaked into the spoken answer with the Ollama version we ran. Not used for speech</td></tr>
+<tr><td>One speech-to-speech model in the cloud (Gemini Live)</td><td>A variant was written and never run. It needs internet, and the chain above runs fully on our own server</td></tr></table>
+<p>This is a choice from trying, not a scored test.</p>
+<h3>5. Where the models run</h3>
+<table><tr><th>Computer</th><th class="n">Time per answer, whole chain</th></tr>
+<tr class="pick"><td>Server with one 32 GB graphics card</td><td class="n">1.0 to 1.6 s</td></tr>
+<tr><td>Small desktop AI computer</td><td class="n">2.5 to 3.4 s</td></tr></table>
+<p>Under two seconds feels like a slow person. Over three feels broken.</p>
+<h3>6. Voice prints: who is speaking</h3>
+<table><tr><th>Model</th><th class="n">Right person</th><th class="n">Similarity, same person</th><th class="n">Similarity, other person</th></tr>
+<tr><td>ECAPA</td><td class="n">3 of 3</td><td class="n" colspan="2">smaller gap between the two</td></tr>
+<tr class="pick"><td>TitaNet-large</td><td class="n">3 of 3</td><td class="n">0.45</td><td class="n">0.25</td></tr></table>
+<p>Both were right on the few labelled turns we have. TitaNet keeps the two people further apart, so it was chosen. Three turns is a very small sample.</p>
+<p>How the logic around the voice print changed, replayed on one recorded demo with two people:</p>
+<table><tr><th>Version</th><th class="n">Turns given to the right person</th></tr>
+<tr><td>Short clip counts as the current partner (live demo)</td><td class="n">2 of 4</td></tr>
+<tr><td>Memory of the last 60 s, voices linked across clips</td><td class="n">3 of 4</td></tr>
+<tr class="pick"><td>Same, and the voice print grows with each linked turn</td><td class="n">4 of 4</td></tr></table>
+<h3>7. Speech detection</h3>
+<table><tr><th>Method</th><th>Notes</th></tr>
+<tr><td>Loudness against the room's own noise (first version)</td><td>Simple, but every loud sound went to the server</td></tr>
+<tr class="pick"><td>Silero VAD (second version)</td><td>Reacts to speech, not to loudness. The two were not measured side by side</td></tr></table>
+
+<h2>Limits</h2>
+<ul><li><b>No error rate on the robot's own microphone.</b> The numbers above are test sentences with noise added. Real recordings from the robot have no written reference.</li>
+<li><b>Wake word reliability is not measured:</b> how often it misses, and how often it wakes by mistake.</li>
+<li><b>Voice prints rest on a handful of turns.</b> A test set with several people at two distances is planned, not recorded.</li>
+<li><b>Short questions are misheard more often</b> than full sentences.</li></ul>
+</body></html>
