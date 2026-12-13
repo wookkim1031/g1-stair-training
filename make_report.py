@@ -2259,7 +2259,7 @@ page("ideas.html", "creative ideas", ideasp)
 
 # ---------------- grail page: ready-made motion data (13 Dec 2026)
 grailp = """<h1>Ready-made motion data: GRAIL and HUMOTO</h1>
-<p><b>Status of this page: 13 December 2026.</b> Parts 2, 3 and 5 are done. The training in part 4.1 is queued and has no result yet.</p>
+<p><b>Status of this page: 13 December 2026.</b> Parts 2, 3 and 5 are done. The training in part 4.1 and the test in part 6 have no result yet.</p>
 
 <h2>1. What these are</h2>
 <h3>GRAIL (NVIDIA, CoRL 2026)</h3>
@@ -2300,12 +2300,12 @@ grailp = """<h1>Ready-made motion data: GRAIL and HUMOTO</h1>
 <h2>4. What is queued now</h2>
 <h3>4.1 Our policy trained on GRAIL's stair clips</h3>
 <table><tr><th>Setting</th><th>Value</th></tr>
-<tr><td>Start</td><td>our fine-tuned policy of 13 November (trained on 149 walking clips over stair terrain; it has never trained on a stair clip)</td></tr>
+<tr><td>Start</td><td>GRAIL's released tracker (changed on 13 December after the joint measurements of part 5: it keeps the body much closer to the clip than our walker). Its value network takes other inputs than our setup gives, so the run starts with the value network of our walker's fine-tune, which was trained in this same setup. Our walker's run was cancelled before it started.</td></tr>
 <tr><td>Clips</td><td>300 GRAIL clips going up, 300 going down, the 149 walking clips</td></tr>
 <tr><td>Preparation</td><td>as for our own stair clips: the slow rise or fall of the pelvis (1 s average) is replaced by a constant standing height; during training the reference is lifted onto the simulated stair under the robot</td></tr>
-<tr><td>Trained parts</td><td>as before: the action decoder and the critic; the encoders stay frozen</td></tr>
+<tr><td>Trained parts</td><td>the part that turns the plan into joint commands (action decoder) and the value network; the parts that read the clip and the height map stay frozen</td></tr>
 <tr><td>Length</td><td>2000 iterations, 4096 robots (about 5 hours on our GPU by the last run)</td></tr>
-<tr><td>Test afterwards</td><td>the same held-out test as in part 3 (95 clips; up 10, 15, 20 cm; down 15 cm; platform; gap; 3 seeds) and flat walking</td></tr></table>
+<tr><td>Test afterwards</td><td>the twin-stair and 22 cm runs of part 5, with steps gone and joint distance from the clip</td></tr></table>
 <p>A 3-iteration trial with 64 robots ran through. One thing this run cannot separate: a gain could come from the stair clips or simply from 2000 more iterations. If the result is close, a control run with walking clips only is needed.</p>
 <h3>4.2 GRAIL's tracker and our policy on our stair heights</h3>
 <p>Simulated stairs with the step heights of the real stairs we care about, 17.9 cm and 22 cm, up and down. Reference motions: 200 GRAIL clips going up and 200 going down that neither policy has trained on in our runs. Both GRAIL's released tracker and our fine-tuned policy are run. This is closer to a fair test of GRAIL's tracker than part 3, because the motions are its own kind; the stairs are still ours, not the ones each clip was made for.</p>
@@ -2365,6 +2365,22 @@ grailp = grailp.replace("<h2>5. Filming a person", """<h2>5. Test on the twin st
 for a, b in (("<h2>6. What this changes in the plan</h2>", "<h2>7. What this changes in the plan</h2>"),
              ("<h3>4.3 Not set up yet</h3><ul>\n<li>The scanned stair of our hall model as the ground, instead of a generated stair of the same step height.</li>\n", "<h3>4.3 Not set up yet</h3><ul>\n"),
              ("<h3>4.2 GRAIL's tracker and our policy on our stair heights</h3>", "<h3>4.2 GRAIL's tracker and our policy on our stair heights (done, see part 5)</h3>")):
+    assert a in grailp, a; grailp = grailp.replace(a, b)
+grailp = grailp.replace("<h2>6. Filming a person", """<h2>6. A tracker without SONIC: SuperMimic (started 13 December)</h2>
+<p>Every policy so far sits on the same pretrained whole-body policy (SONIC), including GRAIL's tracker. SuperMimic (UC Berkeley, CoRL 2026, <a href="https://supermimic.github.io/">project page</a>) is a different way to train a whole-body tracker from scratch: alongside the policy it learns a small differentiable model of the robot (a "world model") and trains the policy through that model's gradients, instead of only by trial and error in the simulator. The paper reports beating SONIC's score after 3 hours on one H100, against 7 days on 128 GPUs for SONIC, and runs on a real G1. It uses MuJoCo, not Isaac.</p>
+<h3>What we already had</h3>
+<p>A reproduction from October: on 2,000 motions of the paper's motion set it reached a normalised return of 0.93 (the paper gives 0.90 for SONIC's released checkpoint), with the variant that tells the policy where the robot is relative to the clip. The paper's own observation set lets the robot drift off course on long clips (6 m and 82° on average in our test). A 3-hour run on our own GPU reached a training return of 0.77. It only knows flat ground.</p>
+<h3>The flat test</h3>
+<table><tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Question</td><td>Does a tracker without SONIC copy GRAIL's calm body motion as closely as GRAIL's own tracker?</td></tr>
+<tr><td>Clips</td><td>the same 600 GRAIL stair clips as the fine-tunes of part 4, flattened (slow rise or fall of the pelvis removed), on flat ground; test on the 400 held-out clips</td></tr>
+<tr><td>Training</td><td>from scratch, 4096 robots, 3 hours on one H100 of a university cluster</td></tr>
+<tr><td>Test</td><td>every held-out clip once from its start, no noise or randomisation; falls, return, and per joint group (legs, waist, arms) the distance from the clip and the joint speed, as in the joint table of part 5</td></tr></table>
+<p><b>Limit:</b> flattening stair clips leaves the feet slightly off: in the median frame the lower sole is on the floor, but in about 8 % of frames a sole dips up to 5 cm below it. The tracker cannot follow those frames exactly.</p>
+<p><b>If it holds the body as calmly as GRAIL's tracker,</b> the next step is stairs in SuperMimic: stairs in the MuJoCo scene and a height map for both the policy and the world model. The open question there is whether a learned world model can predict a foot landing on a step edge well enough to learn from it. GRAIL ships each clip's own stair as a 3D file, so clips could be trained on the stair they were made for.</p>
+<p class="sub">Status: training not yet started; the short trial job is waiting in the cluster queue. Results will be added here.</p>
+<h2>7. Filming a person""")
+for a, b in (("<h2>7. What this changes in the plan</h2>", "<h2>8. What this changes in the plan</h2>"),):
     assert a in grailp, a; grailp = grailp.replace(a, b)
 page("grail.html", "motion data", grailp)
 
@@ -2432,4 +2448,31 @@ brain = f"""<style>.bxb{{fill:var(--bg);stroke:var(--b);stroke-width:2.5}} .bxc{
 </ul>
 <h2>First step</h2>
 <p>The skill-card function: asked about a stair (height, up or down), it answers with the measured pass rate and how many runs stand behind it. It will be built when the recipe search has finished.</p>"""
+brain += """
+<h2>Thinking before acting: a comparison table (added 13 December)</h2>
+<p>The owner was shown a table from a recent comparison of three robot arm policies on 12 tabletop tasks. Its source paper is not named here, so the numbers below are only the overall totals and a few examples, to explain how to read it and what it means for the brain idea.</p>
+<h3>What is compared</h3>
+<ul><li><b>π0.5</b>: a vision-language-action model: it looks, reads the instruction and outputs arm motions directly.</li>
+<li><b>FLUX</b> and <b>AMP1</b>: two other systems. AMP1 has a separate thinking step before and between actions; the table splits its time into acting and thinking.</li></ul>
+<p>Every task was tried 9 times per system.</p>
+<h3>How to read the columns</h3>
+<table><tr><th>Column</th><th>Meaning</th></tr>
+<tr><td>Manipulation</td><td>grasping the object (prehensile) or moving it without a grasp, e.g. pushing (non-prehensile)</td></tr>
+<tr><td>Horizon</td><td>one step, or several sub-tasks in a row</td></tr>
+<tr><td>Reasoning</td><td>what has to be thought out: spatial relations and left/right; recognising by colour or category; leaving something out ("all tools except the hammer"); putting things in order ("nest the cups"); an enabling action before a grasp is possible (e.g. tilting a bowl first); memory of something no longer visible ("uncover the yellow cube" after the cubes were covered)</td></tr>
+<tr><td>Success</td><td>successful tries out of 9</td></tr>
+<tr><td>Average time to success</td><td>seconds, averaged only over the tries that worked; for AMP1 split into acting and thinking</td></tr></table>
+<h3>The totals</h3>
+<table><tr><th></th><th>π0.5</th><th>FLUX</th><th>AMP1</th></tr>
+<tr><td>Success over all tasks</td><td>27.8 %</td><td>45.4 %</td><td>96.3 %</td></tr>
+<tr><td>Average time to success</td><td>62 s</td><td>44 s</td><td>280 s (69 s acting, 211 s thinking)</td></tr></table>
+<h3>What it shows</h3>
+<ul><li><b>The thinking system almost always succeeds.</b> The gap is largest where the task needs thought: memory, exclusion, an enabling action, pushing with a tool. There the other two mostly manage 0 to 3 of 9 tries.</li>
+<li><b>It is slow, and the slowness is the thinking.</b> About three quarters of its time is thinking. Its acting time alone is close to the others.</li>
+<li><b>The time columns are not a fair race.</b> A dash means no try worked, so there is no time; the fast times of the other two come from their few successes, which are probably the easier tries.</li></ul>
+<h3>What it means for the G1 brain</h3>
+<ul><li>It supports the layered idea of this page: a slow deciding layer that plans, and fast skills that execute. Reliability on tasks that need thought comes from the slow layer, not from a faster motor policy.</li>
+<li>3 to 8 minutes per task would be too slow for a conversation, but acceptable for a chore. Open questions: how much of the thinking time a smaller model on our own GPU can save, and whether thinking once at the start is enough or the robot must think again between steps.</li>
+<li>The table is about a fixed arm at a table. A walking robot adds navigation and balance between the thinking steps; nothing in it tests that.</li></ul>
+"""
 page("brain.html", "brain, architecture idea", brain)
