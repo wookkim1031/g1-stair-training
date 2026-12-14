@@ -2087,6 +2087,17 @@ _n5 = bars("Pass rate by commanded speed", [n for _, n in _SL],
            ["P posture", "NJAL", "NJALS", "RS1 place once"], 100, unit=" %", fmt="{:.0f}", w=620)
 _n6 = bars("How often one foot is put down on one step, going up the 17.9 cm stair", ["P|posture", "NJAL", "NJALS", "RS1|place once", "a person"],
            [[2.43, 2.72, 1.95, 1.80, 1.0], [0.0, 0.19, 0.0, 0.0, 0.0]], ["touchdowns per foot and step", "of these: foot lifted and placed again"], 3, fmt="{:.2f}", w=620)
+_n7 = bars("Clean stairs by height and direction: NJALS and RS1", [n for _, n in _ST],
+           [[_nv("v7k_NJALS", c) for c, _ in _ST], [_nv("v5_RS1", c) for c, _ in _ST]],
+           ["NJALS", "RS1 place once"], 100, unit=" %", fmt="{:.0f}", w=760)
+_n8 = bars("Stress tests one by one: NJALS and RS1", [n for _, n in _RB],
+           [[_nv("v7k_NJALS", c) for c, _ in _RB], [_nv("v5_RS1", c) for c, _ in _RB]],
+           ["NJALS", "RS1 place once"], 100, unit=" %", fmt="{:.0f}", w=760)
+_n9 = bars("Pass rate by commanded speed: NJALS and RS1", [n for _, n in _SL],
+           [[_nv("v7k_NJALS", c) for c, _ in _SL], [_nv("v5_RS1", c) for c, _ in _SL]],
+           ["NJALS", "RS1 place once"], 100, unit=" %", fmt="{:.0f}", w=620)
+_n10 = bars("Swing time of one foot and time for the six steps, 17.9 cm stair", ["typical swing|of one foot", "six steps|up", "six steps|down"],
+           [[0.01, 3.1, 3.0], [0.20, 3.4, 2.6]], ["NJALS", "RS1 place once"], 4, unit=" s", fmt="{:.2f}", w=520)
 def _pc(x): return "&ndash;" if x is None else f"{x:.0f} %"
 _night = f"""
 <h2>Results of the night 13/14 December</h2>
@@ -2136,6 +2147,10 @@ _night = f"""
 <p>RS1 is NJALS plus the new switch at the small cost (0.1 per re-step), trained from the start for 4000 iterations. One run, one seed.</p>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_RS1_up.mp4"></video><figcaption>Going up the 17.9 cm stair. Left: NJALS. Right: RS1. One robot each.</figcaption></figure>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_RS1_down.mp4"></video><figcaption>Going down the same stair.</figcaption></figure>
+{fig(_n9, "At a command of 0.2 m/s NJALS steps in place and does not arrive. RS1 walks: 99 % on flat ground and 28 % up the stair. At 0.5 and 0.8 m/s both pass.")}
+{fig(_n10, "Left: how long one foot is in the air per step. NJALS only taps (0.01 s); RS1 takes a real step (0.20 s). Right: time for the six steps of the stair. RS1 is a little slower going up and faster going down.")}
+{fig(_n7, "Going up, RS1 is as good as NJALS. Going down the 22 cm step and the long stair it is clearly worse.")}
+{fig(_n8, "With one error switched on, on the 17.9 cm stair. RS1 is a little better going up and worse going down (blind strip, late motors). Neither survives a blind strip in front of the feet going up.")}
 <table><tr><th>Going up 17.9 cm, unless noted</th><th>NJALS</th><th>RS1</th><th>a person</th></tr>
 <tr><td>Touchdowns per foot and step</td><td class="n">1.95</td><td class="n">1.80</td><td class="n">1.0</td></tr>
 <tr><td>Foot lifted and placed again on the same step</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>

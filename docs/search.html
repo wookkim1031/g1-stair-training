@@ -506,6 +506,206 @@ svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:
 <p>RS1 is NJALS plus the new switch at the small cost (0.1 per re-step), trained from the start for 4000 iterations. One run, one seed.</p>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_RS1_up.mp4"></video><figcaption>Going up the 17.9 cm stair. Left: NJALS. Right: RS1. One robot each.</figcaption></figure>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_RS1_down.mp4"></video><figcaption>Going down the same stair.</figcaption></figure>
+<figure><svg viewBox="0 0 620 300" role="img" aria-label="Pass rate by commanded speed: NJALS and RS1"><title>Pass rate by commanded speed: NJALS and RS1</title>
+<line x1="52" x2="608" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0 %</text>
+<line x1="52" x2="608" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">25 %</text>
+<line x1="52" x2="608" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">50 %</text>
+<line x1="52" x2="608" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">75 %</text>
+<line x1="52" x2="608" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
+<rect x="64.1" y="230.9" width="42.5" height="5.0" class="s0" rx="2"><title>flat, 0.2 m/s: NJALS 2 %</title></rect>
+<text x="85.4" y="226.9" class="val" text-anchor="middle">2</text>
+<rect x="108.6" y="35.6" width="42.5" height="200.4" class="s1" rx="2"><title>flat, 0.2 m/s: RS1 place once 99 %</title></rect>
+<text x="129.8" y="31.6" class="val" text-anchor="middle">99</text>
+<text x="107.6" y="252" class="ax" text-anchor="middle">flat,</text>
+<text x="107.6" y="265" class="ax" text-anchor="middle">0.2 m/s</text>
+<rect x="175.3" y="34.0" width="42.5" height="202.0" class="s0" rx="2"><title>flat, 0.5 m/s: NJALS 100 %</title></rect>
+<text x="196.6" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="219.8" y="34.0" width="42.5" height="202.0" class="s1" rx="2"><title>flat, 0.5 m/s: RS1 place once 100 %</title></rect>
+<text x="241.0" y="30.0" class="val" text-anchor="middle">100</text>
+<text x="218.8" y="252" class="ax" text-anchor="middle">flat,</text>
+<text x="218.8" y="265" class="ax" text-anchor="middle">0.5 m/s</text>
+<rect x="286.5" y="236.0" width="42.5" height="1.0" class="s0" rx="2"><title>17.9 cm up, 0.2 m/s: NJALS 0 %</title></rect>
+<text x="307.8" y="232.0" class="val" text-anchor="middle">0</text>
+<rect x="331.0" y="179.2" width="42.5" height="56.8" class="s1" rx="2"><title>17.9 cm up, 0.2 m/s: RS1 place once 28 %</title></rect>
+<text x="352.2" y="175.2" class="val" text-anchor="middle">28</text>
+<text x="330.0" y="252" class="ax" text-anchor="middle">17.9 cm up,</text>
+<text x="330.0" y="265" class="ax" text-anchor="middle">0.2 m/s</text>
+<rect x="397.7" y="46.3" width="42.5" height="189.7" class="s0" rx="2"><title>17.9 cm up, 0.5 m/s: NJALS 94 %</title></rect>
+<text x="419.0" y="42.3" class="val" text-anchor="middle">94</text>
+<rect x="442.2" y="41.1" width="42.5" height="194.9" class="s1" rx="2"><title>17.9 cm up, 0.5 m/s: RS1 place once 96 %</title></rect>
+<text x="463.4" y="37.1" class="val" text-anchor="middle">96</text>
+<text x="441.2" y="252" class="ax" text-anchor="middle">17.9 cm up,</text>
+<text x="441.2" y="265" class="ax" text-anchor="middle">0.5 m/s</text>
+<rect x="508.9" y="49.8" width="42.5" height="186.2" class="s0" rx="2"><title>17.9 cm up, 0.8 m/s: NJALS 92 %</title></rect>
+<text x="530.2" y="45.8" class="val" text-anchor="middle">92</text>
+<rect x="553.4" y="39.5" width="42.5" height="196.5" class="s1" rx="2"><title>17.9 cm up, 0.8 m/s: RS1 place once 97 %</title></rect>
+<text x="574.6" y="35.5" class="val" text-anchor="middle">97</text>
+<text x="552.4" y="252" class="ax" text-anchor="middle">17.9 cm up,</text>
+<text x="552.4" y="265" class="ax" text-anchor="middle">0.8 m/s</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">NJALS</text>
+<rect x="117" y="8" width="12" height="12" class="s1" rx="2"/><text x="134" y="18" class="ax">RS1 place once</text>
+</svg><figcaption>At a command of 0.2 m/s NJALS steps in place and does not arrive. RS1 walks: 99 % on flat ground and 28 % up the stair. At 0.5 and 0.8 m/s both pass.</figcaption></figure>
+<figure><svg viewBox="0 0 520 300" role="img" aria-label="Swing time of one foot and time for the six steps, 17.9 cm stair"><title>Swing time of one foot and time for the six steps, 17.9 cm stair</title>
+<line x1="52" x2="508" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0.00 s</text>
+<line x1="52" x2="508" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">1.00 s</text>
+<line x1="52" x2="508" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">2.00 s</text>
+<line x1="52" x2="508" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">3.00 s</text>
+<line x1="52" x2="508" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">4.00 s</text>
+<rect x="83.0" y="235.5" width="44.0" height="1.0" class="s0" rx="2"><title>typical swing of one foot: NJALS 0.01 s</title></rect>
+<text x="105.0" y="231.5" class="val" text-anchor="middle">0.01</text>
+<rect x="129.0" y="225.9" width="44.0" height="10.1" class="s1" rx="2"><title>typical swing of one foot: RS1 place once 0.20 s</title></rect>
+<text x="151.0" y="221.9" class="val" text-anchor="middle">0.20</text>
+<text x="128.0" y="252" class="ax" text-anchor="middle">typical swing</text>
+<text x="128.0" y="265" class="ax" text-anchor="middle">of one foot</text>
+<rect x="235.0" y="79.4" width="44.0" height="156.6" class="s0" rx="2"><title>six steps up: NJALS 3.10 s</title></rect>
+<text x="257.0" y="75.4" class="val" text-anchor="middle">3.10</text>
+<rect x="281.0" y="64.3" width="44.0" height="171.7" class="s1" rx="2"><title>six steps up: RS1 place once 3.40 s</title></rect>
+<text x="303.0" y="60.3" class="val" text-anchor="middle">3.40</text>
+<text x="280.0" y="252" class="ax" text-anchor="middle">six steps</text>
+<text x="280.0" y="265" class="ax" text-anchor="middle">up</text>
+<rect x="387.0" y="84.5" width="44.0" height="151.5" class="s0" rx="2"><title>six steps down: NJALS 3.00 s</title></rect>
+<text x="409.0" y="80.5" class="val" text-anchor="middle">3.00</text>
+<rect x="433.0" y="104.7" width="44.0" height="131.3" class="s1" rx="2"><title>six steps down: RS1 place once 2.60 s</title></rect>
+<text x="455.0" y="100.7" class="val" text-anchor="middle">2.60</text>
+<text x="432.0" y="252" class="ax" text-anchor="middle">six steps</text>
+<text x="432.0" y="265" class="ax" text-anchor="middle">down</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">NJALS</text>
+<rect x="117" y="8" width="12" height="12" class="s1" rx="2"/><text x="134" y="18" class="ax">RS1 place once</text>
+</svg><figcaption>Left: how long one foot is in the air per step. NJALS only taps (0.01 s); RS1 takes a real step (0.20 s). Right: time for the six steps of the stair. RS1 is a little slower going up and faster going down.</figcaption></figure>
+<figure><svg viewBox="0 0 760 300" role="img" aria-label="Clean stairs by height and direction: NJALS and RS1"><title>Clean stairs by height and direction: NJALS and RS1</title>
+<line x1="52" x2="748" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0 %</text>
+<line x1="52" x2="748" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">25 %</text>
+<line x1="52" x2="748" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">50 %</text>
+<line x1="52" x2="748" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">75 %</text>
+<line x1="52" x2="748" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
+<rect x="61.7" y="34.0" width="32.8" height="202.0" class="s0" rx="2"><title>10 cm up: NJALS 100 %</title></rect>
+<text x="78.1" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="96.5" y="34.0" width="32.8" height="202.0" class="s1" rx="2"><title>10 cm up: RS1 place once 100 %</title></rect>
+<text x="112.9" y="30.0" class="val" text-anchor="middle">100</text>
+<text x="95.5" y="252" class="ax" text-anchor="middle">10 cm</text>
+<text x="95.5" y="265" class="ax" text-anchor="middle">up</text>
+<rect x="148.7" y="34.8" width="32.8" height="201.2" class="s0" rx="2"><title>17.9 cm up: NJALS 100 %</title></rect>
+<text x="165.1" y="30.8" class="val" text-anchor="middle">100</text>
+<rect x="183.5" y="34.0" width="32.8" height="202.0" class="s1" rx="2"><title>17.9 cm up: RS1 place once 100 %</title></rect>
+<text x="199.9" y="30.0" class="val" text-anchor="middle">100</text>
+<text x="182.5" y="252" class="ax" text-anchor="middle">17.9 cm</text>
+<text x="182.5" y="265" class="ax" text-anchor="middle">up</text>
+<rect x="235.7" y="39.1" width="32.8" height="196.9" class="s0" rx="2"><title>22 cm up: NJALS 98 %</title></rect>
+<text x="252.1" y="35.1" class="val" text-anchor="middle">98</text>
+<rect x="270.5" y="34.4" width="32.8" height="201.6" class="s1" rx="2"><title>22 cm up: RS1 place once 100 %</title></rect>
+<text x="286.9" y="30.4" class="val" text-anchor="middle">100</text>
+<text x="269.5" y="252" class="ax" text-anchor="middle">22 cm</text>
+<text x="269.5" y="265" class="ax" text-anchor="middle">up</text>
+<rect x="322.7" y="34.0" width="32.8" height="202.0" class="s0" rx="2"><title>10 cm down: NJALS 100 %</title></rect>
+<text x="339.1" y="30.0" class="val" text-anchor="middle">100</text>
+<rect x="357.5" y="34.4" width="32.8" height="201.6" class="s1" rx="2"><title>10 cm down: RS1 place once 100 %</title></rect>
+<text x="373.9" y="30.4" class="val" text-anchor="middle">100</text>
+<text x="356.5" y="252" class="ax" text-anchor="middle">10 cm</text>
+<text x="356.5" y="265" class="ax" text-anchor="middle">down</text>
+<rect x="409.7" y="34.4" width="32.8" height="201.6" class="s0" rx="2"><title>17.9 cm down: NJALS 100 %</title></rect>
+<text x="426.1" y="30.4" class="val" text-anchor="middle">100</text>
+<rect x="444.5" y="50.2" width="32.8" height="185.8" class="s1" rx="2"><title>17.9 cm down: RS1 place once 92 %</title></rect>
+<text x="460.9" y="46.2" class="val" text-anchor="middle">92</text>
+<text x="443.5" y="252" class="ax" text-anchor="middle">17.9 cm</text>
+<text x="443.5" y="265" class="ax" text-anchor="middle">down</text>
+<rect x="496.7" y="34.8" width="32.8" height="201.2" class="s0" rx="2"><title>22 cm down: NJALS 100 %</title></rect>
+<text x="513.1" y="30.8" class="val" text-anchor="middle">100</text>
+<rect x="531.5" y="72.2" width="32.8" height="163.8" class="s1" rx="2"><title>22 cm down: RS1 place once 81 %</title></rect>
+<text x="547.9" y="68.2" class="val" text-anchor="middle">81</text>
+<text x="530.5" y="252" class="ax" text-anchor="middle">22 cm</text>
+<text x="530.5" y="265" class="ax" text-anchor="middle">down</text>
+<rect x="583.7" y="67.5" width="32.8" height="168.5" class="s0" rx="2"><title>long stair up: NJALS 83 %</title></rect>
+<text x="600.1" y="63.5" class="val" text-anchor="middle">83</text>
+<rect x="618.5" y="56.4" width="32.8" height="179.6" class="s1" rx="2"><title>long stair up: RS1 place once 89 %</title></rect>
+<text x="634.9" y="52.4" class="val" text-anchor="middle">89</text>
+<text x="617.5" y="252" class="ax" text-anchor="middle">long stair</text>
+<text x="617.5" y="265" class="ax" text-anchor="middle">up</text>
+<rect x="670.7" y="65.9" width="32.8" height="170.1" class="s0" rx="2"><title>long stair down: NJALS 84 %</title></rect>
+<text x="687.1" y="61.9" class="val" text-anchor="middle">84</text>
+<rect x="705.5" y="153.2" width="32.8" height="82.8" class="s1" rx="2"><title>long stair down: RS1 place once 41 %</title></rect>
+<text x="721.9" y="149.2" class="val" text-anchor="middle">41</text>
+<text x="704.5" y="252" class="ax" text-anchor="middle">long stair</text>
+<text x="704.5" y="265" class="ax" text-anchor="middle">down</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">NJALS</text>
+<rect x="117" y="8" width="12" height="12" class="s1" rx="2"/><text x="134" y="18" class="ax">RS1 place once</text>
+</svg><figcaption>Going up, RS1 is as good as NJALS. Going down the 22 cm step and the long stair it is clearly worse.</figcaption></figure>
+<figure><svg viewBox="0 0 760 300" role="img" aria-label="Stress tests one by one: NJALS and RS1"><title>Stress tests one by one: NJALS and RS1</title>
+<line x1="52" x2="748" y1="236.0" y2="236.0" class="grid"/>
+<text x="46" y="240.0" class="ax" text-anchor="end">0 %</text>
+<line x1="52" x2="748" y1="185.5" y2="185.5" class="grid"/>
+<text x="46" y="189.5" class="ax" text-anchor="end">25 %</text>
+<line x1="52" x2="748" y1="135.0" y2="135.0" class="grid"/>
+<text x="46" y="139.0" class="ax" text-anchor="end">50 %</text>
+<line x1="52" x2="748" y1="84.5" y2="84.5" class="grid"/>
+<text x="46" y="88.5" class="ax" text-anchor="end">75 %</text>
+<line x1="52" x2="748" y1="34.0" y2="34.0" class="grid"/>
+<text x="46" y="38.0" class="ax" text-anchor="end">100 %</text>
+<rect x="61.7" y="54.6" width="32.8" height="181.4" class="s0" rx="2"><title>map 0.1 s late, up: NJALS 90 %</title></rect>
+<text x="78.1" y="50.6" class="val" text-anchor="middle">90</text>
+<rect x="96.5" y="44.3" width="32.8" height="191.7" class="s1" rx="2"><title>map 0.1 s late, up: RS1 place once 95 %</title></rect>
+<text x="112.9" y="40.3" class="val" text-anchor="middle">95</text>
+<text x="95.5" y="252" class="ax" text-anchor="middle">map 0.1 s</text>
+<text x="95.5" y="265" class="ax" text-anchor="middle">late, up</text>
+<rect x="148.7" y="76.6" width="32.8" height="159.4" class="s0" rx="2"><title>map 0.1 s late, down: NJALS 79 %</title></rect>
+<text x="165.1" y="72.6" class="val" text-anchor="middle">79</text>
+<rect x="183.5" y="66.7" width="32.8" height="169.3" class="s1" rx="2"><title>map 0.1 s late, down: RS1 place once 84 %</title></rect>
+<text x="199.9" y="62.7" class="val" text-anchor="middle">84</text>
+<text x="182.5" y="252" class="ax" text-anchor="middle">map 0.1 s</text>
+<text x="182.5" y="265" class="ax" text-anchor="middle">late, down</text>
+<rect x="235.7" y="136.6" width="32.8" height="99.4" class="s0" rx="2"><title>30 % holes in map, up: NJALS 49 %</title></rect>
+<text x="252.1" y="132.6" class="val" text-anchor="middle">49</text>
+<rect x="270.5" y="131.4" width="32.8" height="104.6" class="s1" rx="2"><title>30 % holes in map, up: RS1 place once 52 %</title></rect>
+<text x="286.9" y="127.4" class="val" text-anchor="middle">52</text>
+<text x="269.5" y="252" class="ax" text-anchor="middle">30 % holes</text>
+<text x="269.5" y="265" class="ax" text-anchor="middle">in map, up</text>
+<rect x="322.7" y="89.1" width="32.8" height="146.9" class="s0" rx="2"><title>30 % holes in map, down: NJALS 73 %</title></rect>
+<text x="339.1" y="85.1" class="val" text-anchor="middle">73</text>
+<rect x="357.5" y="95.2" width="32.8" height="140.8" class="s1" rx="2"><title>30 % holes in map, down: RS1 place once 70 %</title></rect>
+<text x="373.9" y="91.2" class="val" text-anchor="middle">70</text>
+<text x="356.5" y="252" class="ax" text-anchor="middle">30 % holes</text>
+<text x="356.5" y="265" class="ax" text-anchor="middle">in map, down</text>
+<rect x="409.7" y="236.0" width="32.8" height="1.0" class="s0" rx="2"><title>blind strip at feet, up: NJALS 0 %</title></rect>
+<text x="426.1" y="232.0" class="val" text-anchor="middle">0</text>
+<rect x="444.5" y="236.0" width="32.8" height="1.0" class="s1" rx="2"><title>blind strip at feet, up: RS1 place once 0 %</title></rect>
+<text x="460.9" y="232.0" class="val" text-anchor="middle">0</text>
+<text x="443.5" y="252" class="ax" text-anchor="middle">blind strip</text>
+<text x="443.5" y="265" class="ax" text-anchor="middle">at feet, up</text>
+<rect x="496.7" y="55.0" width="32.8" height="181.0" class="s0" rx="2"><title>blind strip at feet, down: NJALS 90 %</title></rect>
+<text x="513.1" y="51.0" class="val" text-anchor="middle">90</text>
+<rect x="531.5" y="108.1" width="32.8" height="127.9" class="s1" rx="2"><title>blind strip at feet, down: RS1 place once 63 %</title></rect>
+<text x="547.9" y="104.1" class="val" text-anchor="middle">63</text>
+<text x="530.5" y="252" class="ax" text-anchor="middle">blind strip</text>
+<text x="530.5" y="265" class="ax" text-anchor="middle">at feet, down</text>
+<rect x="583.7" y="49.8" width="32.8" height="186.2" class="s0" rx="2"><title>motors 20 ms late, up: NJALS 92 %</title></rect>
+<text x="600.1" y="45.8" class="val" text-anchor="middle">92</text>
+<rect x="618.5" y="38.2" width="32.8" height="197.8" class="s1" rx="2"><title>motors 20 ms late, up: RS1 place once 98 %</title></rect>
+<text x="634.9" y="34.2" class="val" text-anchor="middle">98</text>
+<text x="617.5" y="252" class="ax" text-anchor="middle">motors 20 ms</text>
+<text x="617.5" y="265" class="ax" text-anchor="middle">late, up</text>
+<rect x="670.7" y="94.8" width="32.8" height="141.2" class="s0" rx="2"><title>motors 20 ms late, down: NJALS 70 %</title></rect>
+<text x="687.1" y="90.8" class="val" text-anchor="middle">70</text>
+<rect x="705.5" y="122.5" width="32.8" height="113.5" class="s1" rx="2"><title>motors 20 ms late, down: RS1 place once 56 %</title></rect>
+<text x="721.9" y="118.5" class="val" text-anchor="middle">56</text>
+<text x="704.5" y="252" class="ax" text-anchor="middle">motors 20 ms</text>
+<text x="704.5" y="265" class="ax" text-anchor="middle">late, down</text>
+<rect x="52" y="8" width="12" height="12" class="s0" rx="2"/><text x="69" y="18" class="ax">NJALS</text>
+<rect x="117" y="8" width="12" height="12" class="s1" rx="2"/><text x="134" y="18" class="ax">RS1 place once</text>
+</svg><figcaption>With one error switched on, on the 17.9 cm stair. RS1 is a little better going up and worse going down (blind strip, late motors). Neither survives a blind strip in front of the feet going up.</figcaption></figure>
 <table><tr><th>Going up 17.9 cm, unless noted</th><th>NJALS</th><th>RS1</th><th>a person</th></tr>
 <tr><td>Touchdowns per foot and step</td><td class="n">1.95</td><td class="n">1.80</td><td class="n">1.0</td></tr>
 <tr><td>Foot lifted and placed again on the same step</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
