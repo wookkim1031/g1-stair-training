@@ -14,6 +14,7 @@ case "${1:-a}" in
   h) export ARMS="0 NJAL 0 1 4000 $B,POSE_W=1.0,FLIGHT_W=-5.0,ARM_LOCK=1;1 NJALS 0 1 4000 $B,POSE_W=1.0,FLIGHT_W=-5.0,ARM_LOCK=1,AIR_W=1.0" ;;
   # place-once runs: RS1 = NJALS + cost for putting a foot down again where it stood (second seed), RS1S = the same with slow commands (0.2 to 0.8 m/s, second seed)
   i) export ARMS="0 RS1_s2 0 2 4000 $B,POSE_W=1.0,FLIGHT_W=-5.0,ARM_LOCK=1,AIR_W=1.0,RESTEP_W=-0.1;1 RS1S_s2 0 2 4000 $B,POSE_W=1.0,FLIGHT_W=-5.0,ARM_LOCK=1,AIR_W=1.0,RESTEP_W=-0.1,SPEED_MIN=0.2" ;;
+  j) export ARMS="0 RS1_s2 0 2 4000 $B,POSE_W=1.0,FLIGHT_W=-5.0,ARM_LOCK=1,AIR_W=1.0,RESTEP_W=-0.1;1 RED1_s2 0 2 4000 $B,POSE_W=1.0,FLIGHT_W=-5.0,ARM_LOCK=1,AIR_W=1.0,RED_P=0.3" ;;
   d) export ARMS="0 ALL2 0 2 4000 $B,POSE_W=1.0,TORQ_W=-1e-4,ACC_W=-2.5e-7,SPEED_MIN=0.25,SPEED_MAX=0.45,STAND_W=1.0" ;;
 esac
 bash run_k7.sh

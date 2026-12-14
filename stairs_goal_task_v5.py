@@ -128,6 +128,11 @@ v7 (every new switch is OFF by default; with none set, v7 = v5/v6).
                      action vector keeps its size. Used in training and in the checks. Logs Metrics/arm_err_rad.
   AIR_W=1.0          weight of the stock mjlab feet_air_time reward (0 in the stock G1 config): pays for swing phases
                      between 0.05 and 0.5 s, i.e. real steps instead of foot chatter.
+  RED_P=0.3          red light (14 Dec): share of goal episodes in which the command drops to zero RED_N (2) times
+                     for U(RED_T) (1-3) s, at random points of the way (15-85 % of the distance to the goal, so mostly
+                     on the stair). While red: no progress pay, reward red_still (weight RED_W=1.0) for zero ground
+                     speed and yaw rate, cost red_feet (RED_FOOT_W=-1.0) per foot off the ground. RED_AT=<m> (tests):
+                     the first red starts after exactly that many metres instead.
   RESTEP_W=-0.2      place-once penalty (14 Dec): cost per touchdown in which a foot comes down within RESTEP_D m
                      (default 0.06, horizontal) of the place where the same foot last stood. Covers the short bounce
                      (contact lost for a few ms) and the real re-step on the same tread. A walking step moves the foot
@@ -216,6 +221,11 @@ ARM_LOCK = E("ARM_LOCK", "0") == "1"
 AIR_W = float(E("AIR_W", "0.0"))
 RESTEP_W = float(E("RESTEP_W", "0.0"))
 RESTEP_D = float(E("RESTEP_D", "0.06"))
+RED_P = float(E("RED_P", "0.0"))
+RED_T = tuple(float(x) for x in E("RED_T", "1,3").split(","))
+RED_N = int(E("RED_N", "2"))
+RED_W, RED_FOOT_W = float(E("RED_W", "1.0")), float(E("RED_FOOT_W", "-1.0"))
+RED_AT = float(E("RED_AT", "-1"))
 CMD_MIX = float(E("CMD_MIX", "0.0"))
 CMD_T = (float(E("CMD_T_MIN", "2.0")), float(E("CMD_T_MAX", "6.0")))
 CMD_STOP, CMD_SPIN = float(E("CMD_STOP", "0.15")), float(E("CMD_SPIN", "0.15"))
@@ -377,6 +387,11 @@ class GoalCommand(UniformVelocityCommand):
         self.ema_x[k] = torch.zeros((), device=d)
     # v4: planner-style command mix
     self.mix = torch.zeros(n, dtype=torch.bool, device=d)
+    # red light: command forced to zero for a while at random points of the way
+    self.red = torch.zeros(n, dtype=torch.bool, device=d)
+    self.red_frac = torch.full((n, max(RED_N, 1)), 1e9, device=d)   # share of the way at which red k starts
+    self.red_k = torch.zeros(n, dtype=torch.long, device=d)          # reds started this episode
+    self.red_left = torch.zeros(n, device=d)                         # seconds of red left
     if CMD_MIX > 0:
       self.mix_cmd = torch.zeros(n, 3, device=d)
       self.mix_kind = torch.zeros(n, dtype=torch.long, device=d)    # 0 stop, 1 spin, 2 forward straight, 3 forward + turn
@@ -445,6 +460,13 @@ class GoalCommand(UniformVelocityCommand):
     if CMD_MIX > 0:
       self.mix[env_ids] = torch.rand(len(env_ids), device=self.device) < CMD_MIX
       self._draw_mix(env_ids)
+    if RED_P > 0:
+      m_ = len(env_ids)
+      fr = torch.empty(m_, RED_N, device=self.device).uniform_(0.15, 0.85).sort(dim=1).values
+      off = (torch.rand(m_, device=self.device) >= RED_P) | self.mix[env_ids]
+      fr[off] = 1e9
+      self.red_frac[env_ids] = fr
+      self.red[env_ids] = False; self.red_k[env_ids] = 0; self.red_left[env_ids] = 0.0
     if ST_ON:   # v5: straight tiles: goal on the tile's +x axis, 0.5 m past the last riser
       ter = self._env.scene.terrain
       lv, ty = ter.terrain_levels[env_ids], ter.terrain_types[env_ids]
@@ -497,6 +519,20 @@ class GoalCommand(UniformVelocityCommand):
     elif PLANNER == 2:
       self.vel_command_b[:, 0], self.vel_command_b[:, 1] = PLANNER_VX, 0.0
       self.vel_command_b[:, 2] = herr.clamp(-1.0, 1.0)
+    if RED_P > 0:
+      trav = k - dist
+      thr = self.red_frac.gather(1, self.red_k.clamp(max=RED_N - 1)[:, None]).squeeze(1) * k
+      if RED_AT >= 0:
+        thr = torch.where((self.red_k == 0) & (thr < 1e8), torch.full_like(thr, RED_AT), thr)
+      start = ~self.red & (self.red_k < RED_N) & (trav >= thr) & (dist > ARRIVE)
+      ns = int(start.sum())
+      if ns:
+        self.red_left[start] = torch.empty(ns, device=self.device).uniform_(*RED_T)
+        self.red_k[start] += 1
+        self.red |= start
+      self.red &= self.red_left > 0
+      self.red_left -= self._env.step_dt
+      self.vel_command_b[self.red] = 0.0
 
 
 @dataclass(kw_only=True)
@@ -879,7 +915,28 @@ def goal_progress(env, command_name):
     out = torch.where(out > 0, out * torch.cos(t.herr).clamp(min=0.0), out)
   if CMD_MIX > 0:
     out = out * ~t.mix      # planner-command robots are paid by tracking only
+  if RED_P > 0:
+    out = out * ~t.red      # red light: moving on pays nothing
   return out
+
+
+def red_still(env, command_name):
+  """Red light: stand still (no ground speed, no yaw rate) while the command is forced to zero."""
+  t = env.command_manager.get_term(command_name)
+  d = env.scene["robot"].data
+  v = torch.norm(d.root_link_lin_vel_w[:, :2], dim=1)
+  r = t.red.float()
+  log = env.extras["log"]
+  log["Metrics/red_share"] = r.mean()
+  log["Metrics/red_speed"] = (v * r).sum() / r.sum().clamp(min=1.0)
+  return r * _kern(v, 0.2) * _kern(d.root_link_ang_vel_w[:, 2].abs(), 0.5)
+
+
+def red_feet(env, command_name):
+  """Red light: number of feet off the ground while the command is forced to zero."""
+  t = env.command_manager.get_term(command_name)
+  c = env.scene["feet_ground_contact"].data.found > 0
+  return t.red.float() * (~c).float().sum(dim=1)
 
 
 def goal_reached(env, command_name):
@@ -1615,6 +1672,10 @@ def make(play=False):
     cfg.rewards["air_time"].weight = AIR_W
   if RESTEP_W != 0.0:
     cfg.rewards["restep"] = Rew(func=restep, weight=RESTEP_W, params={})
+  if RED_P > 0:
+    cfg.rewards["red_still"] = Rew(func=red_still, weight=RED_W, params=P)
+    cfg.rewards["red_feet"] = Rew(func=red_feet, weight=RED_FOOT_W, params=P)
+    print("RED p/t/n/w/foot_w/at", (RED_P, RED_T, RED_N, RED_W, RED_FOOT_W, RED_AT), flush=True)
   if YAW_W != 0.0:
     cfg.rewards["track_yaw_rate"] = Rew(func=yaw_rate_track, weight=YAW_W, params=P)
   if TRACK_STD:
