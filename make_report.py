@@ -2094,7 +2094,7 @@ _night = f"""
 <table><tr><th>Run</th><th>What it is</th><th>Clean stairs</th><th>With errors</th></tr>
 <tr><td>X2</td><td>baseline</td><td class="n">{_pc(_nscore("v5_X2", _NSC))}</td><td class="n">{_pc(_nscore("v5_X2", _NRB))}</td></tr>
 <tr><td>P</td><td>baseline + normal posture</td><td class="n">{_pc(_nscore("v5_P", _NSC))}</td><td class="n">{_pc(_nscore("v5_P", _NRB))}</td></tr>
-<tr><td>R seed 1</td><td rowspan="2">P without body-speed input, with 5 past readings, trained with growing sensor and motor errors (ADR), 6000 iterations</td><td class="n">{_pc(_nscore("v5_R1", _NSC))}</td><td class="n">{_pc(_nscore("v5_R1", _NRB))}</td></tr>
+<tr><td>R seed 1</td><td rowspan="2">P + calm joints (J), without body-speed input, with 5 past readings, trained with growing sensor and motor errors (ADR), 6000 iterations</td><td class="n">{_pc(_nscore("v5_R1", _NSC))}</td><td class="n">{_pc(_nscore("v5_R1", _NRB))}</td></tr>
 <tr><td>R seed 2</td><td class="n">{_pc(_nscore("v5_R2", _NSC))}</td><td class="n">{_pc(_nscore("v5_R2", _NRB))}</td></tr>
 <tr><td>NJAL seed 1</td><td>P + no-jump penalty + locked arms</td><td class="n">{_pc(_nscore("v7k_NJAL", _NSC))}</td><td class="n">{_pc(_nscore("v7k_NJAL", _NRB))}</td></tr>
 <tr><td>NJAL seed 2</td><td>the same, second seed, trained on a second own computer</td><td class="n">{_pc(_nscore("v7k_NJAL_s2", _NSC))}</td><td class="n">{_pc(_nscore("v7k_NJAL_s2", _NRB))}</td></tr>
