@@ -128,6 +128,10 @@ v7 (every new switch is OFF by default; with none set, v7 = v5/v6).
                      action vector keeps its size. Used in training and in the checks. Logs Metrics/arm_err_rad.
   AIR_W=1.0          weight of the stock mjlab feet_air_time reward (0 in the stock G1 config): pays for swing phases
                      between 0.05 and 0.5 s, i.e. real steps instead of foot chatter.
+  RESTEP_W=-0.2      place-once penalty (14 Dec): cost per touchdown in which a foot comes down within RESTEP_D m
+                     (default 0.06, horizontal) of the place where the same foot last stood. Covers the short bounce
+                     (contact lost for a few ms) and the real re-step on the same tread. A walking step moves the foot
+                     much further, so walking is not penalised. Logs Metrics/restep_per_s and Metrics/touchdowns_per_s.
 Run: python stairs_goal_task.py G1-Stairs-Goal --env.scene.num-envs 2048 ...
 """
 import copy, json, math, os
@@ -210,6 +214,8 @@ ACC_W = float(E("ACC_W", "0.0"))
 FLIGHT_W = float(E("FLIGHT_W", "0.0"))
 ARM_LOCK = E("ARM_LOCK", "0") == "1"
 AIR_W = float(E("AIR_W", "0.0"))
+RESTEP_W = float(E("RESTEP_W", "0.0"))
+RESTEP_D = float(E("RESTEP_D", "0.06"))
 CMD_MIX = float(E("CMD_MIX", "0.0"))
 CMD_T = (float(E("CMD_T_MIN", "2.0")), float(E("CMD_T_MAX", "6.0")))
 CMD_STOP, CMD_SPIN = float(E("CMD_STOP", "0.15")), float(E("CMD_SPIN", "0.15"))
@@ -759,6 +765,31 @@ def flight_pen(env):
   v = (~c.any(dim=1)).float()
   env.extras["log"]["Metrics/flight_share"] = v.mean()
   return v
+
+
+class restep:
+  """v7: count touchdowns in which a foot comes down where it last stood (bounce or re-step on the same spot).
+
+  Returns count/dt, so the weight is the cost per such touchdown.
+  """
+
+  def __init__(self, cfg, env):
+    self.prev = torch.zeros(env.num_envs, 2, dtype=torch.bool, device=env.device)   # in contact at the last step
+    self.have = torch.zeros(env.num_envs, 2, dtype=torch.bool, device=env.device)   # a stance position is stored
+    self.xy = torch.zeros(env.num_envs, 2, 2, device=env.device)                    # where the foot last stood
+
+  def __call__(self, env):
+    c = env.scene["feet_ground_contact"].data.found > 0
+    xy = env.scene["robot"].data.site_pos_w[:, _feet_sites(env), :2]
+    land = c & ~self.prev
+    bad = land & self.have & ((xy - self.xy).norm(dim=2) < RESTEP_D)
+    env.extras["log"]["Metrics/restep_per_s"] = bad.float().sum(dim=1).mean() / env.step_dt
+    env.extras["log"]["Metrics/touchdowns_per_s"] = land.float().sum(dim=1).mean() / env.step_dt
+    self.xy = torch.where(c[..., None], xy, self.xy); self.have |= c; self.prev = c
+    return bad.float().sum(dim=1) / env.step_dt
+
+  def reset(self, env_ids):
+    self.prev[env_ids] = False; self.have[env_ids] = False
 
 
 class arm_lock:
@@ -1582,6 +1613,8 @@ def make(play=False):
     cfg.rewards["arm_lock"] = Rew(func=arm_lock, weight=1e-9, params={})
   if AIR_W != 0.0:
     cfg.rewards["air_time"].weight = AIR_W
+  if RESTEP_W != 0.0:
+    cfg.rewards["restep"] = Rew(func=restep, weight=RESTEP_W, params={})
   if YAW_W != 0.0:
     cfg.rewards["track_yaw_rate"] = Rew(func=yaw_rate_track, weight=YAW_W, params=P)
   if TRACK_STD:
