@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 self view</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1117;font:14px/1.4 system-ui,sans-serif;color:#e6edf3}
+#hud{position:fixed;left:12px;top:12px;background:rgba(13,17,23,.78);border:1px solid #30363d;border-radius:10px;padding:10px 12px;min-width:210px}
+#hud b{font-size:15px} #dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6e7681;margin-right:6px}
+#hud .row{display:flex;justify-content:space-between;gap:14px;color:#9da7b3} #hud .row span:last-child{color:#e6edf3;font-variant-numeric:tabular-nums}
+#modes{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap} button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 9px;cursor:pointer}
+button.on{background:#1f6feb;border-color:#1f6feb} label{display:block;margin-top:6px;color:#9da7b3}
+#pip{position:fixed;right:12px;bottom:12px;width:320px;height:240px;border:1px solid #30363d;border-radius:8px;pointer-events:none}
+#piplab{position:fixed;right:20px;bottom:226px;font-size:12px;color:#fff;text-shadow:0 0 4px #000}
+#msg{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);color:#9da7b3}
+</style></head><body>
+<div id="hud"><div><span id="dot"></span><b id="live">no data</b></div>
+<div class="row"><span>Position</span><span id="pos">–</span></div><div class="row"><span>Heading</span><span id="hdg">–</span></div>
+<div class="row"><span>Speed</span><span id="spd">–</span></div><div class="row"><span>People near</span><span id="ppl">–</span></div>
+<div class="row"><span>Body</span><span id="body">–</span></div><div class="row"><span>Status</span><span id="note">–</span></div>
+<div id="modes"><button data-m="chase" class="on">Behind</button><button data-m="top">Top</button><button data-m="free">Free</button></div>
+<label><input type="checkbox" id="roof"> Show roof</label><label><input type="checkbox" id="pipon" checked> Head camera</label></div>
+<div id="piplab">head camera (rendered)</div><div id="pip"></div><div id="msg">Loading the hall …</div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { loadG1 } from "./robot/g1.js";
+const $ = (id) => document.getElementById(id);
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; renderer.autoClear = false; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d1117);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a847a, 2.1)); const sun = new THREE.DirectionalLight(0xfff4e6, 0.8); sun.position.set(-10, 25, 12); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.05, 300); camera.position.set(-10, 6, 6);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+const headCam = new THREE.PerspectiveCamera(58, 4 / 3, 0.05, 60);          // D435 colour: about 58 deg vertical at 4:3 (default, not calibrated)
+const S = (x, y, z = 0) => new THREE.Vector3(x, z, -y);                     // hall frame (z up) -> three (y up)
+const ROOF = /^(roof|skylight|purlins|truss|lightgrid|duct|lamp|tie_|beam_|stage_light|projector)/; const roofParts = [];
+let g1 = null, mode = "chase";
+// overlays: planned path, goal, people
+const pathLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x3fb950 })); pathLine.frustumCulled = false; scene.add(pathLine);
+const goal = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.26, 32), new THREE.MeshBasicMaterial({ color: 0x3fb950, side: THREE.DoubleSide })); goal.rotation.x = -Math.PI / 2; goal.visible = false; scene.add(goal);
+const people = []; const pGeo = new THREE.CapsuleGeometry(0.22, 1.25, 4, 12), pMat = new THREE.MeshStandardMaterial({ color: 0xf0883e, transparent: true, opacity: 0.75 });
+function setPeople(list, z) {
+  while (people.length < list.length) { const m = new THREE.Mesh(pGeo, pMat); scene.add(m); people.push(m); }
+  people.forEach((m, i) => { m.visible = i < list.length; if (m.visible) m.position.copy(S(list[i].x, list[i].y, (list[i].z ?? z) + 0.85)); });
+}
+new GLTFLoader().load("hall_v5.glb", async (gltf) => {
+  scene.add(gltf.scene);
+  gltf.scene.traverse((o) => {
+    if (ROOF.test(o.name.replace(/^fix[cv]_([a-z_]+__)?/, ""))) { roofParts.push(o); o.visible = false; }
+    if (o.isMesh) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m.name === "glass") { m.transparent = true; m.opacity = 0.18; m.depthWrite = false; }
+  });
+  g1 = await loadG1(THREE, GLTFLoader); scene.add(g1.root); g1.headCamera.add(headCam); $("msg").textContent = "";
+}, undefined, (e) => { $("msg").textContent = "Could not load the hall: " + e.message; });
+// ---- state feed ----
+let cur = null, tgt = null, age = null, source = "none", speed = 0, turn = 0, lastPoll = 0, hasJoints = false;
+async function poll() {
+  try {
+    const r = await (await fetch("/state", { cache: "no-store" })).json(); age = r.age; source = r.source; const s = r.state;
+    if (s) {
+      const now = performance.now() / 1000;
+      if (tgt && s.t !== tgt.t) { const dt = Math.max(1e-3, (s.t ?? now) - (tgt.t ?? lastPoll)); const d = Math.hypot(s.x - tgt.x, s.y - tgt.y); const fwd = (s.x - tgt.x) * Math.cos(s.yaw) + (s.y - tgt.y) * Math.sin(s.yaw);
+        speed += (Math.sign(fwd) * d / dt - speed) * 0.4; turn += ((((s.yaw - tgt.yaw + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) / dt * 0.4 - turn * 0.4; }
+      tgt = s; lastPoll = now; if (!cur) cur = { x: s.x, y: s.y, yaw: s.yaw, z: s.z || 0 };
+    }
+  } catch (e) { age = null; source = "none"; }
+  setTimeout(poll, 50);
+}
+poll();
+for (const b of document.querySelectorAll("#modes button")) b.onclick = () => { mode = b.dataset.m; document.querySelectorAll("#modes button").forEach((x) => x.classList.toggle("on", x === b)); };
+$("roof").onchange = (e) => roofParts.forEach((o) => (o.visible = e.target.checked));
+addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+const clock = new THREE.Clock(); const camPos = new THREE.Vector3(), look = new THREE.Vector3();
+function frame() {
+  requestAnimationFrame(frame); const dt = Math.min(clock.getDelta(), 0.1); const live = age !== null && age < 1.0;
+  $("dot").style.background = live ? "#3fb950" : (tgt ? "#d29922" : "#6e7681");
+  $("live").textContent = live ? (source === "bridge" ? "live from the bridge" : source === "demo" ? "demo data (not the robot)" : "replay of a recording") : (tgt ? `no new data for ${age === null ? "?" : age.toFixed(0)} s` : "waiting for data");
+  if (g1 && cur && tgt) {
+    const k = 1 - Math.exp(-dt * 12); cur.x += (tgt.x - cur.x) * k; cur.y += (tgt.y - cur.y) * k; cur.z += ((tgt.z || 0) - cur.z) * k;
+    cur.yaw += (((tgt.yaw - cur.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * k;
+    g1.root.position.copy(S(cur.x, cur.y, cur.z)); g1.root.rotation.y = cur.yaw;
+    hasJoints = !!tgt.joints; if (hasJoints) g1.setJoints(tgt.joints); else g1.update(dt, live ? speed : 0, live ? turn : 0);
+    $("pos").textContent = `${cur.x.toFixed(2)}, ${cur.y.toFixed(2)} m`; $("hdg").textContent = `${((((cur.yaw * 180 / Math.PI) % 360) + 360) % 360).toFixed(0)}°`; $("spd").textContent = `${Math.abs(speed).toFixed(2)} m/s`;
+    $("body").textContent = hasJoints ? "measured joints" : "animated (no joint data)"; $("note").textContent = tgt.note || "–";
+    const pl = tgt.people || []; setPeople(pl, cur.z); $("ppl").textContent = pl.length ? pl.length + " (nearest " + Math.min(...pl.map((p) => Math.hypot(p.x - cur.x, p.y - cur.y))).toFixed(1) + " m)" : "0";
+    if (tgt.path && tgt.path.length > 1) { pathLine.geometry.setFromPoints(tgt.path.map((p) => S(p[0], p[1], cur.z + 0.03))); pathLine.visible = true; } else pathLine.visible = false;
+    goal.visible = !!tgt.goal; if (tgt.goal) goal.position.copy(S(tgt.goal[0], tgt.goal[1], cur.z + 0.03));
+    const p = g1.root.position; controls.enabled = mode === "free";
+    if (mode === "chase") { camPos.set(p.x - 3.2 * Math.cos(cur.yaw), p.y + 2.3, p.z + 3.2 * Math.sin(cur.yaw)); camera.position.lerp(camPos, 1 - Math.exp(-dt * 3)); look.set(p.x + 1.2 * Math.cos(cur.yaw), p.y + 0.8, p.z - 1.2 * Math.sin(cur.yaw)); camera.lookAt(look); }
+    else if (mode === "top") { camera.position.set(p.x, p.y + 11, p.z + 0.01); camera.lookAt(p); }
+    else { controls.target.lerp(look.set(p.x, p.y + 0.8, p.z), 0.1); controls.update(); }
+  }
+  renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setScissorTest(false); renderer.clear(); renderer.render(scene, camera);
+  const on = $("pipon").checked && g1; $("pip").style.display = $("piplab").style.display = on ? "" : "none";
+  if (on) { const r = $("pip").getBoundingClientRect(); const y = innerHeight - r.bottom; renderer.setScissorTest(true); renderer.setScissor(r.left, y, r.width, r.height); renderer.setViewport(r.left, y, r.width, r.height);
+    renderer.clear(); const vis = g1.root.visible; renderer.render(scene, headCam); renderer.setScissorTest(false); }
+}
+frame();
+</script></body></html>

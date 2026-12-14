@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: self view</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><div class="ng"><div><a href="index.html">Overview</a></div></div><div class="ng"><span>Stairs: results</span><div><a href="story.html">First two days</a><a href="sonic.html">Pretrained model</a><a href="scratch.html">From scratch</a><a href="log.html">Log 11-12 Dec</a><a href="search.html">Recipe search</a><a href="grail.html">Motion data: GRAIL</a></div></div><div class="ng"><span>Stairs: method</span><div><a href="plan.html">Plan and decisions</a><a href="method.html">How results were judged</a><a href="techniques.html">Techniques: how and why</a></div></div><div class="ng"><span>Stairs: reading</span><div><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a></div></div><div class="ng"><span>Stairs: next</span><div><a href="next.html">What to train</a><a href="ideas.html">Ideas: agent team</a></div></div><div class="ng"><span>Brain and senses</span><div><a href="brain.html">Brain: architecture idea</a><a href="camera.html">Camera only: stair check</a><b>Self view</b></div></div><div class="ng"><span>Speech and face</span><div><a href="speech.html">Speech</a><a href="face.html">Face recognition</a></div></div></div><h1>Self view</h1>
+<p class="sub">14 December 2026. The aim: see the robot live inside a current picture of its surroundings, the way a car shows itself and the road on its screen. This page describes the first version. It has run with made-up data only, not with the robot.</p>
+<h2>In short</h2>
+<ul>
+<li>A browser page shows the G1 at its position in the hall model, with its planned path, its goal, people nearby and a rendered view from its head camera.</li>
+<li>A bridge reads the robot's pose and joint angles and passes them on. It only listens and cannot move the robot.</li>
+<li>A pipeline turns a phone video of a changed area into a 3D picture (a Gaussian splat) placed in the robot's map, and lists what changed.</li>
+<li>Not done: the run with the real robot, people from the cameras, and the splat inside the page (the page still shows the hand-built hall model).</li>
+</ul>
+<h2>How the parts fit</h2>
+<figure><svg viewBox="0 0 760 250" role="img" aria-label="Data flow of the self view" style="width:100%;max-width:760px;font:13px system-ui,sans-serif">
+<defs><marker id="sva" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.2">
+<rect x="10" y="20" width="170" height="54" rx="8"/><rect x="10" y="98" width="170" height="54" rx="8"/><rect x="10" y="176" width="170" height="54" rx="8"/>
+<rect x="250" y="59" width="150" height="54" rx="8"/><rect x="470" y="59" width="130" height="54" rx="8"/><rect x="250" y="176" width="150" height="54" rx="8"/><rect x="620" y="20" width="130" height="210" rx="8"/>
+<path d="M180,47 L250,78" marker-end="url(#sva)"/><path d="M180,125 L250,96" marker-end="url(#sva)"/><path d="M400,86 L470,86" marker-end="url(#sva)"/><path d="M600,86 L620,86" marker-end="url(#sva)"/>
+<path d="M180,203 L250,203" marker-end="url(#sva)"/><path d="M400,203 L620,203" marker-end="url(#sva)"/></g>
+<g fill="currentColor" text-anchor="middle">
+<text x="95" y="43">Navigation stack</text><text x="95" y="61" opacity=".7">pose, plan, goal</text>
+<text x="95" y="121">Robot low-level state</text><text x="95" y="139" opacity=".7">29 joint angles</text>
+<text x="95" y="199">Phone video</text><text x="95" y="217" opacity=".7">of a changed area</text>
+<text x="325" y="82">Bridge</text><text x="325" y="100" opacity=".7">listens only</text>
+<text x="535" y="82">State server</text><text x="535" y="100" opacity=".7">merges, 20 Hz</text>
+<text x="325" y="199">Splat pipeline</text><text x="325" y="217" opacity=".7">one command</text>
+<text x="685" y="110">Self view</text><text x="685" y="128" opacity=".7">page in the</text><text x="685" y="146" opacity=".7">browser</text></g></svg><figcaption>Top row: live data. The bridge has two senders, one for the pose and one for the joints; the server merges them. Bottom row: the surroundings. Today the page shows the hall model; the splat from the pipeline is the planned replacement.</figcaption></figure>
+<h2>The page</h2>
+<table><tr><th style="width:26%">Part</th><th>What it shows</th></tr>
+<tr><td>Robot</td><td>The G1 model at its map position and heading. With joint data the body takes the measured pose; without it the legs are animated from the speed, and the page says which of the two it is.</td></tr>
+<tr><td>Camera modes</td><td>Behind the robot, top-down, and free.</td></tr>
+<tr><td>Overlays</td><td>Planned path, goal ring, people as markers with the distance to the nearest one.</td></tr>
+<tr><td>Head camera</td><td>A small window with the view from the head camera, rendered from the model. The lens values are defaults, not the calibrated ones.</td></tr>
+<tr><td>Status line</td><td>Where the data comes from (made-up, replay of a recording, or the bridge) and how old it is. Joint angles older than one second are not shown as measured.</td></tr></table>
+<h2>The bridge</h2>
+<p>The bridge runs next to the navigation stack. It creates no publisher and no command client, so it has no way to send anything to the robot.</p>
+<table><tr><th style="width:26%">Sender</th><th>Reads</th><th>Needs</th></tr>
+<tr><td>Pose</td><td>the transform from the map to the robot, the current plan, and its last point as the goal</td><td>ROS 2 and the navigation stack running</td></tr>
+<tr><td>Joints</td><td>the 29 motor angles from the robot's low-level state</td><td>the robot switched on and the cable</td></tr>
+<tr><td>Self-test</td><td>nothing; sends a made-up pose and joint angles</td><td>no robot</td></tr></table>
+<p>State format, one JSON object: <code>t, x, y, yaw</code> in the map frame, and optionally <code>joints</code> (by joint name) or <code>q</code> (29 angles in motor order), <code>people</code>, <code>path</code>, <code>goal</code>, <code>note</code>.</p>
+<h2>The splat pipeline</h2>
+<p>Furniture in the hall moves, so a model built once goes out of date. The pipeline rebuilds the picture of one area from a phone video with one command.</p>
+<table><tr><th style="width:5%">#</th><th style="width:22%">Step</th><th>What happens</th></tr>
+<tr><td>1</td><td>Frames</td><td>Up to 400 sharp frames are picked from the video.</td></tr>
+<tr><td>2</td><td>Camera poses</td><td>Structure from motion finds where the camera was for each frame. The scale comes from the height the camera was held at.</td></tr>
+<tr><td>3</td><td>Placement</td><td>The result is fitted into the robot's map frame against the building only (walls, columns, railing, roof), not against furniture. If too few points fit, the pipeline stops and says so.</td></tr>
+<tr><td>4</td><td>Splat</td><td>A Gaussian splat is trained, already in the map frame.</td></tr>
+<tr><td>5</td><td>Change list</td><td>New: surfaces that several cameras agree on and that are not in the map. Gone: map points that the cameras look through.</td></tr>
+<tr><td>6</td><td>Views</td><td>A replay (photo next to render) and the view of a robot camera moving along a given path.</td></tr></table>
+<h3>Test on one video</h3>
+<p>One phone video of the upper floor, 307 frames, for which a careful hand fit existed to compare with.</p>
+<table><tr><th>Measure</th><th>First version</th><th>After the fixes</th></tr>
+<tr><td>Placement</td><td>needed the floor level and a rough position as a hint</td><td>found without a hint</td></tr>
+<tr><td>Scale against the hand fit (1.0095)</td><td>about 5 % too large</td><td>1.005</td></tr>
+<tr><td>Partition walls against the model</td><td>10 to 30 cm off</td><td>within 10 cm</td></tr>
+<tr><td>Held-out photos (PSNR)</td><td>27.2 dB</td><td>28.5 dB</td></tr>
+<tr><td>Change list</td><td>one "new object" 20 m wide, made of splat noise</td><td>9 new and 12 gone groups of furniture size</td></tr></table>
+<p>Training took 12 minutes for 15,000 steps and 3.2 million Gaussians.</p>
+<h3>What went wrong on the way</h3>
+<ul>
+<li><span class="bad">Scale cannot be found from the geometry alone.</span> Several scales between 0.97 and 1.10 fitted the walls about equally well, because the long back wall fits at any scale. The pipeline now trusts the camera height and searches only within 4 % of it. So the scale is only as good as the stated camera height.</li>
+<li><span class="bad">The first change list counted single splat points.</span> Noise streaks near the camera path became objects. Requiring agreement between several cameras removed them.</li>
+<li><span class="bad">An old recording was refused, correctly.</span> For a ground-floor recording only 157 of 797 images had found a camera pose. The placement step reported that too few points fit and stopped.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>Tested on one video. A run on ground-floor images was still in progress when this page was written.</li>
+<li>The change list compares against a hand-built model whose upper-floor furniture was placed only roughly. So most groups are differences between model and reality, not changes over time. They were not checked one by one.</li>
+<li>The self view has never received data from the robot. The two real senders follow the pattern of our existing read-only scripts but have not run.</li>
+<li>The splat shows a real look only where the video was filmed.</li>
+</ul>
+<h2>Code</h2>
+<p>In the repository under <a href="https://github.com/wookkim1031/g1-stair-training/tree/main/selfview">selfview/</a>: the state server, the bridge and the page. The page needs a hall model file and the robot model, which are not in the repository.</p>
+<h2>Next</h2>
+<ol><li>Run server and bridge on the robot's control PC and check pose and joints against the real robot standing still.</li>
+<li>Show the splat in the page instead of the hand-built model.</li>
+<li>Feed people from the cameras.</li>
+<li>Use the calibrated head-camera values.</li></ol>
+</body></html>
