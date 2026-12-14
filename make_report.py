@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 GROUPS = [("", [("index.html", "Overview")]),
-          ("Stairs: results", [("story.html", "First two days"), ("sonic.html", "Pretrained model"), ("scratch.html", "From scratch"), ("log.html", "Log 11-12 Dec"), ("search.html", "Recipe search"), ("grail.html", "Motion data: GRAIL")]),
+          ("Stairs: results", [("story.html", "First two days"), ("sonic.html", "Pretrained model"), ("scratch.html", "From scratch"), ("log.html", "Log 11-12 Dec"), ("search.html", "Recipe search"), ("loop.html", "Autoresearch loop"), ("grail.html", "Motion data: GRAIL")]),
           ("Stairs: method", [("plan.html", "Plan and decisions"), ("method.html", "How results were judged"), ("techniques.html", "Techniques: how and why")]),
           ("Stairs: reading", [("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look")]),
           ("Stairs: next", [("next.html", "What to train"), ("ideas.html", "Ideas: agent team")]),
@@ -2987,6 +2987,7 @@ _DESC = {
  "sonic.html": ("What the pretrained walking model can do on steps, and why small adapters inside it did not help", "Results, negative"),
  "scratch.html": ("Every run trained from zero, with its numbers, up to the face-the-goal fix", "Results"),
  "log.html": ("Each question asked after the first good run, the test, and what came out", "Results, 11-12 Dec"),
+ "loop.html": ("An AI agent changes the recipe one step at a time; a fixed script trains, tests and keeps only what improves the score", "Results, running since 14 Dec"),
  "search.html": ("Ten additions to the training recipe, each trained alone and tested the same way", "Results, updated 13 Dec"),
  "grail.html": ("Ready-made G1 motions with stair clips, tested on a copy of our stair", "Partly done"),
  "plan.html": ("The setup, the two routes, and why three tests were chosen", "Background"),
@@ -3038,4 +3039,5 @@ _ov.append("""<h2>Words used on every page</h2>
 <tr><td><b>17.9 cm</b></td><td>The step height of the stair in our hall.</td></tr>
 <tr><td><b>Client and server</b></td><td>For speech and faces: a small program at the robot (client) and a computer with a graphics card that runs the models (server).</td></tr></table>
 <p>The pages are built by <a href="https://github.com/wookkim1031/g1-stair-training/blob/main/make_report.py">make_report.py</a> in the repository.</p>""")
+import loop_page; loop_page.build(page)
 page("index.html", "overview", "".join(_ov))
