@@ -5,6 +5,7 @@ def _rows():
     lines = open("loop/history.tsv").read().splitlines(); head = lines[0].split("\t"); out = []
     for l in lines[1:]:
         f = dict(zip(head, l.split("\t")))
+        if float(f["score"]) < 0: continue           # rejected without training (agent made no change)
         out.append(dict(r=int(f["round"]), kept=f["kept"] == "yes", score=float(f["score"]), clean=float(f["clean"]), stress=float(f["stress"]),
                         slow=float(f["slow"]), taps=float(f["taps"]), flight=float(f["flight"]), changes=f.get("changes", ""), hyp=f.get("hypothesis", "")))
     return out
@@ -72,13 +73,14 @@ def build(page):
     s.append("<tr><td><b>Mean</b></td>" + "".join(f"<td><b>{p(sealed[k][0])}</b></td>" for k in ks) + "</tr></table>")
     last = rows[-1]["r"]
     content = f'''<h1>Autoresearch loop</h1>
-<p class="sub">14 December 2026, rounds 0 to {last}; the loop is still running. An AI agent changes the training recipe one small step at a time; a fixed script trains, tests and scores each change and keeps it only if the score rises beyond the noise. Simulation only.</p>
+<p class="sub">14 December 2026, 28 rounds (0 to {last}), finished at 23:54. An AI agent changes the training recipe one small step at a time; a fixed script trains, tests and scores each change and keeps it only if the score rises beyond the noise. Simulation only.</p>
 <h2>In short</h2>
 <ul>
-<li>Score {b0["score"]:.1f} &rarr; {bN["score"]:.1f} in {last + 1} rounds; {len(kept) - 1} changes kept.</li>
+<li>Score {b0["score"]:.1f} &rarr; {bN["score"]:.1f} in {last + 1} rounds; {len(kept) - 1} changes kept. After round 16 nothing beat the best in 11 more tries.</li>
 <li>Largest gain: the slow stair, a 0.3 m/s command as a path planner sends it, from {p(b0["slow"])} to {p(bN["slow"])}. The cause was found by the agent: with a constant command the robot kept its speed but slowly turned and walked a circle. A stronger heading hold fixed it.</li>
 <li>Clean stairs stayed about level ({p(b0["clean"])} &rarr; {p(bN["clean"])}); touchdowns per foot and step went from {b0["taps"]:.2f} to {bN["taps"]:.2f} (a person: 1.0).</li>
-<li>On held-out cells the agent never sees, the mean moved only from {p(sealed[0][0])} to {p(sealed[max(sealed)][0])}. Part of the visible gain does not carry over: see below.</li>
+<li>On held-out cells the agent never sees, the mean went from {p(sealed[0][0])} to {p(sealed[14][0])} at round 14, then back to {p(sealed[max(sealed)][0])} with the last kept change. The best held-out policy is round 14, not the final one: see below.</li>
+<li>A full training from scratch of the final recipe, two seeds, tested against the base recipe, is running to check whether the gain is real.</li>
 </ul>
 <h2>Score per round</h2>
 <figure>{_chart(rows)}<figcaption>Every round starts from the same base policy and fine-tunes it for 1,000 iterations (about 17 minutes). Filled: kept. Dashed: the best score so far. A round that beats the best by more than 2 points gets a second seed; the mean of both must still beat the best.</figcaption></figure>
@@ -96,16 +98,19 @@ def build(page):
 <ul>
 <li><b>Slow commands fail by circling, not by stalling.</b> The agent read the traces of the failed slow tests and saw a turn rate of 0.36 to 0.70 rad/s under a straight command. A heading-hold reward (rounds 10 and 11) took slow stairs from 25 % to 80 %.</li>
 <li><b>Placing a foot twice can be priced, but only so far.</b> A cost for a touchdown near the last foot position (round 6), counted over 12 cm instead of 6 cm (round 9), cut touchdowns a little. A higher price (round 8) or more stepping reward (round 12) made things worse.</li>
+<li><b>Most failures that are not falls are leaning.</b> The agent counted the failure reasons and found the torso tilting past 20&deg; as the largest one. A cost on pelvis pitch beyond 10&deg; (round 14) gave the best held-out result of the loop.</li>
+<li><b>Some blind-strip training helps, too much hurts.</b> Training with a blind strip in the map in 15 % of episodes (round 16) was kept; 30 % (round 15) was not. Its held-out result was lower than round 14, so this gain may be seed luck.</li>
 <li><b>Edge landings are not the cause of the bounce.</b> Round 13 charged landings over a tread edge. Only about 10 % of landings were over an edge, and the bounce did not change.</li>
 <li><b>Error training costs clean climbing in a short fine-tune.</b> Training with a late map and motor delays (rounds 4 and 7) lowered clean stairs by 6 to 13 points.</li>
 </ul>
 <h2>Held-out cells</h2>
 {"".join(s)}
-<p>The held-out mean moved little while the visible score rose 9 points. Gains on the held-out slow-like cells (17.9 cm at a plain 0.5 m/s command: up 70 &rarr; 91 %, down 54 &rarr; 96 %) match the visible slow gain. Losses on the second-stair model (up 74 &rarr; 46 %) are new and not explained yet.</p>
+<p>The visible score rose 13 points; the held-out mean rose at most 6 (round 14) and ended 2 points above the start. Gains on the held-out slow-like cells (17.9 cm at a plain 0.5 m/s command: up 70 &rarr; 91 %, down 54 &rarr; 92 %) match the visible slow gain. The 22 cm stair with a late map going up is the weak spot throughout (41 % at the start, 27 % at the end). The second-stair model going up dropped at round 11 and recovered with round 14 (68 %).</p>
 <h2>Limits</h2>
 <ul>
 <li>One fine-tune of 1,000 iterations per round, mostly one seed. Seed noise is a few points: round 11 gave 76.7 and 72.5 on its two seeds.</li>
 <li>Changes that need a full retraining look weak here and may be discarded unfairly.</li>
+<li>The last 12 of the planned 40 rounds did not run: the agent reached its usage limit at 23:53, so it made no change and the script rejected those rounds at once. They are left out of the chart and table.</li>
 <li>Once, in round 13, the agent opened a log file with the held-out results while looking for failure reasons. It wrote this down itself, did not use it for that round, and did not open it again. Rounds after 13 may still be influenced; the held-out numbers should be read with this in mind.</li>
 <li>Nothing here has run on the robot.</li>
 </ul>
