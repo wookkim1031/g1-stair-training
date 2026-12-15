@@ -258,5 +258,57 @@
    "F_gallery_model_open_plates_up": 0.371,
    "F_gallery_model_open_plates_down": 0.105
   }
+ },
+ "R14x6k_s1": {
+  "score": 72.27687499999999,
+  "parts": {
+   "clean": 0.8558749999999999,
+   "stress": 0.648875,
+   "slow": 0.832,
+   "taps": 1.69,
+   "resteps": 0.0,
+   "flight": 0.007
+  },
+  "sealed_mean": 0.8386666666666667,
+  "sealed": {
+   "up0.10_goal": 1.0,
+   "up0.179_p0.5": 0.895,
+   "down0.10_goal": 0.996,
+   "down0.179_p0.5": 0.871,
+   "H21_solid_up": 0.93,
+   "H21_solid_down": 0.953,
+   "H22_open_up": 0.852,
+   "H22_open_down": 0.965,
+   "H22_lag100_up": 0.742,
+   "H22_lag100_down": 0.891,
+   "F_gallery_model_open_plates_up": 0.637,
+   "F_gallery_model_open_plates_down": 0.332
+  }
+ },
+ "R14x6k_s2": {
+  "score": 60.577083333333334,
+  "parts": {
+   "clean": 0.723,
+   "stress": 0.59575,
+   "slow": 0.443,
+   "taps": 1.76,
+   "resteps": 0.020000000000000018,
+   "flight": 0.013
+  },
+  "sealed_mean": 0.7040833333333333,
+  "sealed": {
+   "up0.10_goal": 0.961,
+   "up0.179_p0.5": 0.73,
+   "down0.10_goal": 0.996,
+   "down0.179_p0.5": 0.828,
+   "H21_solid_up": 0.738,
+   "H21_solid_down": 0.938,
+   "H22_open_up": 0.645,
+   "H22_open_down": 0.902,
+   "H22_lag100_up": 0.547,
+   "H22_lag100_down": 0.887,
+   "F_gallery_model_open_plates_up": 0.074,
+   "F_gallery_model_open_plates_down": 0.203
+  }
  }
 }

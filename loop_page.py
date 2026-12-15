@@ -72,7 +72,8 @@ def _check_section():
               ("FT_R0", "Base policy + 1,000 iterations, base recipe (control)", "fine-tune"),
               ("FT_R14", "Base policy + 1,000 iterations, round-14 recipe", "fine-tune"),
               ("FINAL", "Final recipe (round 16), new training", "from scratch, 4,000 iterations"),
-              ("R14", "Round-14 recipe, new training", "from scratch, 4,000 iterations")]
+              ("R14", "Round-14 recipe, new training", "from scratch, 4,000 iterations"),
+              ("R14x6k", "Round-14 recipe, new training", "from scratch, 6,000 iterations")]
     t = ['<table><tr><th>Policy</th><th>Training</th><th>Score</th><th>Held-out mean</th><th>Clean</th><th>Stress</th><th>Slow</th><th>Touchdowns</th></tr>']
     for pre, nm, how in groups:
         b = "<b>" if pre == "FT_R14" else ""; e = "</b>" if b else ""
@@ -93,12 +94,25 @@ def _check_section():
 <ul>
 <li><b>Trainings from scratch are not finished at 4,000 iterations.</b> In the last 1,000 iterations falls still drop and goal reaching still rises for the base policy (falls &minus;0.10, goal +0.09 per 1,000 iterations), FINAL seed 2 and round-14 seed 2 (falls about &minus;0.04 to &minus;0.05, goal +0.04). Only round-14 seed 1 has flattened. These runs would gain from more iterations, so their weaker clean-stair results are partly a matter of training time.</li>
 <li><b>The fine-tunes are finished.</b> Falls and goal reaching are flat over the whole 1,000 iterations after the first 100. More fine-tune time would not change much. Their reward still rises, from the new reward terms (heading hold, pelvis pitch), not from more falls avoided.</li>
-<li><b>The comparison is not fully fair yet.</b> A fine-tune has 5,000 iterations in total, a new training 4,000. A new training of the round-14 recipe with 5,000 to 6,000 iterations would show whether it matches the fine-tune.</li>
+<li><b>6,000 iterations from scratch do not catch up with the fine-tune.</b> A fine-tune has 5,000 iterations in total, so the round-14 recipe was also trained from scratch for 6,000. Seed 1 improved ({_CHK["R14_s1"]["score"]:.1f} &rarr; {_CHK["R14x6k_s1"]["score"]:.1f}, held-out {100*_CHK["R14_s1"]["sealed_mean"]:.0f} &rarr; {100*_CHK["R14x6k_s1"]["sealed_mean"]:.0f} %), seed 2 got worse ({_CHK["R14_s2"]["score"]:.1f} &rarr; {_CHK["R14x6k_s2"]["score"]:.1f}, mostly the slow stair). Both stay below the fine-tune ({_chk("FT_R14", "score")}). Their training curves still improve a little (falls &minus;1 to &minus;3 points, goal reaching +3 to +4 points over the last 1,000 iterations), but the gain does not reliably reach the tests. Fine-tuning the base policy is the better route.</li>
 </ul>
 <p>New best stair policy: the base policy fine-tuned with the round-14 recipe, seed 2 (score {_CHK["FT_R14_s2"]["score"]:.1f}, held-out mean {100*_CHK["FT_R14_s2"]["sealed_mean"]:.0f} %, slow {100*_CHK["FT_R14_s2"]["parts"]["slow"]:.0f} %).</p>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_R14ft_slow_up.mp4"></video><figcaption>17.9 cm stair up at a constant 0.3 m/s command, one robot each. Left: the base policy stands in front of the stair for about 10 s before it climbs. Right: the round-14 fine-tune starts after about 5 s and is at the top after about 9 s.</figcaption></figure>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_R14ft_slow_down.mp4"></video><figcaption>The same stair down at 0.3 m/s. Left: the base policy waits about 11 s and is only part of the way down when the 16 s clip ends. Right: the round-14 fine-tune is at the bottom after about 9 s.</figcaption></figure>
-<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/R14ft_normal_up_down.mp4"></video><figcaption>The round-14 fine-tune at the normal goal speed (0.5 m/s): up (left) and down (right), 6 steps each, both done within about 6 s. Arms stay at the sides.</figcaption></figure>'''
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/R14ft_normal_up_down.mp4"></video><figcaption>The round-14 fine-tune at the normal goal speed (0.5 m/s): up (left) and down (right), 6 steps each, both done within about 6 s. Arms stay at the sides.</figcaption></figure>
+{_robot_section()}'''
+
+def _robot_section():
+    return '''<h2 id="robot">Toward the real robot</h2>
+<p>15 December. Getting the best policy (round-14 fine-tune, seed 2) ready for a first test on the real G1, in a gantry, on a low 5&ndash;10 cm step. Everything below is simulation.</p>
+<ul>
+<li><b>Export.</b> The policy runs without the training framework (plain numpy). Its inputs and outputs match the training setup to about one millionth, and it runs in plain MuJoCo, the simulator the robot program is tested in.</li>
+<li><b>In plain MuJoCo</b> with a perfect height map it climbs a single 5, 8 and 10 cm step 5 of 5 up and down, and a 2-step 10 cm stair 10 of 10 steps, with no falls and both feet off the ground at most 1.4 % of the time.</li>
+<li><b>What the real robot must provide.</b> The policy reads its own forward speed; with that input set to zero it runs away and falls every time, an estimate from leg motion is enough. The height map must be within about &plusmn;3 cm in height (5 cm too low: falls; 5 cm too high: fails to climb); position errors up to 10 cm, 130 ms delay and 15 map updates per second are fine.</li>
+<li><b>Height map from the head camera.</b> The map is built live from the head depth camera, remembered while walking, and lined up with each new frame. In simulation, with camera noise, missing pixels, 60&ndash;130 ms delay and a 1.4&deg; mount error, the policy walked on its own camera map in 21 runs (5, 8, 10 cm steps and the 2-step stair) with no falls; height error 0.1 cm on average, 95 % within 2.6 cm. The camera cannot see the 25 cm in front of the toes, so the robot has to start about 1 m before the step.</li>
+<li><b>Open problem: stepping down onto an edge.</b> Going down, the foot often lands with part of the sole hanging over the box edge (5&ndash;9 cm over on the 5 and 8 cm steps and the 2-step stair; clean on the 10 cm step). It does not fall in simulation, but on a real box this can slip. A fine-tune with a penalty for landing over an edge, together with camera-like map errors, is running.</li>
+</ul>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/sim2sim_camera_steps.mp4"></video><figcaption>The round-14 fine-tune in plain MuJoCo, walking at 0.3 m/s on the height map from its simulated head camera: a single 5, 8 and 10 cm step, then a 2-step 10 cm stair, up and down. Watch the step down: the feet often land half on the edge.</figcaption></figure>'''
 
 def build(page):
     rows = _rows(); sealed = _sealed(); kept = [x for x in rows if x["kept"]]; b0, bN = kept[0], kept[-1]
