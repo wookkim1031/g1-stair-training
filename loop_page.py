@@ -71,12 +71,13 @@ def _check_section():
     groups = [("NJALS", "Base policy (NJALS), as it is", "none"),
               ("FT_R0", "Base policy + 1,000 iterations, base recipe (control)", "fine-tune"),
               ("FT_R14", "Base policy + 1,000 iterations, round-14 recipe", "fine-tune"),
+              ("FT2k", "Base policy + 2,000 iterations, round-14 recipe", "fine-tune"),
               ("FINAL", "Final recipe (round 16), new training", "from scratch, 4,000 iterations"),
               ("R14", "Round-14 recipe, new training", "from scratch, 4,000 iterations"),
               ("R14x6k", "Round-14 recipe, new training", "from scratch, 6,000 iterations")]
     t = ['<table><tr><th>Policy</th><th>Training</th><th>Score</th><th>Held-out mean</th><th>Clean</th><th>Stress</th><th>Slow</th><th>Touchdowns</th></tr>']
     for pre, nm, how in groups:
-        b = "<b>" if pre == "FT_R14" else ""; e = "</b>" if b else ""
+        b = "<b>" if pre in ("FT_R14", "FT2k") else ""; e = "</b>" if b else ""
         t.append(f'<tr><td>{b}{nm}{e}</td><td>{how}</td><td>{b}{_chk(pre, "score")}{e}</td><td>{_chk(pre, "sealed_mean")}</td><td>{_chk(pre, "clean")}</td>'
                  f'<td>{_chk(pre, "stress")}</td><td>{b}{_chk(pre, "slow")}{e}</td><td>{_chk(pre, "taps")}</td></tr>')
     t.append("</table>")
@@ -93,13 +94,18 @@ def _check_section():
 <figure><img src="img/check_training_curves.png" style="width:100%" alt="Training curves of the retrained stair policies"><figcaption>Training curves, smoothed. Top: share of training episodes that end in a fall. Middle: share that reach the goal. Bottom: mean reward (each recipe has its own reward terms, so only the shape compares). Left: new trainings from scratch; the grey band is the last 1,000 of 4,000 iterations. Right: the 1,000-iteration fine-tunes of the base policy. The jump of the base policy near 2,500 is where its training was resumed on another computer.</figcaption></figure>
 <ul>
 <li><b>Trainings from scratch are not finished at 4,000 iterations.</b> In the last 1,000 iterations falls still drop and goal reaching still rises for the base policy (falls &minus;0.10, goal +0.09 per 1,000 iterations), FINAL seed 2 and round-14 seed 2 (falls about &minus;0.04 to &minus;0.05, goal +0.04). Only round-14 seed 1 has flattened. These runs would gain from more iterations, so their weaker clean-stair results are partly a matter of training time.</li>
-<li><b>The fine-tunes are finished.</b> Falls and goal reaching are flat over the whole 1,000 iterations after the first 100. More fine-tune time would not change much. Their reward still rises, from the new reward terms (heading hold, pelvis pitch), not from more falls avoided.</li>
+<li><b>The fine-tunes are nearly finished.</b> Falls and goal reaching are flat over the whole 1,000 iterations after the first 100. Their reward still rises, from the new reward terms (heading hold, pelvis pitch), not from more falls avoided.</li>
+<li><b>2,000 fine-tune iterations instead of 1,000</b> mainly lift the weaker seed: seed 1 goes from {_CHK["FT_R14_s1"]["score"]:.1f} to {_CHK["FT2k_s1"]["score"]:.1f} (held-out {100*_CHK["FT_R14_s1"]["sealed_mean"]:.0f} &rarr; {100*_CHK["FT2k_s1"]["sealed_mean"]:.0f} %, slow {100*_CHK["FT_R14_s1"]["parts"]["slow"]:.0f} &rarr; {100*_CHK["FT2k_s1"]["parts"]["slow"]:.0f} %), seed 2 from {_CHK["FT_R14_s2"]["score"]:.1f} to {_CHK["FT2k_s2"]["score"]:.1f}. Both seeds now end close together (about 78), so the longer fine-tune is more reliable, but it is not a big step.</li>
 <li><b>6,000 iterations from scratch do not catch up with the fine-tune.</b> A fine-tune has 5,000 iterations in total, so the round-14 recipe was also trained from scratch for 6,000. Seed 1 improved ({_CHK["R14_s1"]["score"]:.1f} &rarr; {_CHK["R14x6k_s1"]["score"]:.1f}, held-out {100*_CHK["R14_s1"]["sealed_mean"]:.0f} &rarr; {100*_CHK["R14x6k_s1"]["sealed_mean"]:.0f} %), seed 2 got worse ({_CHK["R14_s2"]["score"]:.1f} &rarr; {_CHK["R14x6k_s2"]["score"]:.1f}, mostly the slow stair). Both stay below the fine-tune ({_chk("FT_R14", "score")}). Their training curves still improve a little (falls &minus;1 to &minus;3 points, goal reaching +3 to +4 points over the last 1,000 iterations), but the gain does not reliably reach the tests. Fine-tuning the base policy is the better route.</li>
 </ul>
 <p>New best stair policy: the base policy fine-tuned with the round-14 recipe, seed 2 (score {_CHK["FT_R14_s2"]["score"]:.1f}, held-out mean {100*_CHK["FT_R14_s2"]["sealed_mean"]:.0f} %, slow {100*_CHK["FT_R14_s2"]["parts"]["slow"]:.0f} %).</p>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_R14ft_slow_up.mp4"></video><figcaption>17.9 cm stair up at a constant 0.3 m/s command, one robot each. Left: the base policy stands in front of the stair for about 10 s before it climbs. Right: the round-14 fine-tune starts after about 5 s and is at the top after about 9 s.</figcaption></figure>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_R14ft_slow_down.mp4"></video><figcaption>The same stair down at 0.3 m/s. Left: the base policy waits about 11 s and is only part of the way down when the 16 s clip ends. Right: the round-14 fine-tune is at the bottom after about 9 s.</figcaption></figure>
 <figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/R14ft_normal_up_down.mp4"></video><figcaption>The round-14 fine-tune at the normal goal speed (0.5 m/s): up (left) and down (right), 6 steps each, both done within about 6 s. Arms stay at the sides.</figcaption></figure>
+<h3>2,000-iteration fine-tune on video</h3>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/R14ft_1k_vs_2k_slow_up.mp4"></video><figcaption>17.9 cm stair up at a constant 0.3 m/s. Left: 1,000-iteration fine-tune (seed 2). Right: 2,000-iteration fine-tune (seed 2). Both climb the whole flight with the arms at the sides.</figcaption></figure>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/R14ft_1k_vs_2k_slow_down.mp4"></video><figcaption>The same stair down at 0.3 m/s. Both reach the bottom within the 16 s clip.</figcaption></figure>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/R14ft2k_normal_up_down.mp4"></video><figcaption>The 2,000-iteration fine-tune at the normal goal speed (0.5 m/s): up (left) and down (right).</figcaption></figure>
 {_robot_section()}'''
 
 def _robot_section():
