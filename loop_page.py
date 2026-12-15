@@ -120,6 +120,16 @@ def _check_section():
 <li><b>Result:</b> the best score so far, mainly from slow walking (90 %) and the stress cells (77 %). The clean cells dropped a little (92 % against 96 %).</li>
 <li><b>Still open:</b> a full stop. The reward is paid anywhere inside the 0.4 m circle, so drifting to its edge costs nothing; paying more near the centre is a possible next step.</li>
 </ul>
+<h3>Third try: pay most at the goal centre</h3>
+<p>As the second try, but the stand-still pay also falls off with distance from the goal centre (full pay within about 15 cm, about one eighth at the 0.4 m circle edge).</p>
+<table><tr><th>Policy</th><th>Score</th><th>Held-out</th><th>Clean</th><th>Stress</th><th>Slow</th><th>Distance to goal centre, 7&ndash;16 s</th></tr>
+<tr><td>Edge &minus;0.5 + loose stand-still</td><td>80.4</td><td>85 %</td><td>92 %</td><td>77 %</td><td>90 %</td><td>0.07 &rarr; 0.34&ndash;0.44 m</td></tr>
+<tr><td>+ pay most at the centre</td><td>79.4</td><td>84 %</td><td>95 %</td><td>72 %</td><td>86 %</td><td>0.06 &rarr; 0.33&ndash;0.44 m</td></tr></table>
+<ul>
+<li><b>No change at the goal:</b> it still drifts slowly from the centre to the circle edge within about 4 s, exactly like the second try. The score difference is within run-to-run noise.</li>
+<li><b>Likely reason:</b> after arriving the command is zero, and this policy never learned to stand fully still on a zero command (it also steps in place on flat ground). A small reward late in each episode is not enough to change that.</li>
+<li><b>Practical fix for the robot:</b> stop the stair policy at the goal and hand over to the standing controller, instead of asking the stair policy to stand.</li>
+</ul>
 <h3>Which change breaks the combination?</h3>
 <p>All runs: 1,000 fine-tune iterations from the round-14 fine-tune, same sealed test. "Camera errors" means training with height-map errors like a live head-camera map: 60&ndash;140 ms late, shifted by up to 2 cm, 10 % of cells missing, sometimes a blind strip up to 30 cm before the feet. The errors are only in training; the test is the same for every row.</p>
 <table><tr><th>Camera errors</th><th>Edge penalty</th><th>Stand-still</th><th>Score</th><th>Clean</th><th>Stress</th><th>Slow 0.3 m/s</th><th>Blind strip, up</th></tr><tr><td>&ndash;</td><td>&ndash;</td><td>&ndash;</td><td>77.6</td><td>94 %</td><td>67 %</td><td>89 %</td><td>0 %</td></tr><tr><td>&ndash;</td><td>&minus;0.5</td><td>&ndash;</td><td>79.7</td><td>96 %</td><td>70 %</td><td>83 %</td><td>0 %</td></tr><tr><td>&ndash;</td><td>&minus;0.5</td><td>loose</td><td><b>80.4</b></td><td>92 %</td><td>77 %</td><td>90 %</td><td>0 %</td></tr><tr><td>yes</td><td>&ndash;</td><td>&ndash;</td><td>72.3</td><td>83 %</td><td>82 %</td><td>56 %</td><td>&ndash;</td></tr><tr><td>yes</td><td>&minus;0.5</td><td>&ndash;</td><td>62.1</td><td>67 %</td><td>79 %</td><td>20 %</td><td>59 %</td></tr><tr><td>yes</td><td>&minus;0.5</td><td>loose</td><td>51.9</td><td>47 %</td><td>64 %</td><td>27 %</td><td>53 %</td></tr><tr><td>yes</td><td>&minus;1.5</td><td>&ndash;</td><td>38.4</td><td>33 %</td><td>47 %</td><td>1 %</td><td>&ndash;</td></tr></table>
