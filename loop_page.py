@@ -55,6 +55,44 @@ def _plain(ch):
         parts.append(f'{_CH.get(k, k)} <code>{k}</code> {(old or "off")} &rarr; {new}')
     return "; ".join(parts) or "start recipe"
 
+_CHK = json.load(open("loop/check.json"))
+
+def _chk(prefix, key, fmt=None):
+    """'a / b' over the seeds of one policy group (s1, s2) for score, sealed_mean or a part."""
+    vals = []
+    for s in (1, 2):
+        r = _CHK.get(f"{prefix}_s{s}")
+        if r is None: continue
+        v = r[key] if key in ("score", "sealed_mean") else r["parts"][key]
+        vals.append(fmt(v) if fmt else (f"{v:.1f}" if key == "score" else f"{v:.2f}" if key == "taps" else f"{100*v:.0f} %"))
+    return " / ".join(vals) if vals else "&ndash;"
+
+def _check_section():
+    groups = [("NJALS", "Base policy (NJALS), as it is", "none"),
+              ("FT_R0", "Base policy + 1,000 iterations, base recipe (control)", "fine-tune"),
+              ("FT_R14", "Base policy + 1,000 iterations, round-14 recipe", "fine-tune"),
+              ("FINAL", "Final recipe (round 16), new training", "from scratch, 4,000 iterations"),
+              ("R14", "Round-14 recipe, new training", "from scratch, 4,000 iterations")]
+    t = ['<table><tr><th>Policy</th><th>Training</th><th>Score</th><th>Held-out mean</th><th>Clean</th><th>Stress</th><th>Slow</th><th>Touchdowns</th></tr>']
+    for pre, nm, how in groups:
+        b = "<b>" if pre == "FT_R14" else ""; e = "</b>" if b else ""
+        t.append(f'<tr><td>{b}{nm}{e}</td><td>{how}</td><td>{b}{_chk(pre, "score")}{e}</td><td>{_chk(pre, "sealed_mean")}</td><td>{_chk(pre, "clean")}</td>'
+                 f'<td>{_chk(pre, "stress")}</td><td>{b}{_chk(pre, "slow")}{e}</td><td>{_chk(pre, "taps")}</td></tr>')
+    t.append("</table>")
+    return f'''<h2 id="check">Check after the loop</h2>
+<p>15 December. The loop scored each change with one short fine-tune, mostly on one seed, and seed noise is as large as most gains. So the kept recipes were trained again on fresh seeds (1 / 2 in each cell) and run through the same visible tests and the 12 held-out cells.</p>
+{"".join(t)}
+<ul>
+<li><b>The round-14 recipe is a real gain as a fine-tune.</b> Both seeds score clearly above the control, which gets the same 1,000 extra iterations with the base recipe. Almost all of it is the slow stair: the robot now takes the 17.9 cm stair at 0.3 m/s instead of standing in front of it. Held-out mean, clean stairs and stress stay at the base policy's level, and touchdowns drop a little.</li>
+<li><b>The final recipe (round 16) does not hold up.</b> Trained from scratch it scores about the same as the base policy, but loses clean stairs and held-out cells; it gains only under stress and at slow speed. Its extra change, a blind strip in the map during training, probably makes the policy trust the map less.</li>
+<li><b>From scratch, the round-14 recipe also loses clean stairs.</b> The recipe changes help to add slow walking to a policy that already climbs, not to train a new one. The loop never tested training from scratch, so it could not see this.</li>
+<li>Jumping stays near zero in every row (both feet off the ground about 1 % of the time).</li>
+</ul>
+<p>New best stair policy: the base policy fine-tuned with the round-14 recipe, seed 2 (score {_CHK["FT_R14_s2"]["score"]:.1f}, held-out mean {100*_CHK["FT_R14_s2"]["sealed_mean"]:.0f} %, slow {100*_CHK["FT_R14_s2"]["parts"]["slow"]:.0f} %).</p>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_R14ft_slow_up.mp4"></video><figcaption>17.9 cm stair up at a constant 0.3 m/s command, one robot each. Left: the base policy stands in front of the stair for about 10 s before it climbs. Right: the round-14 fine-tune starts after about 5 s and is at the top after about 9 s.</figcaption></figure>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/NJALS_vs_R14ft_slow_down.mp4"></video><figcaption>The same stair down at 0.3 m/s. Left: the base policy waits about 11 s and is only part of the way down when the 16 s clip ends. Right: the round-14 fine-tune is at the bottom after about 9 s.</figcaption></figure>
+<figure><video controls preload="metadata" style="width:100%;border-radius:6px" src="img/R14ft_normal_up_down.mp4"></video><figcaption>The round-14 fine-tune at the normal goal speed (0.5 m/s): up (left) and down (right), 6 steps each, both done within about 6 s. Arms stay at the sides.</figcaption></figure>'''
+
 def build(page):
     rows = _rows(); sealed = _sealed(); kept = [x for x in rows if x["kept"]]; b0, bN = kept[0], kept[-1]
     p = lambda v: f"{100*v:.0f} %"
@@ -80,7 +118,7 @@ def build(page):
 <li>Largest gain: the slow stair, a 0.3 m/s command as a path planner sends it, from {p(b0["slow"])} to {p(bN["slow"])}. The cause was found by the agent: with a constant command the robot kept its speed but slowly turned and walked a circle. A stronger heading hold fixed it.</li>
 <li>Clean stairs stayed about level ({p(b0["clean"])} &rarr; {p(bN["clean"])}); touchdowns per foot and step went from {b0["taps"]:.2f} to {bN["taps"]:.2f} (a person: 1.0).</li>
 <li>On held-out cells the agent never sees, the mean went from {p(sealed[0][0])} to {p(sealed[14][0])} at round 14, then back to {p(sealed[max(sealed)][0])} with the last kept change. The best held-out policy is round 14, not the final one: see below.</li>
-<li>A full training from scratch of the final recipe, two seeds, tested against the base recipe, is running to check whether the gain is real.</li>
+<li><b>Check on 15 December:</b> the round-14 recipe, used the way the loop used it (the base policy fine-tuned for 1,000 iterations), holds up on two fresh seeds: score {_chk("FT_R14", "score")} against {_chk("FT_R0", "score")} for the same fine-tune with the base recipe. The gain is slow stairs; held-out and clean stairs stay at the base policy's level. Trained from scratch, both the final and the round-14 recipe lose clean stairs. See <a href="#check">Check after the loop</a>.</li>
 </ul>
 <h2>Score per round</h2>
 <figure>{_chart(rows)}<figcaption>Every round starts from the same base policy and fine-tunes it for 1,000 iterations (about 17 minutes). Filled: kept. Dashed: the best score so far. A round that beats the best by more than 2 points gets a second seed; the mean of both must still beat the best.</figcaption></figure>
@@ -106,6 +144,7 @@ def build(page):
 <h2>Held-out cells</h2>
 {"".join(s)}
 <p>The visible score rose 13 points; the held-out mean rose at most 6 (round 14) and ended 2 points above the start. Gains on the held-out slow-like cells (17.9 cm at a plain 0.5 m/s command: up 70 &rarr; 91 %, down 54 &rarr; 92 %) match the visible slow gain. The 22 cm stair with a late map going up is the weak spot throughout (41 % at the start, 27 % at the end). The second-stair model going up dropped at round 11 and recovered with round 14 (68 %).</p>
+{_check_section()}
 <h2>Limits</h2>
 <ul>
 <li>One fine-tune of 1,000 iterations per round, mostly one seed. Seed noise is a few points: round 11 gave 76.7 and 72.5 on its two seeds.</li>
