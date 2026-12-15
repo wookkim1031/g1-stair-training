@@ -232,5 +232,31 @@
    "F_gallery_model_open_plates_up": 0.551,
    "F_gallery_model_open_plates_down": 0.105
   }
+ },
+ "R14_s2": {
+  "score": 64.94291666666668,
+  "parts": {
+   "clean": 0.7235,
+   "stress": 0.55625,
+   "slow": 0.643,
+   "taps": 1.56,
+   "resteps": 0.0,
+   "flight": 0.007
+  },
+  "sealed_mean": 0.7216666666666667,
+  "sealed": {
+   "up0.10_goal": 0.996,
+   "up0.179_p0.5": 0.855,
+   "down0.10_goal": 0.969,
+   "down0.179_p0.5": 0.672,
+   "H21_solid_up": 0.863,
+   "H21_solid_down": 0.887,
+   "H22_open_up": 0.738,
+   "H22_open_down": 0.848,
+   "H22_lag100_up": 0.473,
+   "H22_lag100_down": 0.883,
+   "F_gallery_model_open_plates_up": 0.371,
+   "F_gallery_model_open_plates_down": 0.105
+  }
  }
 }
