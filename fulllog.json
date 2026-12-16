@@ -1,0 +1,739 @@
+{
+ "periods": [
+  {
+   "title": "Speech, face and early motion tests",
+   "dates": "October to 8 December",
+   "summary": "Before the stair work the robot got a spoken German conversation and a face service; the speech chain was shown to visitors, the face service never saw the robot camera.",
+   "rows": [
+    {
+     "date": "Oct",
+     "tried": "Reproduce the SuperMimic whole-body tracker on 2,000 motions, flat ground",
+     "result": "Return 0.93, against 0.90 for SONIC's released checkpoint",
+     "outcome": "baseline"
+    },
+    {
+     "date": "11-15",
+     "tried": "GRAIL's stair tracker on our 95 held-out stair clips",
+     "result": "27 to 48 % followed; our own fine-tuned policy 78 to 89 %",
+     "outcome": "rejected"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Speech detection by loudness against room noise",
+     "result": "Every loud sound went to the server",
+     "outcome": "superseded"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Silero VAD for speech detection",
+     "result": "Reacts to speech, not loudness; sentence ends after 0.5 s quiet",
+     "outcome": "adopted"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Parakeet instead of Whisper for speech to text, 150 German sentences",
+     "result": "Same 5 % errors, but answered real German recordings in English",
+     "outcome": "rejected"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Qwen 3 30B as the language model",
+     "result": "Its thinking text leaked into the spoken answer",
+     "outcome": "rejected"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Gemma 3 12B, answer forced into a five-field JSON form",
+     "result": "Short German answers, follows the form",
+     "outcome": "adopted"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Retrieval extras: keyword search, reranker, off-topic threshold",
+     "result": "Not worth it on 56 test questions",
+     "outcome": "rejected"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Voice prints with a 60 s memory and growing print",
+     "result": "Right person in 4 of 4 turns, was 2 of 4",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-02",
+     "tried": "Time one full speech turn on the server",
+     "result": "1.5 to 2 s per turn; small desktop computer 2.5 to 3.4 s",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-08",
+     "tried": "Face service (InsightFace) built and wired into speech",
+     "result": "21 ms per picture; only a sample picture tested",
+     "outcome": "open"
+    },
+    {
+     "date": "12-08",
+     "tried": "Face self-test: 6 people, picture shrunk and blurred",
+     "result": "Right name down to 40 px wide faces, no wrong names",
+     "outcome": "kept"
+    }
+   ]
+  },
+  {
+   "title": "The pretrained model",
+   "dates": "10 to 11 December",
+   "summary": "Tests on the frozen SONIC walking model showed the reported success rate did not measure climbing, and nothing built on SONIC climbed 17.9 cm.",
+   "rows": [
+    {
+     "date": "10-11 Dec",
+     "tried": "Recheck the reported \"85 % success\" of the SONIC add-on",
+     "result": "It counted stepping on the spot; only 0 to 4 % climbed",
+     "outcome": "bug found"
+    },
+    {
+     "date": "10-11 Dec",
+     "tried": "SONIC alone on stair clips at four step heights",
+     "result": "3 cm 56 %, 10 cm 4 %, 17.9 cm 0 %",
+     "outcome": "baseline"
+    },
+    {
+     "date": "10-11 Dec",
+     "tried": "Lift SONIC's reference motion in height",
+     "result": "Motion does not react; no \"step higher\" signal inside",
+     "outcome": "rejected"
+    },
+    {
+     "date": "10-11 Dec",
+     "tried": "Low-rank adapters inside SONIC, eight training segments over one night",
+     "result": "Never beat SONIC alone; robot learned shorter steps everywhere",
+     "outcome": "rejected"
+    },
+    {
+     "date": "10-11 Dec",
+     "tried": "Penalty on lagging behind the clip, weight 1 then 4",
+     "result": "Short-step slide came later but still came",
+     "outcome": "rejected"
+    },
+    {
+     "date": "10-11 Dec",
+     "tried": "Stock mjlab velocity task from scratch, 10,000 iterations, two seeds",
+     "result": "Stair level 2.4 after training, started at 2.5",
+     "outcome": "rejected"
+    },
+    {
+     "date": "10-11 Dec",
+     "tried": "Read the stock task's terrain settings afterwards",
+     "result": "Its steps stop at 10 cm, below our 17.9 cm",
+     "outcome": "bug found"
+    }
+   ]
+  },
+  {
+   "title": "Training from scratch with a goal",
+   "dates": "11 December",
+   "summary": "A goal behind the stair made policies trained from zero climb, but they walked backwards or crawled until a face-the-goal fix and a strict check produced run V.",
+   "rows": [
+    {
+     "date": "12-11",
+     "tried": "Seven runs at once; all stopped, agent teams chose three tests",
+     "result": "Three tests, one per GPU machine, with pass rules fixed beforehand",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-11",
+     "tried": "Judge's first \"climbed\" rule asking 6.5 risers",
+     "result": "Could have read 0 % everywhere; rule rewritten",
+     "outcome": "fixed"
+    },
+    {
+     "date": "12-11",
+     "tried": "Fixed-height check of the 37-joint Isaac Lab checkpoint",
+     "result": "99.2 % climbed 17.9 cm up",
+     "outcome": "superseded"
+    },
+    {
+     "date": "12-11",
+     "tried": "Independent review of that check",
+     "result": "Robot sprints at 1.1 to 2.1 m/s; shins have no collision",
+     "outcome": "bug found"
+    },
+    {
+     "date": "12-11",
+     "tried": "Port the recipe to our 29-joint G1, first attempt",
+     "result": "Every robot still fell at iteration 1350; setup fault",
+     "outcome": "bug found"
+    },
+    {
+     "date": "12-11",
+     "tried": "Restart with the correct robot model, paid speed capped",
+     "result": "98 % at the goal, but crawling; 0 % climbed",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-11",
+     "tried": "mjlab goal task, with and without pushes",
+     "result": "99 % climbed 17.9 cm (old check); pushes cost under 1 point",
+     "outcome": "superseded"
+    },
+    {
+     "date": "12-11",
+     "tried": "Plain 0.5 m/s forward command instead of the goal command",
+     "result": "0 % climbed going up",
+     "outcome": "bug found"
+    },
+    {
+     "date": "12-11",
+     "tried": "Trace of 512 robots during a climb",
+     "result": "Robot faces about 150 degrees away and walks backwards",
+     "outcome": "bug found"
+    },
+    {
+     "date": "12-11",
+     "tried": "Extra speed-tracking reward, weight 1 and 2",
+     "result": "Still walks backwards",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-11",
+     "tried": "Face the goal: forward plus turn command, progress paid only facing",
+     "result": "98.7 % climb with plain command (old check)",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-11",
+     "tried": "Second seed on a free cloud notebook",
+     "result": "Machine taken away at iteration 1207",
+     "outcome": "dropped"
+    },
+    {
+     "date": "12-11",
+     "tried": "Contact penalty five times stronger (run U)",
+     "result": "Clean climbs 75 % old check, 66 % strict",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-11",
+     "tried": "Thinner and true shin shapes in the robot model",
+     "result": "Knocks are real; true shape knocks slightly more",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-11",
+     "tried": "53 review agents on runs and papers",
+     "result": "Good base, but no run passed a strict check",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-11",
+     "tried": "Strict frozen check: top, no fall, forward, upright, no hard knock",
+     "result": "Old check was wrong in both directions",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-11",
+     "tried": "Run V judged by the strict check",
+     "result": "96 % up 17.9 cm (lower bound 94 %)",
+     "outcome": "adopted"
+    }
+   ]
+  },
+  {
+   "title": "Questions after run V",
+   "dates": "11 to 12 December",
+   "summary": "Run V was stress-tested and retrained; going up repeated over seeds, but down, real stair shapes and robot-like sensing failed, and an audit found four reward faults.",
+   "rows": [
+    {
+     "date": "12-11",
+     "tried": "Drive V with a held heading at 0.5 m/s, like a planner",
+     "result": "95 % up, 88 % down: as good as the goal rule",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-11",
+     "tried": "Zero command on the third step; turn on the spot",
+     "result": "Does not stop, 23 % fall in 6 s; turning fails",
+     "outcome": "open"
+    },
+    {
+     "date": "12-11",
+     "tried": "One robot-like error at a time, 231 tests",
+     "result": "Delay 20 ms 49 % up, 40 ms 0 %; zero body speed falls",
+     "outcome": "open"
+    },
+    {
+     "date": "12-11",
+     "tried": "V on models of our two real stairs",
+     "result": "Stage stair 66 % up; long stair 0 % up",
+     "outcome": "open"
+    },
+    {
+     "date": "12-11",
+     "tried": "Retrain V with new seeds",
+     "result": "Seed 2 \"50 %\" was an old-check error; strict 96 to 99 % up",
+     "outcome": "fixed"
+    },
+    {
+     "date": "12-11",
+     "tried": "Same three seeds going down 17.9 cm",
+     "result": "66 to 85 %; most failures lean over 20 degrees",
+     "outcome": "open"
+    },
+    {
+     "date": "12-11",
+     "tried": "Nine agent teams looked at the problem from zero",
+     "result": "Blind spot found: perfect height grid and true body speed",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-12",
+     "tried": "Task file v5: robot errors and real stair shapes, all switches off",
+     "result": "Same results as old file; 40 % slower with all on",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-12",
+     "tried": "X2: train on narrow, open and long stairs",
+     "result": "100 % up 17.9 and 22 cm; long stair 81 % up",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-12",
+     "tried": "X1: no body speed, 5-step memory, 0 to 20 ms delay",
+     "result": "84 % up 17.9 cm, but 29 % on 22 cm",
+     "outcome": "open"
+    },
+    {
+     "date": "12-12",
+     "tried": "X3 and X4: all robot errors at once",
+     "result": "6 % up in both seeds",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-12",
+     "tried": "Training steps of 10 to 24 cm only",
+     "result": "0 % up, a third fall",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-12",
+     "tried": "12,000 training iterations instead of 3,000",
+     "result": "Worse going up; drifts into a squat",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-12",
+     "tried": "V plus a pelvis-tilt penalty",
+     "result": "Down falls to 27 %; old check had called it good",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-12",
+     "tried": "Review by 60 agents of code and numbers",
+     "result": "Four reward faults, e.g. fall penalty 4 instead of 200",
+     "outcome": "bug found"
+    },
+    {
+     "date": "12-12",
+     "tried": "Fill the height grid beside the stair",
+     "result": "Stage stair 66 to 86 %, long stair 0 to 52 %",
+     "outcome": "open"
+    },
+    {
+     "date": "\u2013",
+     "tried": "F4: three reward fixes in one run",
+     "result": "Climbs in a deep crouch; 0 % strict",
+     "outcome": "rejected"
+    }
+   ]
+  },
+  {
+   "title": "Recipe search, stage 1",
+   "dates": "12 to 13 December",
+   "summary": "Ten single changes to the X2 recipe were trained with two seeds each; only normal posture and calm joints helped, and watching clips revealed hopping the score missed.",
+   "rows": [
+    {
+     "date": "12-13",
+     "tried": "Baseline X2, two seeds, score over 8 stair tests",
+     "result": "75 % mean; with robot errors 45 %",
+     "outcome": "baseline"
+    },
+    {
+     "date": "12-13",
+     "tried": "P: reward for normal standing posture",
+     "result": "85 % mean, the only clear gain",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-13",
+     "tried": "J: small torque and joint-acceleration costs",
+     "result": "79 % mean",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-13",
+     "tried": "SL slower commands, S stand tall, F2 softer knee rule",
+     "result": "72 to 76 %, no clear gain",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-13",
+     "tried": "G: fixed gait clock at 0.8 Hz",
+     "result": "59 %, worse than baseline",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-13",
+     "tried": "F5: falling costs 1000 instead of 200",
+     "result": "8 %",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-13",
+     "tried": "EDGE: penalty per landing near a riser or edge",
+     "result": "12 %; was still learning at 4,000 iterations",
+     "outcome": "open"
+    },
+    {
+     "date": "12-13",
+     "tried": "ASSIST: upward helper force fading with stair level",
+     "result": "80 % and 0 %; seed 2 squats at the goal",
+     "outcome": "open"
+    },
+    {
+     "date": "12-13",
+     "tried": "R: no body speed, 5 past readings, growing errors, 6,000 iterations",
+     "result": "With errors 57 to 64 %; clean stairs only 48 to 59 %",
+     "outcome": "open"
+    },
+    {
+     "date": "12-13",
+     "tried": "Watch clips of the trained policies",
+     "result": "Robots hop: both feet off ground up to 28 % of time",
+     "outcome": "bug found"
+    }
+   ]
+  },
+  {
+   "title": "Walking style: no hopping",
+   "dates": "13 to 14 December",
+   "summary": "New switches against hopping, swinging arms and foot tapping turned P into NJALS, the best policy so far, but slow commands became a weak spot.",
+   "rows": [
+    {
+     "date": "12-13",
+     "tried": "Switches: no-jump penalty, arm lock, reward for real steps",
+     "result": "Arm lock cut arm motion from 0.32 to 0.05 rad",
+     "outcome": "adopted"
+    },
+    {
+     "date": "13-14 Dec",
+     "tried": "First test of the arm-lock runs on a rented notebook",
+     "result": "100 % falls: test script removed the arm lock",
+     "outcome": "fixed"
+    },
+    {
+     "date": "13-14 Dec",
+     "tried": "NJAL: P plus no-jump penalty and arm lock, two seeds",
+     "result": "Air time 11 to 2 %; clean 75 and 83 %",
+     "outcome": "superseded"
+    },
+    {
+     "date": "13-14 Dec",
+     "tried": "NJALS: NJAL plus reward for real swing phases",
+     "result": "Clean 95 %, with errors 68 %; best so far",
+     "outcome": "adopted"
+    },
+    {
+     "date": "13-14 Dec",
+     "tried": "Count touchdowns per foot and step",
+     "result": "NJAL re-steps one step in five; NJALS 1.95 per step",
+     "outcome": "open"
+    },
+    {
+     "date": "13-14 Dec",
+     "tried": "Slow 0.2 m/s command on NJAL and NJALS",
+     "result": "0 % on the stair; robots step in place",
+     "outcome": "open"
+    },
+    {
+     "date": "13-14 Dec",
+     "tried": "RS1: cost for putting a foot down where it stood",
+     "result": "Slow flat walking 99 %; long stair down 41 %",
+     "outcome": "kept"
+    }
+   ]
+  },
+  {
+   "title": "Senses, motion data and brain",
+   "dates": "13 to 14 December",
+   "summary": "Side tests checked camera-only depth, ready-made GRAIL motions, a tracker without SONIC, spatial memory tools and a self view; most are built but not yet on the robot.",
+   "rows": [
+    {
+     "date": "12-13",
+     "tried": "Picture-only depth (MoGe-2) against the depth camera, 40 stair photos",
+     "result": "Clean step shapes, but distance off up to about 7 % per photo",
+     "outcome": "open"
+    },
+    {
+     "date": "12-13",
+     "tried": "Scale picture depth from the known floor, no depth camera",
+     "result": "Median step 17.5 cm; 54 % of photos within 2 cm",
+     "outcome": "open"
+    },
+    {
+     "date": "12-13",
+     "tried": "Measure 1,363 GRAIL stair clips",
+     "result": "1.5 touchdowns per second, calm arms; few steps of 20 cm+",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-13",
+     "tried": "GRAIL tracker and our walker on the hall twin stair, going up",
+     "result": "Both weak: median 1 to 1.5 steps",
+     "outcome": "open"
+    },
+    {
+     "date": "12-13",
+     "tried": "The same going down",
+     "result": "Our walker 0 steps; GRAIL tracker median 3 steps",
+     "outcome": "open"
+    },
+    {
+     "date": "12-13",
+     "tried": "SuperMimic trained from scratch on 600 flattened GRAIL clips, 3 h",
+     "result": "0 falls on 400 unseen clips; as calm as GRAIL's tracker",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-13",
+     "tried": "Stairs in SuperMimic, each clip on its own stair",
+     "result": "405 of 1,000 clips usable; training queued on a GPU cluster",
+     "outcome": "open"
+    },
+    {
+     "date": "12-13",
+     "tried": "Spatial memory tools: where am I, where is, path to",
+     "result": "33 of 33 geometry checks passed",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-13",
+     "tried": "Map picture as a scratchpad for the model",
+     "result": "41 of 41 checks passed; not linked to robot yet",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-13",
+     "tried": "Spatial test: 68 questions about the hall",
+     "result": "Built; model results not in yet",
+     "outcome": "open"
+    },
+    {
+     "date": "12-14",
+     "tried": "Self view page and read-only bridge, made-up data",
+     "result": "Shows robot, path, goal and people; never run with robot",
+     "outcome": "open"
+    },
+    {
+     "date": "12-14",
+     "tried": "Phone video to splat in the robot's map",
+     "result": "Scale 1.005 against hand fit; walls within 10 cm",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-14",
+     "tried": "Same pipeline on an old robot-camera recording",
+     "result": "Placement refused; reconstruction bent in itself",
+     "outcome": "rejected"
+    }
+   ]
+  },
+  {
+   "title": "Autoresearch loop",
+   "dates": "14 December",
+   "summary": "An agent changed the recipe in 28 small fine-tune rounds under a fixed scoring script; the score rose from 65.1 to 78.4, mostly from slow stair walking.",
+   "rows": [
+    {
+     "date": "12-14",
+     "tried": "Start recipe: NJALS policy, fine-tuned 1,000 iterations per round",
+     "result": "Score 65.1; slow stair at 0.3 m/s 3 %",
+     "outcome": "baseline"
+    },
+    {
+     "date": "12-14",
+     "tried": "Round 4 and 7: train with motor delay and late map",
+     "result": "Clean stairs dropped 6 to 13 points",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-14",
+     "tried": "Round 6 and 9: cost for re-placing a foot, 12 cm radius",
+     "result": "Score 66.3, then 70.0",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-14",
+     "tried": "Round 11: stronger heading-hold reward",
+     "result": "Slow stair from 25 to 80 %; robot had been circling",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-14",
+     "tried": "Round 13: cost for landing on a tread edge",
+     "result": "Only 10 % of landings over edge; bounce unchanged",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-14",
+     "tried": "Round 14: cost on pelvis leaning forward",
+     "result": "Score 76.5; best held-out mean 86 %",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-14",
+     "tried": "Round 16: blind strip in map in 15 % of episodes",
+     "result": "Score 78.4, but held-out mean fell to 82 %",
+     "outcome": "superseded"
+    },
+    {
+     "date": "12-14",
+     "tried": "Rounds 17 to 27: toe gap, stair mix, waist limit, higher steps",
+     "result": "Nothing beat the best beyond noise",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-14",
+     "tried": "Agent opened the held-out results once in round 13",
+     "result": "Noted it itself; later held-out numbers read with care",
+     "outcome": "bug found"
+    },
+    {
+     "date": "12-14",
+     "tried": "Last 12 of 40 planned rounds",
+     "result": "Did not run; agent stopped at 23:53",
+     "outcome": "dropped"
+    }
+   ]
+  },
+  {
+   "title": "Checks and first steps toward the robot",
+   "dates": "15 to 16 December",
+   "summary": "The fine-tune held up on fresh seeds and was exported to plain MuJoCo with a camera height map; standing still and camera errors stayed open, and the depth-image policy moved to a slower machine after the training server went offline.",
+   "rows": [
+    {
+     "date": "12-15",
+     "tried": "Round-14 recipe as fine-tune, two fresh seeds",
+     "result": "74.9 and 77.6 against control 65.3 and 63.3",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-15",
+     "tried": "Final round-16 recipe trained from scratch",
+     "result": "66.7 and 70.1; loses clean stairs",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-15",
+     "tried": "Round-14 recipe from scratch, 4,000 and 6,000 iterations",
+     "result": "Stays below the fine-tune; one seed got worse",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-15",
+     "tried": "2,000 fine-tune iterations instead of 1,000",
+     "result": "Both seeds about 78; small gain",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-15",
+     "tried": "Export to plain numpy, run in plain MuJoCo",
+     "result": "5 of 5 up and down on 5 to 10 cm steps",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-15",
+     "tried": "Height map error and body speed limits in MuJoCo",
+     "result": "\u00b13 cm map fine; zero body speed falls every time",
+     "outcome": "open"
+    },
+    {
+     "date": "12-15",
+     "tried": "Live head-camera height map with noise and delay, simulation",
+     "result": "21 runs, no falls; mean height error 0.1 cm",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-15",
+     "tried": "Watch the step down",
+     "result": "Sole often hangs 5 to 9 cm over the edge",
+     "outcome": "open"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Stand-still reward at the goal, strict limits",
+     "result": "Almost never paid; score 74.8",
+     "outcome": "rejected"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Edge penalty \u22120.5 plus looser stand-still reward",
+     "result": "Score 80.4, best; still drifts to the goal circle edge",
+     "outcome": "adopted"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Stand-still pay highest at the goal centre",
+     "result": "No change; plan to hand over to standing controller",
+     "outcome": "rejected"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Training with head-camera map errors",
+     "result": "Stress 67 to 82 %; slow stair 56 %",
+     "outcome": "open"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Camera errors plus edge penalty, at once or in two stages",
+     "result": "62.1 and 60.5; robot refuses to step at slow speed",
+     "outcome": "rejected"
+    },
+    {
+     "date": "\u2013",
+     "tried": "Judge best policy by the papers' rule: reached, no fall",
+     "result": "Clean stairs at the papers' level; real gaps in stress cells",
+     "outcome": "kept"
+    },
+    {
+     "date": "12-16",
+     "tried": "Depth-image policy (SuperVisualMimic) with the default chest camera",
+     "result": "Wrong camera pose; stopped after two minutes",
+     "outcome": "fixed"
+    },
+    {
+     "date": "12-16",
+     "tried": "Restart with our head-camera pose, 30,000 iterations",
+     "result": "3.5 s per iteration, about 28 hours planned; first ETA of 13 h was wrong",
+     "outcome": "stopped"
+    },
+    {
+     "date": "12-16",
+     "tried": "Training server went offline overnight at iteration 461",
+     "result": "Not reachable from outside; needs a check on site",
+     "outcome": "open"
+    },
+    {
+     "date": "12-16",
+     "tried": "Same depth training moved to a second, smaller GPU machine",
+     "result": "8.9 s per iteration, 2.6 times slower; about 3 days",
+     "outcome": "still running"
+    },
+    {
+     "date": "12-16",
+     "tried": "Snapshot every 5,000 iterations on the new machine",
+     "result": "First checkpoint expected early 17 Dec",
+     "outcome": "open"
+    }
+   ]
+  }
+ ]
+}
