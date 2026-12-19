@@ -734,6 +734,43 @@
      "outcome": "open"
     }
    ]
+  },
+  {
+   "title": "Depth camera policy",
+   "dates": "16 to 19 December",
+   "summary": "The depth camera policy went on the real robot twice. After the second try buzzed, it was retrained to move more smoothly. Adding a memory has not helped yet.",
+   "rows": [
+    {
+     "date": "12-17",
+     "tried": "V0 on the real robot",
+     "result": "Stood 1.5 minutes, wobbled when stopping after a short walk",
+     "outcome": "open"
+    },
+    {
+     "date": "12-17",
+     "tried": "V1: trained with late body sensors, on the real robot",
+     "result": "Motors buzzed, could not stand",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-17",
+     "tried": "V1-smooth: stronger penalty on fast action changes, shorter delay",
+     "result": "12 of 13 steps in simulation, calm while standing; not on the robot yet",
+     "outcome": "adopted"
+    },
+    {
+     "date": "12-18",
+     "tried": "V2-smooth and V3-smooth: with a memory",
+     "result": "11 of 13 each; V3 does better under delay with its memory wiped",
+     "outcome": "open"
+    },
+    {
+     "date": "12-19",
+     "tried": "V3b: memory added to V1-smooth",
+     "result": "5 of 13 steps",
+     "outcome": "rejected"
+    }
+   ]
   }
  ]
 }
