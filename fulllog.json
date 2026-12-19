@@ -765,10 +765,28 @@
      "outcome": "open"
     },
     {
+     "date": "12-18",
+     "tried": "V6 \"Whose mistake?\": memory with touch and a judge, tested without walking",
+     "result": "1.8 % fewer wrong landings; the goal was 30 %",
+     "outcome": "rejected"
+    },
+    {
      "date": "12-19",
      "tried": "V3b: memory added to V1-smooth",
      "result": "5 of 13 steps",
      "outcome": "rejected"
+    },
+    {
+     "date": "12-19",
+     "tried": "V4 (memory into the planner) and V5 (two memories, surprise)",
+     "result": "Both collapsed in training, 0 of 13 steps",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-19",
+     "tried": "V4 fix: the planner reads the memory but cannot change it",
+     "result": "In training",
+     "outcome": "open"
     }
    ]
   }
