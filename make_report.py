@@ -373,7 +373,7 @@ head += "<body>"
 body = body.replace("</body></html>", "")
 head = head.replace("</style>", ".nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style>")
 GROUPS = [("", [("index.html", "Overview"), ("fulllog.html", "Full log")]),
-          ("Stairs: results", [("story.html", "First two days"), ("sonic.html", "Pretrained model"), ("scratch.html", "From scratch"), ("log.html", "Log 11-12 Dec"), ("search.html", "Recipe search"), ("loop.html", "Autoresearch loop"), ("grail.html", "Motion data: GRAIL"), ("depth.html", "Depth camera policy")]),
+          ("Stairs: results", [("story.html", "First two days"), ("sonic.html", "Pretrained model"), ("scratch.html", "From scratch"), ("log.html", "Log 11-12 Dec"), ("search.html", "Recipe search"), ("loop.html", "Autoresearch loop"), ("grail.html", "Motion data: GRAIL"), ("depth.html", "Depth camera policy"), ("v8.html", "V8 on stairs, memory")]),
           ("Stairs: method", [("plan.html", "Plan and decisions"), ("method.html", "How results were judged"), ("techniques.html", "Techniques: how and why")]),
           ("Stairs: reading", [("papers.html", "Papers v1: stair methods"), ("papers2.html", "Papers v2: commands"), ("papers3.html", "Papers v3: fresh look")]),
           ("Stairs: next", [("next.html", "What to train"), ("ideas.html", "Ideas: agent team")]),
@@ -2991,6 +2991,7 @@ _DESC = {
  "search.html": ("Ten additions to the training recipe, each trained alone and tested the same way", "Results, updated 13 Dec"),
  "grail.html": ("Ready-made G1 motions with stair clips, tested on a copy of our stair", "Partly done"),
  "depth.html": ("The walking policy that sees with its head depth camera, V0 to V7: drawings, training curves and videos", "Results, 20 Dec"),
+ "v8.html": ("The camera policy on real stair shapes, why it needs a memory, first sitting tests, and what two agent teams found", "Results, 20 Dec"),
  "plan.html": ("The setup, the two routes, and why three tests were chosen", "Background"),
  "method.html": ("The test cells, the old check and its faults, the strict check", "Background"),
  "techniques.html": ("Every training method in plain words, with the math and pictures", "Background"),
@@ -3011,7 +3012,7 @@ _GNOTE = {"Stairs: results": "What was trained and tested, in the order it happe
           "Stairs: next": "Plans and ideas. Nothing on these pages has been run unless it says so.",
           "Brain and senses": "Beyond stairs: the larger system and one camera test.",
           "Speech and face": "What the robot hears, says and sees of people."}
-_ov = ['<p class="sub">Unitree G1 humanoid &middot; reports from the lab &middot; updated 19 December 2026</p>',
+_ov = ['<p class="sub">Unitree G1 humanoid &middot; reports from the lab &middot; updated 20 December 2026</p>',
        '<h1>Unitree G1: training and test reports</h1>',
        '<p>These pages report what was tried with a <b>Unitree G1</b> humanoid: teaching it to climb stairs in simulation, and the speech and face recognition built around it. Each page covers one topic and says at the top whether it is a result, a plan or reading.</p>',
        '<p>Every attempt in date order, failures included, is on one page: <a href="fulllog.html">the full log</a>.</p>',
@@ -3020,7 +3021,7 @@ _ov = ['<p class="sub">Unitree G1 humanoid &middot; reports from the lab &middot
        '<table><tr><th>Topic</th><th>State</th><th>Read</th></tr>',
        '<tr><td><b>Stairs, simulation</b></td><td>A policy trained from zero passes the strict check on 17.9 cm stairs: 96 to 99 % going up over three seeds, 66 to 85 % going down (12 Dec). It fails on models of our two real stairs and under robot-like sensing. Later clips showed hopping, which the check does not catch.</td><td><a href="log.html">Log</a>, <a href="search.html">Recipe search</a>, <a href="next.html">Next</a></td></tr>',
        '<tr><td><b>Stairs, pretrained model</b></td><td>Nothing built on the pretrained walking model climbs a 17.9 cm stair. The old "85 % success" did not measure climbing.</td><td><a href="sonic.html">Pretrained model</a></td></tr>',
-       '<tr><td><b>Steps with the depth camera</b></td><td>The version without memory crosses 12 of 13 steps in simulation. V7 is the first version where a memory helps: 93 of 104 simulated walks with it, 73 with it erased. That is one training; a second one failed, and a steadier version is in training. Two earlier versions were on the real robot: one stood and wobbled, one buzzed and could not stand (20 Dec).</td><td><a href="depth.html">Depth camera policy</a></td></tr>',
+       '<tr><td><b>Steps with the depth camera</b></td><td>The version without memory crosses 12 of 13 steps in simulation. V7 is the first version where a memory helps: 93 of 104 simulated walks with it, 73 with it erased. That is one training. A second one failed, and three steadier ones do not confirm it so far (95 of 120 against 87 in the dark). V8, trained on stairs, finished 517 of 775 new stair walks after a short training. Two earlier versions were on the real robot: one stood and wobbled, one buzzed and could not stand (20 Dec).</td><td><a href="depth.html">Depth camera policy</a>, <a href="v8.html">V8 on stairs</a></td></tr>',
        '<tr><td><b>Stairs, real robot</b></td><td>No stair has been climbed on the robot.</td><td>&ndash;</td></tr>',
        '<tr><td><b>Speech</b></td><td>Runs on the real robot and has been shown to visitors. One turn takes 1.5 to 2 s on the server.</td><td><a href="speech.html">Speech</a></td></tr>',
        '<tr><td><b>Self view</b></td><td>A page shows the robot at its pose inside the hall model, with path, goal and people. Tested with made-up data only (14 Dec).</td><td><a href="selfview.html">Self view</a></td></tr>',
@@ -3044,5 +3045,6 @@ _ov.append("""<h2>Words used on every page</h2>
 <p>The pages are built by <a href="https://github.com/wookkim1031/g1-stair-training/blob/main/make_report.py">make_report.py</a> in the repository.</p>""")
 import loop_page; loop_page.build(page)
 import depth_page; depth_page.build(page)
+import day_page; day_page.build(page)
 import fulllog_page; fulllog_page.build(page)
 page("index.html", "overview", "".join(_ov))

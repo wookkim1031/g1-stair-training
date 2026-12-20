@@ -114,5 +114,6 @@ def build(page):
 <li>One training run per version and per cause test, except V0 and V7 with two. Small differences can be luck.</li>
 <li>On a smaller test with 4 step clips, every version tested fails when the body sensors are 60 ms late or more.</li></ul>
 <h2>Next</h2>
+<p><b>Update, 20 December, evening:</b> the first tests of the three trainings and the new version V8 are on the page <a href="v8.html">V8 on stairs, memory</a>.</p>
 <p>First the three trainings of the steadier V7: does the memory help in all of them? Then V1-smooth and V7 on the real robot: hanging, then standing, then flat walking, then the same step with the camera covered for a moment. The robot should only walk, so run commands stay switched off. Real delay, motor response and camera error should be measured and put into the simulator.</p>
 </div>""")
