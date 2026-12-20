@@ -58,7 +58,7 @@ def build(page):
 <li><b>V8 is often not stuck, but late.</b> Most missed walks up are on very deep steps, where the test ends while the robot is still climbing.</li>
 <li><b>The memory is needed most for going down.</b> There the landing place is never in the picture when the foot lands. The robot must remember about 2 seconds.</li>
 <li><b>The memory has not proven a benefit in three new trainings.</b> In the dark: 95 of 120 walks with it, 87 of 120 with it erased. That is too close to decide.</li>
-<li><b>A fault in the memory training was found.</b> Half of the practice starts with an empty memory. A fix is written, but not tested in a full training.</li>
+<li><b>A fault in the memory training was found.</b> Half of the practice starts with an empty memory. The fix is built in for the next training. Its effect on walking is not known yet.</li>
 <li><b>Sitting works a little after 7 minutes of training:</b> 80 of 184 new motions, against 12 before.</li></ol></div>
 {video("v8_stairs", "V8 on new stairs after the short training. Green: the lesson. White: the robot. Small picture: what the depth camera sees.")}
 <h2>How the parts fit together</h2>
@@ -127,7 +127,8 @@ def build(page):
 <tr><td><b>Commands</b></td><td>Slow forward, left and right do almost the same.</td><td>Proven</td></tr>
 <tr><td><b>Real robot</b></td><td>If the setting that limits the memory is forgotten, the limit disappears without a warning. The program should refuse to start.</td><td>Proven</td></tr>
 <tr><td><b>Sitting</b></td><td>The score never checks the chair.</td><td>Proven</td></tr>
-<tr><td><b>New idea</b></td><td>A memory slot for "the chair behind you" that only ages when the robot moves. In a toy test the place error was 10.3 cm, against 14.9 cm without memory. No robot sits in this test.</td><td>Not yet</td></tr></table></div>
+<tr><td><b>New idea</b></td><td>A memory slot for "the chair behind you" that only ages when the robot moves. In a toy test the place error was 10.3 cm, against 14.9 cm without memory. No robot sits in this test.</td><td>Trained again: 10.4 against 14.8 cm</td></tr></table></div>
+<p><b>Decision of team 1:</b> start the memory training only after the fix, so that practice starts from robots that have a memory. Empty starts fall from 50 % to 1 % in an offline test. Sitting goes on as planned, with a second score that also checks the chair. A second memory training should follow, because one training can only show that <i>this</i> memory helps.</p>
 <h3>Team 2: what else the teacher can do</h3>
 <ol><li><b>Make lessons.</b> Today no lesson going up starts from standing still. The real robot will often stand in front of the stairs.</li>
 <li><b>Examine the memory.</b> The teacher walks on the map that the memory draws. We compare it with the memory erased and with the newest picture only.</li>
