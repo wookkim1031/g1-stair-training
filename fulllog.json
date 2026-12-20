@@ -737,8 +737,8 @@
   },
   {
    "title": "Depth camera policy",
-   "dates": "16 to 19 December",
-   "summary": "The depth camera policy went on the real robot twice. After the second try buzzed, it was retrained to move more smoothly. Adding a memory has not helped yet.",
+   "dates": "16 to 20 December",
+   "summary": "The depth camera policy went on the real robot twice. After the second try buzzed, it was retrained to move more smoothly. Adding a memory did not help until V7, and that result still has to be repeated.",
    "rows": [
     {
      "date": "12-17",
@@ -785,6 +785,30 @@
     {
      "date": "12-19",
      "tried": "V4 fix: the planner reads the memory but cannot change it",
+     "result": "Walked no better than V4 early on, stopped by hand after about 275 rounds",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-19",
+     "tried": "V4 with the memory added at the end, two trainings",
+     "result": "Walk length fell, both stopped",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-20",
+     "tried": "V7: frozen walker, memory beside it",
+     "result": "93 of 104 walks with memory, 73 with it erased (one training, walking only)",
+     "outcome": "open"
+    },
+    {
+     "date": "12-20",
+     "tried": "V7 trained again with another random start",
+     "result": "Got worse, stopped at round 1,037",
+     "outcome": "rejected"
+    },
+    {
+     "date": "12-20",
+     "tried": "Steadier V7: limited push, gentler learning, three random starts",
      "result": "In training",
      "outcome": "open"
     }
