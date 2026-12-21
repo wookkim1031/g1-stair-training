@@ -75,6 +75,8 @@ def build(page):
 {video("v8_long", "Five example walks. Left: the teacher. Middle: round 5,000. Right: round 6,000. Four go up, one goes down.")}
 <h2>How the parts fit together</h2>
 {PARTS}
+<h2>The whole architecture of V8</h2>
+<figure><div class="wide"><a href="img/day/v8_architecture.png"><img src="img/day/v8_architecture.png" style="min-width:760px" loading="lazy" alt="Architecture of V8: depth camera, body sensors and command go to a frozen walker and to a memory; a gate decides how much of the memory is added to the plan; the motor part moves 29 joints. Teacher, world model and the guessing tasks exist only in training."></a></div><figcaption>Blue: the walker. Orange: the memory. Follow the numbers: see, plan, remember, trust, move. V8 has run only in simulation so far. Tap the picture to open it in full size.</figcaption></figure>
 <h2>V8 on new stairs: the short training</h2>
 {pic("v8_short_tests", "Finished walks: down 366 of 454, up normal steps 125 of 174, up deep steps 26 of 147", "Two short trainings of 200 rounds, tested on stairs that were not used in training.")}
 <ul><li>Starting from the older step walker (V1-smooth) works much better than starting from zero: 517 against 21 of 775.</li>

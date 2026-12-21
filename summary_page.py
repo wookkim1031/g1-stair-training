@@ -75,6 +75,8 @@ def build(page):
 <li><b>Memory test:</b> the camera goes black for a second. Then the same walk is repeated with the memory erased.</li></ul>
 {video("depth/v7_black_camera.mp4", "depth/v7_black_camera.jpg", "Three example walks from the memory test. They were chosen because the versions differ.")}
 {video("day/sitting.mp4", "day/sitting.jpg", "First sitting tests on two new chairs. This policy still sees the planned motion and has no camera.")}
+<h2>The whole architecture of V8</h2>
+<figure><div class="wide"><a href="img/day/v8_architecture.png"><img src="img/day/v8_architecture.png" style="min-width:760px" loading="lazy" alt="Architecture of V8: depth camera, body sensors and command go to a frozen walker and to a memory; a gate decides how much of the memory is added to the plan; the motor part moves 29 joints. Teacher, world model and the guessing tasks exist only in training."></a></div><figcaption>Blue: the walker. Orange: the memory. Follow the numbers: see, plan, remember, trust, move. V8 has run only in simulation so far. Tap the picture to open it in full size.</figcaption></figure>
 <h2>The stack</h2>
 {table(("Job", "What I used"), STACK)}
 <p>AI agents helped with reading papers, writing code and checking results.</p>
