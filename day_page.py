@@ -50,26 +50,38 @@ TEAMS = svg(820, 110, "How the agent teams worked",
 
 def build(page):
     page("v8.html", "V8 on stairs and the memory", CSS + f"""<div class="dy">
-<p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 20 December 2026, evening</p>
+<p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 20 December 2026, update of 21 December</p>
 <h1>V8 on stairs, the memory, and first sitting tests</h1>
 <p>V8 is a new version of the <a href="depth.html">walking policy that sees with the head depth camera</a>. It learns stairs from a teacher. <b>Everything here is simulation.</b> The real robot is the judge, so no version is called "best".</p>
 <div class="box"><b>In one minute</b>
-<ol><li><b>V8 can walk stairs with the camera.</b> After a short training it finished 517 of 775 new stair walks. The full training is running and stable.</li>
+<ol><li><b>V8 can walk stairs with the camera.</b> After a short training it finished 517 of 775 new stair walks. <b>After the long training: 629 to 680</b>, see <a href="#long">the update of 21 December</a>.</li>
 <li><b>V8 is often not stuck, but late.</b> Most missed walks up are on very deep steps, where the test ends while the robot is still climbing.</li>
 <li><b>The memory is needed most for going down.</b> There the landing place is never in the picture when the foot lands. The robot must remember about 2 seconds.</li>
 <li><b>The memory has not proven a benefit in three new trainings.</b> In the dark: 95 of 120 walks with it, 87 of 120 with it erased. That is too close to decide.</li>
 <li><b>A fault in the memory training was found.</b> Half of the practice starts with an empty memory. The fix is built in for the next training. Its effect on walking is not known yet.</li>
 <li><b>Sitting works a little after 7 minutes of training:</b> 80 of 184 new motions, against 12 before.</li></ol></div>
 {video("v8_stairs", "V8 on new stairs after the short training. Green: the lesson. White: the robot. Small picture: what the depth camera sees.")}
+<h2 id="long">Update of 21 December: the long training</h2>
+<p>V8 was trained for 6,000 rounds. Four versions walked the same 775 new stair walks.</p>
+<div class="wide"><table><tr><th>Round</th><th class="n">Finished</th><th class="n">Falls</th><th class="n">Down (454)</th><th class="n">Up, normal steps (163)</th><th class="n">Up, deep steps (158)</th><th class="n">Body pose, error</th></tr>
+<tr><td>3,000</td><td class="n">629</td><td class="n">10</td><td class="n">380</td><td class="n">154</td><td class="n">95</td><td class="n">9.3 cm</td></tr>
+<tr><td>4,000</td><td class="n">680</td><td class="n">14</td><td class="n">418</td><td class="n">148</td><td class="n">114</td><td class="n">9.1 cm</td></tr>
+<tr><td>5,000</td><td class="n">667</td><td class="n">9</td><td class="n">411</td><td class="n">155</td><td class="n">101</td><td class="n">9.0 cm</td></tr>
+<tr><td><b>6,000, chosen</b></td><td class="n">638</td><td class="n">11</td><td class="n">391</td><td class="n">155</td><td class="n">92</td><td class="n">8.6 cm</td></tr></table></div>
+<ul><li><b>Round 6,000 was chosen from the videos</b>, not from the score. Its body stays closest to the teacher.</li>
+<li><b>The feet touch the step edges.</b> Going up, the toes of round 6,000 touch or nearly touch an edge (within 3 mm) in 88 % of the walks. The teacher does it in 96 %, so V8 has probably learned it from the teacher.</li>
+<li>Normal and deep steps are split a little differently here than in the short test below, so compare only the totals.</li>
+<li>One training. A second one with another random start finished 534 walks at round 3,000, against 629.</li></ul>
+{video("v8_long", "Five example walks. Left: the teacher. Middle: round 5,000. Right: round 6,000. Four go up, one goes down.")}
 <h2>How the parts fit together</h2>
 {PARTS}
-<h2>V8 on new stairs</h2>
+<h2>V8 on new stairs: the short training</h2>
 {pic("v8_short_tests", "Finished walks: down 366 of 454, up normal steps 125 of 174, up deep steps 26 of 147", "Two short trainings of 200 rounds, tested on stairs that were not used in training.")}
 <ul><li>Starting from the older step walker (V1-smooth) works much better than starting from zero: 517 against 21 of 775.</li>
 <li>Normal steps up (125 of 174) are close to walking down (366 of 454). The weak group is steps deeper than 40 cm: 26 of 147.</li>
 <li><b>Why deep steps fail:</b> the robot climbs at about 0.3 m/s, but the lesson moves faster. In a local test with 11 such walks, 1 robot was at the goal when the lesson ended, and 9 when they got 1.5 times the time.</li>
 <li>On normal steps the robot more often drifts to the side or falls.</li></ul>
-{pic("v8_training", "Training curve of V8, rising to about 400 of 500 steps at round 1,583", "The full training has 3,000 rounds. The curve shows the state of 20 December.")}
+{pic("v8_training", "Training curve of V8, rising to about 400 of 500 steps at round 1,583", "The long training. The curve shows the state of 20 December.")}
 <details><summary>Technical details: V8</summary>
 <ul><li>4,096 robots in parallel. One round is 10 iterations. Training and network as on the <a href="depth.html">depth camera page</a>.</li>
 <li><b>Lessons:</b> 1,053 stair clips on 871 staircases (about 75 % of the time) and 119 older step and walking clips, counted three times. They are recorded walks of a teacher trained on <a href="grail.html">GRAIL</a> motions.</li>
@@ -147,5 +159,5 @@ def build(page):
 <li>The tests of the two teams used small samples and a simple stand-in simulation.</li>
 <li>One training run per variant. Small differences can be luck.</li></ul>
 <h2>Next</h2>
-<p>Finish and test the full V8 walker. Then train its memory, with the fix for the empty start. Then run the memory exam, mainly on stairs going down.</p>
+<p>Teach V8 to keep its feet off the step edges. Train its memory, with the fix for the empty start. Then run the memory exam, mainly on stairs going down.</p>
 </div>""")
