@@ -29,7 +29,7 @@ def table(head, rows):
 SETUP = "https://wookkim1031.github.io/g1-setup/"
 RESULTS = [
     ("Stairs without a camera", "A policy trained from zero, with a perfect height map, passes the strict check on 17.9 cm stairs: 96 to 99 % going up, 66 to 85 % going down.", "It hops, and it fails on models of two real stairs.", '<a href="log.html">Log</a>'),
-    ("Steps with the depth camera", "V1-smooth crosses 12 of 13 test steps without a memory.", "Not yet on the real robot.", '<a href="depth.html">V0 to V7</a>'),
+    ("Steps with the depth camera", "V1-smooth crosses 12 of 13 test steps without a memory.", "On the real robot it often kept stepping after a stop.", '<a href="depth.html">V0 to V7</a>'),
     ("Stairs with the depth camera", "V8 finished 638 of 775 new stair walks after a long training (round 6,000, the chosen version). After the short training it was 517.", "Going up very deep steps (92 of 158), and the feet touch the steps. With penalties for this, walks up with a touch fell from 89 to 49 %, but going down is not solved.", '<a href="v8.html">V8</a>'),
     ("Memory", "The first V7 passed 93 of 104 walks with its memory and 73 with the memory erased.", "Three later trainings do not confirm it so far: 95 against 87 of 120 in the dark.", '<a href="v8.html">Memory tests</a>'),
     ("Sitting down, standing up", "80 of 184 new motions after 7 minutes of training, 12 before.", "The score does not check that the robot sits on the chair.", '<a href="v8.html">Sitting</a>'),
@@ -66,7 +66,7 @@ def build(page):
 <h2>Results</h2>
 {table(("Topic", "Result", "More"), [(a, f'{b}<br><span class="sub">Limit: {c}</span>', d) for a, b, c, d in RESULTS])}
 <div class="box"><b>On the real robot</b>
-<p>Two camera walkers were tried. V0 stood for 1.5 minutes and wobbled when it stopped after a short walk. V1 looked fine in simulation, but its motors buzzed and it could not stand. <b>No stair has been climbed on the real robot yet.</b></p></div>
+<p>Two camera walkers were tried first. V0 stood for 1.5 minutes and wobbled when it stopped after a short walk. V1 looked fine in simulation, but its motors buzzed and it could not stand. On 23 December V7, V1-smooth and V8 followed. V7 with memory stopped more calmly than V1-smooth, the same walker without memory. That is a first sign from few stops. V8 could not stand still in front of a low step and went down in the safety rope: <a href="robot.html">the runs</a>. <b>No stair has been climbed on the real robot yet.</b></p></div>
 <h2>The simulation</h2>
 <p>The robot practises in a simulator first, because a fall there costs nothing. About 4,000 copies of the robot train at the same time on one graphics card.</p>
 {LEARN}
@@ -85,6 +85,6 @@ def build(page):
 <li><b>Watch the videos, not only the score.</b> One early policy passed the check but hopped up the stairs.</li>
 <li><b>Going down needs a memory most.</b> The place where the foot lands is out of the picture at that moment.</li></ul>
 <h2>Next</h2>
-<p>Fix the foot touches going down and test the trained memory on stairs going down. After that comes the real robot.</p>
+<p>Teach the walker to stand still for a long time, then fix the foot touches going down and test the trained memory. After that the real robot again.</p>
 <p>All details, including what failed: <a href="index.html">overview of all pages</a> and <a href="fulllog.html">full log</a>. How the tools are set up: <a href="{SETUP}">G1 setup notes</a>.</p>
 </div>""")
