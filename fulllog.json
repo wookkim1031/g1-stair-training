@@ -737,7 +737,7 @@
   },
   {
    "title": "Depth camera policy",
-   "dates": "16 to 20 December",
+   "dates": "16 to 23 December",
    "summary": "The depth camera policy went on the real robot twice. After the second try buzzed, it was retrained to move more smoothly. Adding a memory did not help until V7, and that result still has to be repeated.",
    "rows": [
     {
@@ -810,6 +810,30 @@
      "date": "12-20",
      "tried": "Steadier V7: limited push, gentler learning, three random starts",
      "result": "In training",
+     "outcome": "open"
+    },
+    {
+     "date": "12-21",
+     "tried": "V8: five short tests with penalties for touching steps and standing over the edge (200 rounds each)",
+     "result": "Hit + edge penalty: 692 of 775 walks finished, control 635. Hit penalty alone: fewer touches, more standing over the edge",
+     "outcome": "hit + edge chosen"
+    },
+    {
+     "date": "12-21",
+     "tried": "V8 memory, three trainings of 3,000 rounds (finished 21 and 22 December)",
+     "result": "Ground guess wrong by 7.6, about 8.4 and 8.5 cm. Walking test with memory on against erased not done yet",
+     "outcome": "open"
+    },
+    {
+     "date": "12-22",
+     "tried": "V8 with hit + edge penalty, 3,000 more rounds",
+     "result": "Walks up with a touch: 89 to 49 %. Down: 49 to 55 %. Finished: 697, 619 and 623 of 775 after 1,000, 2,000 and 3,000 rounds",
+     "outcome": "open"
+    },
+    {
+     "date": "12-23",
+     "tried": "Second stair teacher, 9,561 motions instead of 240",
+     "result": "1,190 of 1,190 new walks without failure (first teacher 1,188); older test 160 of 165 (first teacher 163)",
      "outcome": "open"
     }
    ]

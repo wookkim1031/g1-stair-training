@@ -50,17 +50,57 @@ TEAMS = svg(820, 110, "How the agent teams worked",
 
 def build(page):
     page("v8.html", "V8 on stairs and the memory", CSS + f"""<div class="dy">
-<p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 20 December 2026, update of 21 December</p>
+<p class="sub">Unitree G1 humanoid &middot; simulation only &middot; 20 December 2026, updates of 21 and 23 December</p>
 <h1>V8 on stairs, the memory, and first sitting tests</h1>
 <p>V8 is a new version of the <a href="depth.html">walking policy that sees with the head depth camera</a>. It learns stairs from a teacher. <b>Everything here is simulation.</b> The real robot is the judge, so no version is called "best".</p>
 <div class="box"><b>In one minute</b>
 <ol><li><b>V8 can walk stairs with the camera.</b> After a short training it finished 517 of 775 new stair walks. <b>After the long training: 629 to 680</b>, see <a href="#long">the update of 21 December</a>.</li>
+<li><b>New on 23 December:</b> with penalties for touching the steps, walks up with a touch fell from 89 % to 49 %. Going down is not solved. See <a href="#feet">the update of 23 December</a>.</li>
 <li><b>V8 is often not stuck, but late.</b> Most missed walks up are on very deep steps, where the test ends while the robot is still climbing.</li>
 <li><b>The memory is needed most for going down.</b> There the landing place is never in the picture when the foot lands. The robot must remember about 2 seconds.</li>
 <li><b>The memory has not proven a benefit in three new trainings.</b> In the dark: 95 of 120 walks with it, 87 of 120 with it erased. That is too close to decide.</li>
 <li><b>A fault in the memory training was found.</b> Half of the practice starts with an empty memory. The fix is built in for the next training. Its effect on walking is not known yet.</li>
 <li><b>Sitting works a little after 7 minutes of training:</b> 80 of 184 new motions, against 12 before.</li></ol></div>
 {video("v8_stairs", "V8 on new stairs after the short training. Green: the lesson. White: the robot. Small picture: what the depth camera sees.")}
+<h2 id="feet">Update of 23 December: keeping the feet off the steps</h2>
+<p>V8 touches the steps with its feet, and so does its teacher. So V8 was trained further from round 6,000 with two penalties: one when a leg <b>hits</b> a step, one when a foot stands too far over the <b>edge</b>. First five short tests, then the chosen mix for 3,000 more rounds.</p>
+<div class="wide"><table><tr><th>Version</th><th class="n">Finished, of 775</th><th class="n">Falls or lost</th><th class="n">Touches a step, up</th><th class="n">Touches a step, down</th><th class="n">Foot far over the edge, down</th></tr>
+<tr><td>Round 6,000, before</td><td class="n">637</td><td class="n">8</td><td class="n">89 %</td><td class="n">49 %</td><td class="n">not measured</td></tr>
+<tr><td colspan="6"><i>Short tests, 200 more rounds</i></td></tr>
+<tr><td>No penalty (control)</td><td class="n">635</td><td class="n">12</td><td class="n">89 %</td><td class="n">47 %</td><td class="n">4 %</td></tr>
+<tr><td>Hit penalty</td><td class="n">617</td><td class="n">23</td><td class="n">70 %</td><td class="n">12 %</td><td class="n">8 %</td></tr>
+<tr><td>Hit penalty, 3 times stronger</td><td class="n">560</td><td class="n">30</td><td class="n">64 %</td><td class="n">17 %</td><td class="n">15 %</td></tr>
+<tr><td>Hit + edge penalty</td><td class="n">692</td><td class="n">18</td><td class="n">89 %</td><td class="n">25 %</td><td class="n">6 %</td></tr>
+<tr><td>Hit + edge, legs copy the teacher less</td><td class="n">530</td><td class="n">10</td><td class="n">71 %</td><td class="n">40 %</td><td class="n">2 %</td></tr>
+<tr><td colspan="6"><i>Long training with hit + edge penalty</i></td></tr>
+<tr><td>1,000 more rounds</td><td class="n">697</td><td class="n">11</td><td class="n">59 %</td><td class="n">38 %</td><td class="n">3 %</td></tr>
+<tr><td>2,000 more rounds</td><td class="n">619</td><td class="n">17</td><td class="n">64 %</td><td class="n">25 %</td><td class="n">4 %</td></tr>
+<tr><td>3,000 more rounds</td><td class="n">623</td><td class="n">6</td><td class="n">49 %</td><td class="n">55 %</td><td class="n">1 %</td></tr></table></div>
+<ul><li><b>Going up got cleaner:</b> walks with a touch fell from 89 % to 49 %.</li>
+<li><b>Going down is not solved.</b> Touches fell to 25 % and then came back to 55 %.</li>
+<li><b>A hit penalty alone moves the problem.</b> The robot touches less, but stands further over the edge.</li>
+<li><b>More rounds did not mean more finished walks:</b> 697, then 619 and 623. This is one training, so the difference can be luck.</li>
+<li><b>In the five example walks the old version still finishes more:</b> 4, against 2 and 2.</li></ul>
+{video("v8_edge", "The same five walks. From left: the teacher, round 6,000, then 1,000 and 3,000 more rounds with both penalties. Green: the lesson.")}
+<details><summary>Technical details: touches and edges</summary>
+<ul><li><b>Touches a step:</b> share of walks (321 up, 454 down) in which shin, ankle, heel or toe comes within 3 mm of the front or edge of a step, or goes into it. Measured with the real shape of the leg. The teacher does it in 96 % of the walks up.</li>
+<li><b>Foot far over the edge:</b> share of the standing time on a step with more than a third of the sole in the air.</li>
+<li><b>Going up</b>, the foot stands far over the edge 3 to 5 % of the time in the long training.</li>
+<li>Round 6,000 was tested again here, so its numbers differ a little from the table of 21 December (637 against 638 finished).</li>
+<li>Penalty weights: hit 1, edge 3.</li></ul></details>
+<h3>The memory of V8 is now trained</h3>
+<p>The memory guesses the height of the ground around the robot. Three trainings of 3,000 rounds are done:</p>
+<div class="wide"><table><tr><th>Walker below the memory</th><th class="n">Random start</th><th class="n">Error of the ground guess</th></tr>
+<tr><td>Round 3,000</td><td class="n">1</td><td class="n">7.6 cm</td></tr>
+<tr><td>Round 3,000</td><td class="n">2</td><td class="n">about 8.4 cm</td></tr>
+<tr><td>Round 5,000</td><td class="n">1</td><td class="n">8.5 cm</td></tr></table></div>
+<p>After 30 rounds it was 17.5 cm, and guessing "flat ground" gives 26.1 cm. <b>This shows that the memory learns the ground. It does not show yet that the robot walks better with it.</b> That test, memory on against memory erased, is still open. Two more memories are training on the new walkers with both penalties.</p>
+<h3>A second stair teacher</h3>
+<p>The first teacher learned from 240 motions. The second one learned from 9,561 motions on 2,827 staircases, without sideways or backwards walking, in 12.5 hours on one GPU.</p>
+<div class="wide"><table><tr><th>Unseen walks</th><th class="n">First teacher</th><th class="n">Second teacher</th></tr>
+<tr><td>New stairs (1,190 walks)</td><td class="n">1,188</td><td class="n">1,190</td></tr>
+<tr><td>Older test (165 walks, half of them up, turn and down)</td><td class="n">163</td><td class="n">160</td></tr></table></div>
+<p>Both nearly solve clean stairs, so 40 times more motions brought little. On the older test the second teacher is a bit worse, probably because its lessons contain only 3 walks that go up, turn and come down. Both teachers need a perfect map and the planned motion, so they cannot run on the robot.</p>
 <h2 id="long">Update of 21 December: the long training</h2>
 <p>V8 was trained for 6,000 rounds. Four versions walked the same 775 new stair walks.</p>
 <div class="wide"><table><tr><th>Round</th><th class="n">Finished</th><th class="n">Falls</th><th class="n">Down (454)</th><th class="n">Up, normal steps (163)</th><th class="n">Up, deep steps (158)</th><th class="n">Body pose, error</th></tr>
@@ -124,7 +164,7 @@ def build(page):
 <tr><td>Normal</td><td>68</td><td>71 / 65</td><td>66 / 75</td><td>73 / 72</td></tr>
 <tr><td>With robot-like errors</td><td>48</td><td>40 / 45</td><td>42 / 38</td><td>45 / 50</td></tr>
 <tr><td>Camera dark</td><td>50</td><td>48 / 48</td><td>49 / 57</td><td>66 / 55</td></tr></table></div>
-<p>V8's own memory has only run for 30 rounds, as a program check. Its ground map was wrong by 17.5 cm (root mean square). Guessing "flat ground" gives 26.1 cm.</p></details>
+<p>V8's own memory is trained since 21 December, see <a href="#feet">the update of 23 December</a>. Its walking test is still open.</p></details>
 <h2>Sitting down and standing up</h2>
 {pic("sitting", "80 passed, 80 stayed up but missed the place, 23 fell", "This policy still sees the planned motion and has no camera.")}
 {video("sitting", "Two new chairs, both passed.")}
@@ -161,5 +201,5 @@ def build(page):
 <li>The tests of the two teams used small samples and a simple stand-in simulation.</li>
 <li>One training run per variant. Small differences can be luck.</li></ul>
 <h2>Next</h2>
-<p>Teach V8 to keep its feet off the step edges. Train its memory, with the fix for the empty start. Then run the memory exam, mainly on stairs going down.</p>
+<p>Fix the touches going down. Test the trained memories, on against erased, mainly on stairs going down. Then the real robot.</p>
 </div>""")
