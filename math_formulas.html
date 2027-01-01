@@ -1,0 +1,177 @@
+<h3>The formulas</h3>
+<p>The robot at moment $t$ is a list of 68 numbers:</p>
+$$\S{s_t} = [\,z,\;g,\;v,\;\omega,\;q,\;\dot{q}\,]$$
+<p>The network $\N{f_\omega}$ gets this list and says how all speeds change. These are 35 numbers:</p>
+$$\N{[\,\Delta v,\;\Delta\omega,\;\Delta\dot{q}\,]} = \N{f_\omega}\left(\S{\hat{s}_t},\;\A{a_t},\;\xi,\;\G{\phi_t}\right)$$
+<p>Then mechanics, without any learning. First the joints:</p>
+$$\S{\dot{q}_{t+1}} = \S{\dot{q}_t} + \N{\Delta\dot{q}_t}$$
+$$\S{q_{t+1}} = \S{q_t} + \left(\S{\dot{q}_t} + c\,\N{\Delta\dot{q}_t}\right)\Delta t$$
+<p>The same for the whole body. $R_t$ turns directions of the robot into directions of the room:</p>
+$$\S{p_{t+1}} = \S{p_t} + R_t\left(\S{v_t} + c\,\N{\Delta v_t}\right)\Delta t$$
+<p>The walker's action is not a force. It is a target angle for each joint. A motor then pulls like a spring $K_p$ with a brake $K_d$:</p>
+$$q^{\text{target}} = q^{\text{stand}} + \kappa\,\A{a_t} \quad \text{motor force} = K_p\,(q^{\text{target}} - \S{q}) - K_d\,\S{\dot{q}}$$
+<table class="sy"><tr><th>Sign</th><th>Meaning</th><th>Numbers</th></tr>
+<tr><td>$z,\;g$</td><td>height of the hips; where "down" is, seen from the robot (this is its tilt)</td><td>1 + 3</td></tr>
+<tr><td>$v,\;\omega$</td><td>speed and turning speed of the hips</td><td>3 + 3</td></tr>
+<tr><td>$q,\;\dot{q}$</td><td>joint angles and joint speeds. A dot means: speed of</td><td>29 + 29</td></tr>
+<tr><td>$\xi$</td><td>hidden facts: friction, small joint errors, where the weight sits</td><td></td></tr>
+<tr><td>$\Delta t$</td><td>length of one moment</td><td>0.02 s</td></tr>
+<tr><td>$c$</td><td>see below</td><td>0.625</td></tr>
+<tr><td>$\kappa$</td><td>how many radians one unit of action means</td><td>per joint</td></tr></table>
+<div class="num"><b>Where does c come from?</b><p>The simulator cuts one moment into $n = 4$ smaller pieces. The speed grows by a quarter of Δ in each piece. So the average extra speed is</p>
+$$c = \frac{1}{4}\left(\frac{1}{4} + \frac{2}{4} + \frac{3}{4} + \frac{4}{4}\right) = \frac{n+1}{2n} = \frac{5}{8} = 0.625$$</div>
+<div class="num"><b>With numbers</b><p>Knee at 0.50 rad, speed 1.00 rad/s. The network says Δ = 0.40.</p>
+$$\S{\dot{q}_{t+1}} = 1.00 + \N{0.40} = 1.40$$
+$$\S{q_{t+1}} = 0.50 + (1.00 + 0.625 \cdot \N{0.40}) \cdot 0.02 = 0.525$$</div>
+=====
+<h3>The formulas</h3>
+<p>First, where is each point $p$? This follows from the joint angles alone (forward kinematics):</p>
+$$x_p = \S{p_t} + R_t\;\text{FK}_p(\S{q_t})$$
+<p>Then the distance $d_p$ to the nearest surface. It is negative inside a step. It becomes a number between −1 and 1:</p>
+$$\G{c_p} = \clip\left(\frac{d_p}{\rho},\,-1,\,1\right)$$
+<p>The direction $n_p$ of that surface is turned into the robot's view and fades out with distance:</p>
+$$\G{\phi_p} = \left[\,\G{c_p},\;\;\clip(1-\G{c_p},\,0,\,1)\;R_t^\top n_p\right]$$
+<table class="sy"><tr><th>Sign</th><th>Meaning</th><th>Numbers</th></tr>
+<tr><td>$\rho$</td><td>how far the points can feel</td><td>0.25 m</td></tr>
+<tr><td>$n_p$</td><td>arrow of length 1, standing straight on the surface</td><td>3</td></tr>
+<tr><td>$R_t^\top$</td><td>turns a direction of the room into a direction of the robot</td><td></td></tr>
+<tr><td>$\clip(x,a,b)$</td><td>x, but never below a and never above b</td><td></td></tr>
+<tr><td>$\G{\phi}$</td><td>all points together</td><td>48 · 4 = 192</td></tr></table>
+<div class="num"><b>With numbers</b><p>A point is 10 cm above a flat step. The surface points straight up: (0, 0, 1). The robot stands upright.</p>
+$$\G{c_p} = \frac{0.10}{0.25} = 0.4 \quad 1 - 0.4 = 0.6 \quad \G{\phi_p} = [\,0.4,\;0,\;0,\;0.6\,]$$</div>
+<p><b>Why this matters:</b> if the leg moves a little, $\G{\phi}$ changes a little. So we can later calculate in which direction the leg should move. A plain yes or no for "touching" would not allow that.</p>
+=====
+<h3>The formulas</h3>
+<p>Start from a real moment and let the network continue alone. $F$ is everything from part 1: the network plus the mechanics.</p>
+$$\N{\hat{s}_{t}} = \S{s_t} \quad \N{\hat{s}_{t+k+1}} = F\left(\N{\hat{s}_{t+k}},\;\A{a_{t+k}}\right) \quad k = 0,\dots,7$$
+<p>Compare with what really happened. $K = 8$ moments, $D$ numbers per moment:</p>
+$$L(\N{\omega}) = \frac{1}{K D}\sum_{k=1}^{K}\sum_{i=1}^{D}\frac{\left(\N{\hat{s}_{t+k}^{i}} - \S{s_{t+k}^{i}}\right)^2}{\sigma_i^2}$$
+<p>Then change all weights $\N{\omega}$ of the network a little in the direction that makes $L$ smaller:</p>
+$$\N{\omega} \leftarrow \N{\omega} - \eta\,\nabla_\omega L$$
+<table class="sy"><tr><th>Sign</th><th>Meaning</th><th>Numbers</th></tr>
+<tr><td>$\sigma$</td><td>error that still counts as small: hip position, hip direction, joint angle, joint speed</td><td>0.01 m, 0.02, 0.1 rad, 3.14 rad/s</td></tr>
+<tr><td>$\nabla_\omega L$</td><td>gradient: for each weight, how much L grows if the weight grows</td><td></td></tr>
+<tr><td>$\eta$</td><td>size of a learning step</td><td>0.0002</td></tr></table>
+<p class="sub">In the training code the plain step above is replaced by two improved versions of it, called Adam and Muon. L is averaged over 2,048 examples at a time.</p>
+<div class="num"><b>With numbers</b><p>The hips are wrong by 2 cm and one knee by 0.05 rad. Each is measured against its own σ:</p>
+$$\left(\frac{0.02}{0.01}\right)^2 = 4 \quad \left(\frac{0.05}{0.1}\right)^2 = 0.25 \quad L = \frac{4 + 0.25}{2} = 2.125$$
+<p>So the hip error counts 16 times more than the knee error.</p></div>
+=====
+<h3>The formulas</h3>
+<p>The walker is a network $\A{\pi_\theta}$. It looks and acts, the imagined world answers, and points $r$ come in:</p>
+$$\A{a_t} = \A{\pi_\theta}(\S{\hat{s}_t}) \quad \S{\hat{s}_{t+1}} = F(\S{\hat{s}_t},\,\A{a_t}) \quad J = \sum_{t=0}^{H-1} r(\S{\hat{s}_{t+1}},\,\A{a_t})$$
+<p>We want to know: how does $J$ change if we change one action? An action changes the next moment, and through it <b>all later moments</b>. So we start at the end and go backwards. $\lambda_t$ says how much all later points change if the robot were a little different at moment $t$:</p>
+$$\frac{d J}{d \A{a_t}} = \frac{\partial r}{\partial \A{a_t}} + \lambda_{t+1}\,\frac{\partial F}{\partial \A{a_t}}$$
+$$\lambda_t = \frac{\partial r}{\partial \S{\hat{s}_t}} + \lambda_{t+1}\,\frac{\partial F}{\partial \S{\hat{s}_t}} + \frac{d J}{d \A{a_t}}\,\frac{\partial \A{\pi_\theta}}{\partial \S{\hat{s}_t}}$$
+<p>In the second line, $\partial r/\partial \S{\hat{s}_t}$ means the points for arriving at $\S{\hat{s}_t}$. The three parts are: the points now, the points later through the world, and the points through what the walker does next. At the end, all moments together tell the network how to change its weights $\theta$:</p>
+$$\nabla_\theta J = \sum_{t=0}^{H-1}\frac{d J}{d \A{a_t}}\,\frac{\partial \A{\pi_\theta}(\S{\hat{s}_t})}{\partial \theta} \quad \theta \leftarrow \theta + \eta\,\nabla_\theta J$$
+<p>This is called <b>backpropagation through time</b>. The plus sign means: uphill, to more points.</p>
+<table class="sy"><tr><th>Sign</th><th>Meaning</th><th>Numbers</th></tr>
+<tr><td>$H$</td><td>how many moments are imagined</td><td>32 (0.64 s)</td></tr>
+<tr><td>$\partial F / \partial a$</td><td>how the next moment changes if the action changes a little. Comes from the network of part 1</td><td></td></tr>
+<tr><td>$\partial r / \partial s$</td><td>how the points change if the robot moves a little. The blue arrows in the picture</td><td></td></tr>
+<tr><td>$\theta$</td><td>all weights of the walker</td><td></td></tr></table>
+<div class="num"><b>With numbers, by hand</b><p>A foot at height 0. Two moments. Each push adds to the height: $x_1 = a_0$ and $x_2 = a_0 + a_1$. We want the heights 1 and 2. Points: $r = -(x - \text{goal})^2$. We start with $a_0 = a_1 = 0.5$.</p>
+$$x_1 = 0.5 \quad x_2 = 1.0 \quad J = -(0.5-1)^2 - (1-2)^2 = -1.25$$
+<p>Go backwards. The derivative of $-(x-\text{goal})^2$ is $-2(x-\text{goal})$:</p>
+$$\lambda_2 = -2(1-2) = 2 \quad \frac{dJ}{d\A{a_1}} = \lambda_2 = 2$$
+$$\lambda_1 = -2(0.5-1) + \lambda_2 = 1 + 2 = 3 \quad \frac{dJ}{d\A{a_0}} = \lambda_1 = 3$$
+<p>The first push gets the bigger number, because it helps twice. One step with $\eta = 0.1$:</p>
+$$\A{a_0} = 0.5 + 0.1\cdot 3 = 0.8 \quad \A{a_1} = 0.5 + 0.1\cdot 2 = 0.7$$
+$$x_1 = 0.8 \quad x_2 = 1.5 \quad J = -0.04 - 0.25 = -0.29$$
+<p>From −1.25 to −0.29 in one step, without a single random try.</p></div>
+<p><b>The usual way (PPO)</b> has no $\partial F$. It tries actions with noise and makes the good ones more likely:</p>
+$$\nabla_\theta J \approx \text{average of}\;\;\nabla_\theta \log \A{\pi_\theta}(\A{a_t}\,|\,\S{s_t})\cdot A_t$$
+<p>$A_t$ says whether a try was better than expected. This works too, but the answer is noisy, so many more tries are needed.</p>
+=====
+<h3>The formulas</h3>
+<p>How close is the robot to falling? Three errors are divided by their limits, and the worst one counts:</p>
+$$\R{e_t} = \max\left(\frac{\text{height error}}{0.25\,\text{m}},\;\frac{\text{tilt error}}{0.8},\;\frac{\text{distance}}{1\,\text{m}}\right)$$
+<p>In the simulator, $e > 1$ simply ends the try. But a hard yes or no has no slope to learn from. So it becomes a soft chance of falling, and $S$ is the chance that it has not happened so far:</p>
+$$\R{p_t} = \frac{1}{1 + \exp\left(-\frac{\R{e_t} - 1}{0.05}\right)} \quad \S{S_t} = \prod_{k=0}^{t-1}(1 - \R{p_k})$$
+<p>With this, the goal of part 4 becomes the real one:</p>
+$$J(\theta) = \sum_{t=0}^{H-1}\gamma^t\,\S{S_t}\,r_t \;+\; \gamma^H\,\S{S_H}\,\N{V_\psi}(\S{\hat{s}_H})$$
+<table class="sy"><tr><th>Sign</th><th>Meaning</th><th>Numbers</th></tr>
+<tr><td>tilt error</td><td>difference in the downward part of g. 0 = same tilt, 1 = upright against lying flat</td><td></td></tr>
+<tr><td>$\gamma$</td><td>later points count less</td><td>0.99</td></tr>
+<tr><td>$\N{V_\psi}$</td><td>the critic: a network that guesses all points still to come</td><td></td></tr></table>
+<h3>How the critic learns</h3>
+<p>$\delta_t$ is its surprise: what really came, minus what it expected. $A_t$ adds up the later surprises too. $G_t$ is the better guess it should have made:</p>
+$$\delta_t = r_t + (1-\R{p_t})\,\gamma\,\N{V}(\S{\hat{s}_{t+1}}) - \N{V}(\S{\hat{s}_t})$$
+$$A_t = \delta_t + (1-\R{p_t})\,\gamma\,\lambda\,A_{t+1} \quad G_t = A_t + \N{V}(\S{\hat{s}_t})$$
+$$L(\psi) = \text{average of}\;\left(G_t - \N{V_\psi}(\S{\hat{s}_t})\right)^2$$
+<p class="sub">Here λ = 0.95 is a fixed number, not the λ<sub>t</sub> of part 4. Papers use the same letter for both.</p>
+<div class="num"><b>With numbers</b><p>The robot is at 90 % of its limit for 5 moments:</p>
+$$\R{p} = \frac{1}{1+\exp(2)} = 0.119 \quad \S{S_5} = (1 - 0.119)^5 = 0.53$$
+<p>So after only 0.1 s it counts as standing with 53 %. At 70 % of the limit, p is 0.0025 and S stays at 0.99. The picture above shows this cliff.</p>
+<p>The critic expected 5.0 points for the future. The robot got 0.08, and the critic now expects 5.1, with no danger of falling:</p>
+$$\delta = 0.08 + 0.99 \cdot 5.1 - 5.0 = 0.129$$<p>Better than expected.</p></div>
+=====
+<h3>The formulas</h3>
+<p>Six comparisons with the example walk, each a hill, minus two costs:</p>
+$$r_t = \Delta t\left[\;\sum_{i=1}^{6} w_i\,\exp\left(-\frac{\R{e_i}^2}{\sigma_i^2}\right) - \lambda_a\,\norm\A{a_t}-\A{a_{t-1}}\norm^2 - 2\sum_{j=1}^{29}\text{over}_j\right]$$
+<table class="sy"><tr><th>Error $e_i$</th><th>Weight $w_i$</th><th>Width $\sigma_i$</th></tr>
+<tr><td>hips: position</td><td>0.5</td><td>0.3 m</td></tr><tr><td>hips: direction</td><td>0.5</td><td>0.4 rad (23°)</td></tr>
+<tr><td>body parts: position</td><td>1</td><td>0.3 m</td></tr><tr><td>body parts: direction</td><td>1</td><td>0.4 rad</td></tr>
+<tr><td>body parts: speed</td><td>1</td><td>1 m/s</td></tr><tr><td>body parts: turning speed</td><td>1</td><td>3.14 rad/s</td></tr></table>
+<p>For the body parts, $e^2$ is the average of the squared errors over all parts. $\norm a \norm^2$ means: square every number in the list and add them up. So a sudden change of the action is expensive. over<sub>j</sub> is how far joint j is beyond its soft limit. $\lambda_a$ is 0.1 in the original. In some of our trainings it is 1.0, for calmer movement.</p>
+<div class="num"><b>With numbers</b><p>All body parts are off by 12 cm and turned by 15° (0.262 rad):</p>
+$$\exp\left(-\frac{0.12^2}{0.3^2}\right) = \exp(-0.16) = 0.85 \quad \exp\left(-\frac{0.262^2}{0.4^2}\right) = \exp(-0.43) = 0.65$$
+<p>The most possible in one moment is $0.02 \cdot (0.5+0.5+1+1+1+1) = 0.1$. With $\gamma = 0.99$ the whole future can be worth at most $0.1/(1-0.99) = 10$. The critic is capped at this number.</p></div>
+<p><b>Why a hill and not a straight line?</b> The slope of the hill is $-\frac{2e}{\sigma^2}\exp(-e^2/\sigma^2)$. It is zero at the top, steep in the middle, and almost zero far away. So a robot that is completely lost feels no pull back. This is why part 5 stops it early.</p>
+=====
+<h3>The formulas</h3>
+<p>Two readers $E$ and one body network $D$. $h_t$ is what the robot felt in the last 10 moments:</p>
+$$\S{z^{\text{example}}} = \tanh\left(E^m(\S{\text{example walk}},\,h_t)\right)$$
+$$\G{z^{\text{camera}}} = \tanh\left(E^v(\G{I_t},\,\text{command},\,h_t)\right)$$
+$$\A{a_t} = D(z,\;h_t)$$
+<p>tanh presses every number between −1 and 1. Then the camera side is pulled to the example side:</p>
+$$L_{\text{align}} = \frac{\beta}{d}\sum_{i=1}^{d}\left(\G{z_i^{\text{camera}}} - \sg(\S{z_i^{\text{example}}})\right)^2$$
+<p>The walker as a whole makes this as small as possible. So the camera side learns from both: from its own points and from copying.</p>
+$$L(\theta) = -J(\theta) + L_{\text{align}}$$
+<table class="sy"><tr><th>Sign</th><th>Meaning</th><th>Numbers</th></tr>
+<tr><td>$\G{I_t}$</td><td>depth picture: each pixel is a distance</td><td>58 × 87</td></tr>
+<tr><td>$d$</td><td>length of the shared language</td><td>32</td></tr>
+<tr><td>$\beta$</td><td>how strong the pull is</td><td>0.1</td></tr>
+<tr><td>$\sg$</td><td>stop gradient: treat this as a fixed number. So only the camera side moves, never the teacher</td><td></td></tr></table>
+<p>The depth picture is also treated as fixed. Going backwards, we do not ask how the picture would change if the robot moved. That would be very expensive to calculate.</p>
+<div class="num"><b>With numbers</b><p>A language with only 3 numbers. Example side (0.8, −0.2, 0.5), camera side (0.6, 0.1, 0.5):</p>
+$$L_{\text{align}} = \frac{0.1}{3}\left((-0.2)^2 + 0.3^2 + 0^2\right) = \frac{0.1 \cdot 0.13}{3} = 0.0043$$</div>
+=====
+<h3>The formulas</h3>
+<p>The angle of the foot comes from two heights, the tip $z_{\text{toe}}$ and the heel $z_{\text{heel}}$, and the foot length $\ell$:</p>
+$$\alpha = \arcsin\left(\frac{z_{\text{toe}} - z_{\text{heel}}}{\ell}\right)$$
+<p>How bent is it, from 0 to 1?</p>
+$$\R{b(\alpha)} = \min\left(1,\;\frac{\max(0,\,-\alpha - 5) + \max(0,\,\alpha - 20)}{30}\right) \quad \alpha\;\text{in degrees}$$
+<p>It only costs when the foot works. $g$ is 1 while the foot carries weight or lands, and 0 in the air. It falls to 0 when the heel rises and the other foot already carries:</p>
+$$\text{cost} = w_{\text{flat}}\;\Delta t\sum_{\text{feet}} g_f\;\R{b(\alpha_f)}$$
+<p>This cost is subtracted from the points $r_t$ of part 6. So the backward calculation of part 4 also learns from it.</p>
+<div class="num"><b>With numbers</b><p>The foot is 20 cm long and the toe is 7.5 cm lower than the heel:</p>
+$$\alpha = \arcsin\left(\frac{-0.075}{0.20}\right) = -22° \quad \R{b} = \frac{22 - 5}{30} = 0.57$$
+<p>With $w_{\text{flat}} = 1$ this costs 0.57 · 0.02 = 0.011 points per moment. The most one can earn per moment is 0.1. The rule is small on purpose: in earlier tests a strong rule made the robot stop climbing.</p></div>
+=====
+<h3>The formulas</h3>
+<p>For each of the $N$ points of the sole, $u_i$ is how far it lies outside the step, seen from above. Points on the step have $u_i \le 0$:</p>
+$$\R{o_i} = \clip\left(\frac{u_i}{0.03\,\text{m}},\,0,\,1\right)$$
+$$\text{cost} = w_{\text{edge}}\;\Delta t\;\max\left(0,\,1 - \frac{\text{foot speed}}{0.5\,\text{m/s}}\right)\frac{1}{N}\sum_{i=1}^{N}\R{o_i}$$
+<p>The part with the speed means: only a foot that stands still pays the full price. A foot that swings past an edge at 0.5 m/s or faster pays nothing. The weight $w_{\text{edge}}$ is 3.</p>
+<div class="num"><b>With numbers</b><p>Four points, outside by 0, 1.5, 3 and 6 cm. The foot stands still:</p>
+$$\R{o} = (0,\;0.5,\;1,\;1) \quad \frac{0 + 0.5 + 1 + 1}{4} = 0.625 \quad \text{cost} = 3 \cdot 0.02 \cdot 0.625 = 0.0375$$</div>
+<p><b>Why not simply count the points in the air?</b> A count jumps from one number to the next and has no slope. The 3 cm ramp gives a slope, so the walker can calculate in which direction the foot should move.</p>
+=====
+<h3>The formulas</h3>
+<p>Each robot $n$ gets its own hidden error $b$ for each joint $j$, different from robot to robot:</p>
+$$-b_j^{\text{max}} \le \R{b_j^{(n)}} \le b_j^{\text{max}}$$
+<p>It acts twice. The robot feels a wrong angle, and its motors also go to a wrong place:</p>
+$$q^{\text{felt}} = \S{q} + \R{b} \quad q^{\text{target, real}} = q^{\text{target}} - \R{b}$$
+<p>What does this do to the foot? For small errors, the Jacobian $M$ answers (books write J, but J is already our sum of points): a table that says how far the foot moves for a small turn of each joint.</p>
+$$\Delta x_{\text{foot}} \approx \frac{\partial\,\text{FK}}{\partial q}\;\R{b} = M(q)\,\R{b}$$
+<p>The walker should be good on average over all errors, not only for the perfect robot. $E$ means average:</p>
+$$\max_{\theta}\;\;E_{\R{b}}\left[\,J(\theta,\,\R{b})\,\right]$$
+<table class="sy"><tr><th>Sign</th><th>Meaning</th><th>Numbers</th></tr>
+<tr><td>$b^{\text{max}}$ ankle, up and down</td><td>measured on the real robot</td><td>5° (0.087 rad)</td></tr>
+<tr><td>$b^{\text{max}}$ ankle, sideways</td><td>measured on the real robot</td><td>4° (0.070 rad)</td></tr>
+<tr><td>$b^{\text{max}}$ other joints</td><td>measured on the real robot</td><td>1.5° (0.026 rad)</td></tr></table>
+<div class="num"><b>With numbers</b><p>A straight leg of 0.6 m and a hip error of 1.5°:</p>
+$$\Delta x \approx 0.6\,\text{m} \cdot 0.026 = 0.016\,\text{m} = 1.6\,\text{cm}$$
+<p>One small error in the hip moves the foot by 1.6 cm. On a step, this can decide between standing on it and hitting its front.</p></div>
