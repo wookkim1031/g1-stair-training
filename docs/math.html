@@ -1,0 +1,215 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G1 stair training: the maths in pictures</title>
+<style>
+:root{--bg:#fff;--fg:#1c1e21;--mut:#5c6370;--line:#d9dce1;--a:#257de0;--b:#f47230;--c:#00b894;--card:#f6f7f9;--bad:#b42318;--ok:#18794e}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e6e8eb;--mut:#9aa3af;--line:#30343b;--a:#338ced;--b:#e76624;--c:#00a888;--card:#1c1f25;--bad:#ff8a80;--ok:#5fd39a}}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;max-width:860px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:1.7rem;line-height:1.25;margin:.2em 0} h2{font-size:1.25rem;margin-top:2.2em;border-top:1px solid var(--line);padding-top:1.1em} h3{font-size:1.02rem;margin-top:1.5em}
+.sub{color:var(--mut)} table{border-collapse:collapse;width:100%;margin:.8em 0;font-size:.93rem} th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:1em 0}
+figure{margin:1.2em 0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 10px 6px} figcaption{color:var(--mut);font-size:.88rem;padding:4px 6px}
+svg{width:100%;height:auto;display:block} .grid{stroke:var(--line);stroke-width:1} .ax{fill:var(--mut);font-size:11.5px} .val{fill:var(--fg);font-size:11px}
+.s0{fill:var(--a)} .s1{fill:var(--b)} .s2{fill:var(--c)} .ln{stroke:var(--fg);stroke-width:2;fill:none} .lnm{stroke:var(--mut);stroke-width:1.5;fill:none} .st{stroke:var(--line);stroke-width:2} .fa{fill:var(--a)} .fb{fill:var(--b)} .sa{stroke:var(--a);stroke-width:3;fill:none} .sb{stroke:var(--b);stroke-width:3;fill:none} .tt{fill:var(--fg);font-size:13px;font-weight:600} .tx{fill:var(--fg);font-size:12px} .bad{color:var(--bad);font-weight:600} .ok{color:var(--ok);font-weight:600} code{background:var(--card);padding:1px 5px;border-radius:4px;font-size:.9em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1em 0} .flow div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.9rem} .flow b{display:block;margin-bottom:3px}
+.nav{font-size:.9rem;margin:0 0 1.4em;padding-bottom:.7em;border-bottom:1px solid var(--line)} .ng{display:flex;gap:2px 14px;padding:2px 0} .ng span{color:var(--mut);flex:0 0 9.5em} .ng div{display:flex;flex-wrap:wrap;gap:2px 14px} .nav a{color:var(--a);text-decoration:none} .nav b{color:var(--fg)} @media(max-width:560px){.ng{flex-wrap:wrap} .ng span{flex-basis:100%;font-size:.82rem;margin-top:.3em}} a{color:var(--a)} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:1em 0} .cards a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-decoration:none;color:var(--fg)} .cards a b{display:block;color:var(--a);margin-bottom:3px} .src{font-size:.88rem;padding-left:1.2em} .src li{margin:.25em 0;overflow-wrap:anywhere} .bx{fill:var(--bg);stroke:var(--mut);stroke-width:1.5} .bxa{fill:var(--bg);stroke:var(--a);stroke-width:2.5} .ar{stroke:var(--mut);stroke-width:2;fill:none} .txs{fill:var(--fg);font-size:10.5px} .da{stroke:var(--b);stroke-width:2;fill:none;stroke-dasharray:5 4}</style></head><body><div class="nav"><div class="ng"><div><a href="index.html">Overview</a><a href="summary.html">Project in brief</a><a href="fulllog.html">Full log</a></div></div><div class="ng"><span>Stairs: results</span><div><a href="story.html">First two days</a><a href="sonic.html">Pretrained model</a><a href="scratch.html">From scratch</a><a href="log.html">Log 11-12 Dec</a><a href="search.html">Recipe search</a><a href="loop.html">Autoresearch loop</a><a href="grail.html">Motion data: GRAIL</a><a href="depth.html">Depth camera policy</a><a href="v8.html">V8 on stairs, memory</a><a href="robot.html">Real robot, 23 Dec</a><a href="robot-step.html">One step up, 26 Dec</a><a href="robot-stairs.html">Several steps, 27-31 Dec</a></div></div><div class="ng"><span>Stairs: method</span><div><a href="plan.html">Plan and decisions</a><b>The maths in pictures</b><a href="method.html">How results were judged</a><a href="techniques.html">Techniques: how and why</a></div></div><div class="ng"><span>Stairs: reading</span><div><a href="papers.html">Papers v1: stair methods</a><a href="papers2.html">Papers v2: commands</a><a href="papers3.html">Papers v3: fresh look</a></div></div><div class="ng"><span>Stairs: next</span><div><a href="next.html">What to train</a><a href="ideas.html">Ideas: agent team</a></div></div><div class="ng"><span>Brain and senses</span><div><a href="brain.html">Brain: architecture idea</a><a href="camera.html">Camera only: stair check</a><a href="selfview.html">Self view</a></div></div><div class="ng"><span>Speech and face</span><div><a href="speech.html">Speech</a><a href="face.html">Face recognition</a></div></div></div><style>
+:root{--state:#1f6fd0;--act:#d9560f;--ground:#0a7d5c;--net:#7a3fc4;--red:#c22f22}
+@media(prefers-color-scheme:dark){:root{--state:#5ea9ff;--act:#ff8a4c;--ground:#2fcf9f;--net:#b78bff;--red:#ff8a80}}
+.mx .k-s{color:var(--state)} .mx .k-a{color:var(--act)} .mx .k-g{color:var(--ground)} .mx .k-n{color:var(--net)} .mx .k-r{color:var(--red)}
+.mx .f{font:1.18rem/1.7 "STIX Two Text",Cambria,Georgia,serif;background:var(--card);border-left:3px solid var(--net);border-radius:0 8px 8px 0;padding:10px 16px;margin:1em 0;overflow-wrap:anywhere}
+.mx .f small{display:block;font:.86rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--mut)} .mx .f b{font-weight:600}
+.mx .w{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:1em 0} .mx .w svg{touch-action:pan-y} .mx .w svg text{font-size:13px;fill:var(--fg)} .mx .w svg text.q{fill:var(--mut);font-size:12.5px}
+.mx .ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:10px;font-size:.93rem} .mx label{display:flex;flex-direction:column;gap:2px;flex:1 1 210px} .mx input[type=range]{width:100%;accent-color:var(--net);height:26px}
+.mx button{font:inherit;font-size:.93rem;padding:8px 14px;border-radius:8px;border:1px solid var(--net);background:var(--bg);color:var(--fg);cursor:pointer} .mx button.p{background:#7a3fc4;color:#fff} .mx button:focus-visible{outline:3px solid var(--state);outline-offset:2px}
+.mx .say{font-size:.95rem;margin:.7em 0 0;min-height:1.5em} .mx .say b{font-variant-numeric:tabular-nums}
+.mx .loop{display:grid;grid-template-columns:1fr 1fr 1fr;gap:34px;margin:1em 0 0} .mx .loop>div{position:relative;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c0);border-radius:10px;padding:12px 14px;font-size:.92rem} .mx .loop img{display:block;height:118px;margin:0 auto 6px;max-width:100%;object-fit:contain} .mx .loop b{display:block;font-size:1rem}
+.mx .loop>div:not(:last-child)::after{content:"→";position:absolute;right:-28px;top:42%;font-size:1.5rem;color:var(--mut)} .mx .back{border:2px solid var(--mut);border-top:0;border-radius:0 0 12px 12px;height:22px;margin:0 16%;position:relative} .mx .back::before{content:"▲";position:absolute;left:-8px;top:-11px;font-size:.8rem;color:var(--mut)} .mx .backt{text-align:center;color:var(--mut);font-size:.9rem;margin:.3em 0 1em}
+.mx .keys{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.93rem;margin:.8em 0} .mx .keys i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mx .two{display:grid;grid-template-columns:1fr 1fr;gap:14px} .mx .ours{display:inline-block;font-size:.8rem;font-weight:600;border:1px solid var(--ground);color:var(--ground);border-radius:20px;padding:1px 10px;margin-left:6px;vertical-align:2px}
+@media(max-width:620px){.mx .loop{grid-template-columns:1fr} .mx .loop>div:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-32px} .mx .back{display:none} .mx .two{grid-template-columns:1fr}}
+</style>
+<div class="mx">
+<p class="sub">Unitree G1 humanoid &middot; the training method, explained &middot; 1 January 2027</p>
+<h1>The maths in pictures</h1>
+<p>The stair walker learns inside a <b>world that a neural network has learned to imagine</b>. This page shows each piece of the maths as a picture you can move. The formula comes after the picture, in the same colours.</p>
+<div class="keys"><span><i style="background:var(--state)"></i>where the robot is</span><span><i style="background:var(--act)"></i>what the walker does</span><span><i style="background:var(--ground)"></i>the ground</span><span><i style="background:var(--net)"></i>what a network learned</span></div>
+
+<h2>The whole thing in one picture</h2>
+<div class="loop">
+<div style="--c0:var(--state)"><img src="img/math/climb0.png" alt="Simulated robot in front of stairs"><b>1. Try</b>About 4,000 robots walk in the simulator. Everything that happens is written down.</div>
+<div style="--c0:var(--net)"><img src="img/math/climb1.png" alt="Simulated robot on the stairs" style="opacity:.55;filter:hue-rotate(40deg)"><b>2. Learn the world</b>A network learns from these notes: if the robot is here and does this, what happens next?</div>
+<div style="--c0:var(--act)"><img src="img/math/climb3.png" alt="Simulated robot at the top of the stairs"><b>3. Practise in the head</b>The walker practises inside the imagined world, 32 moments ahead, and improves.</div>
+</div><div class="back"></div><p class="backt">The better walker goes back into the simulator. This repeats thousands of times.</p>
+
+<h2>1. One moment to the next</h2>
+<p>Time is cut into moments, 50 per second. The network does not draw the next picture. It only says <b>how much the speed changes</b>. Simple mechanics does the rest. Here is one knee. Choose a change in speed and press the button.</p>
+<div class="w" id="w1"><div class="ctl"><label><span>Change in speed, said by the network: <b class="k-n" data-o="d"></b></span><input type="range" data-i="d" min="-60" max="60" value="30" step="5"></label><button class="p" data-b="one">Next moment</button><button data-b="ten">10 moments</button><button data-b="re">Start again</button></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><span class="k-s">new speed</span> = <span class="k-s">speed</span> + <b class="k-n">Δ</b><br><span class="k-s">new angle</span> = <span class="k-s">angle</span> + <span class="k-s">new speed</span> · 0.02 s
+<small>The real network does this for 35 numbers at once: 3 for moving, 3 for turning, 29 for the joints. In the paper's words: <i class="k-s">ŝ</i><sub>t+1</sub> = <i class="k-n">f</i>(<i class="k-s">ŝ</i><sub>t</sub>, <i class="k-a">a</i><sub>t</sub>, ξ, <i class="k-g">φ</i>). It gets the robot's state <i class="k-s">s</i>, the walker's action <i class="k-a">a</i>, hidden facts ξ such as friction, and the ground <i class="k-g">φ</i> (next picture). The hat on ŝ means: imagined.</small></div>
+<p><b>Why this way?</b> The leg can never jump or come apart, because angles only change through speed.</p>
+
+<h2>2. Feeling the stairs</h2>
+<p>The network must know where the ground is. So 48 points sit on the robot's body, and each one asks: how far is the nearest surface, and in which direction? Move the foot. Points closer than 25 cm turn green.</p>
+<div class="w" id="w2"><div class="ctl"><label><span>Foot forward</span><input type="range" data-i="x" min="0" max="100" value="36"></label><label><span>Foot up</span><input type="range" data-i="y" min="0" max="100" value="42"></label></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><i class="k-g">c</i> = distance / 25 cm, &nbsp;cut off at −1 and 1
+<small>1 = far away, 0 = touching, below 0 = inside the step. Each point also gives the direction of the surface (3 numbers), which fades out far away. So 48 points × 4 numbers = 192 numbers about the ground. These are calculated, not learned.</small></div>
+
+<h2>3. How the imagined world learns</h2>
+<p>The network imagines 8 moments in a row, each built on its own last guess. Then it is compared with what really happened in the simulator. The <span class="k-r">red lines</span> are its mistakes. Small mistakes grow, because every guess stands on the one before. Train it and watch them shrink.</p>
+<div class="w" id="w3"><div class="ctl"><label><span>How long the network has trained</span><input type="range" data-i="q" min="0" max="100" value="15"></label></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><i>Loss</i> = sum of ( <span class="k-n">imagined</span> − <span class="k-s">real</span> )² / <i>σ</i>²
+<small>Loss is the size of all mistakes together. Training makes it small. σ says which error still counts as small: 1 cm for the position, 0.1 rad (about 6°) for a joint. So centimetres and degrees can be added up fairly.</small></div>
+
+<h2>4. How the walker learns in this world</h2>
+<p>This is the heart of the method. The foot has to get over the step. In the imagined world we can <b>calculate backwards</b>. The <span class="k-s">blue arrows</span> say where the foot should be instead. From this we calculate how to change every <span class="k-a">push</span>, the orange bars below. The usual way has no such answer. It tries random pushes and keeps what went better. Press the button a few times.</p>
+<div class="w" id="w4"><div class="ctl"><button class="p" data-b="one">One learning step</button><button data-b="run">30 learning steps</button><button data-b="re">Start again</button></div><div class="two"><div><b>Calculate backwards</b><svg></svg></div><div><b>Random tries</b> <span class="sub">(16 per step)</span><svg></svg></div></div><p class="say" aria-live="polite"></p></div>
+<div class="f">change in <i>points</i> from a <span class="k-a">push</span> = &nbsp;change in <i>points</i> from the <span class="k-s">foot</span> &nbsp;×&nbsp; change in the <span class="k-s">foot</span> from the <span class="k-a">push</span>
+<small>This is the chain rule from school: ∂r/∂<i class="k-a">a</i> = ∂r/∂<i class="k-s">ŝ</i> · ∂<i class="k-s">ŝ</i>/∂<i class="k-a">a</i>. We can calculate the second part because the imagined world is a network. A normal simulator usually does not give us that, because feet hit the ground in sudden knocks.</small></div>
+
+<h2>5. Will it still be standing?</h2>
+<p>Points only count while the robot stands. So each later moment is multiplied by the <b>chance that it has not fallen yet</b>. Let the robot drift away from the example walk and see how the later bars die.</p>
+<div class="w" id="w5"><div class="ctl"><label><span>Error after 32 moments: <b data-o="e"></b> of the allowed limit</span><input type="range" data-i="e" min="0" max="160" value="70" step="5"></label></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><i>J</i> = sum over 32 moments of ( 0.99<sup>t</sup> · <b class="k-s">S</b><sub>t</sub> · points ) &nbsp;+&nbsp; 0.99<sup>32</sup> · <b class="k-s">S</b><sub>32</sub> · <b class="k-n">V</b>
+<small><b>S</b> = chance to be still standing. <b>0.99</b> = later points count a little less. <b>V</b> = the critic, a second network. It guesses all points that come after moment 32, so the walker does not only think 0.64 seconds ahead. The walker learns to make J as large as possible.</small></div>
+
+<h2>6. Where the points come from</h2>
+<p>An example walk shows the robot what to do. The closer it stays, the more points it gets. The hill shape means: very close is best, and far away it makes little difference how far.</p>
+<div class="w" id="w6"><div class="ctl"><label><span>Body parts are off by <b data-o="p"></b></span><input type="range" data-i="p" min="0" max="80" value="12"></label><label><span>Body parts are turned by <b data-o="r"></b></span><input type="range" data-i="r" min="0" max="80" value="15"></label></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><i>points</i> = exp( − <span class="k-r">error</span>² / <i>σ</i>² )
+<small>There are six such hills: position and direction of the hips, position, direction, speed and turning speed of all body parts. Jerky actions and joints near their end stop cost points.</small></div>
+
+<h2>7. From the example walk to the camera</h2>
+<p>The real robot has no example walk. It has a camera. So two networks learn to speak the same short language of 32 numbers. One reads the <span class="k-s">example walk</span>, the other reads the <span class="k-g">depth camera</span>. The same <span class="k-a">body network</span> turns these 32 numbers into joint angles. Train it and watch the camera side copy the other one.</p>
+<div class="w" id="w7"><div class="ctl"><label><span>How long the camera side has trained</span><input type="range" data-i="q" min="0" max="100" value="10"></label></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><i>difference</i> = average of ( <span class="k-g">z<sub>camera</sub></span> − <span class="k-s">z<sub>example</sub></span> )²
+<small>On the real robot only the camera side and the body network run. The example side stays in the simulator.</small></div>
+
+<h2>8. The foot must be flat <span class="ours">our own rule</span></h2>
+<p>From here on, the maths is ours. The robot liked to walk on its toes. Toes near an edge are dangerous. So a bent foot costs points while it lands or carries weight.</p>
+<div class="w" id="w8"><div class="ctl"><label><span>Foot angle: <b data-o="a"></b></span><input type="range" data-i="a" min="-50" max="60" value="-22"></label></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><span class="k-r">cost</span> = ( degrees outside the free zone ) / 30, &nbsp;at most 1
+<small>Free zone: from 5° toe down to 20° toe up. The heel may rise at the end of a step, when the other foot already carries the weight.</small></div>
+
+<h2>9. The foot must be on the step <span class="ours">our own rule</span></h2>
+<p>Every point of the sole asks: is there a step under me? Push the foot over the edge.</p>
+<div class="w" id="w9"><div class="ctl"><label><span>Foot position</span><input type="range" data-i="x" min="0" max="100" value="45"></label></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><span class="k-r">cost</span> = average over the sole of ( distance past the edge / 3 cm ), &nbsp;each at most 1</div>
+
+<h2>10. Training with the real robot's errors <span class="ours">our own method</span></h2>
+<p>In simulation every joint angle is perfect. On the real robot it is not: the robot <b>thinks</b> its leg is in one place, and it is in another. Turn up the error and look at the foot.</p>
+<div class="w" id="w10"><div class="ctl"><label><span>Hip and knee error: <b data-o="h"></b></span><input type="range" data-i="h" min="0" max="5" value="1.5" step="0.5"></label><label><span>Ankle error: <b data-o="k"></b></span><input type="range" data-i="k" min="0" max="8" value="5" step="0.5"></label></div><svg></svg><p class="say" aria-live="polite"></p></div>
+<div class="f"><span class="k-s">measured angle</span> = <span class="k-s">true angle</span> + <span class="k-r">b</span>
+<small>In training, b is different for each robot and hidden from it, so the walker must cope with all of them. We measured how big b is on the real robot: up to about 5° at the ankles and 1.5° at the other joints.</small></div>
+<p>In our one comparison, learning all errors at once worked worse than one after the other. So we use a <b>ladder</b>: first joint errors, then a turned camera, then a wrong sense of tilt. The last rung is the full flat-foot rule. Old errors stay switched on, and an exam after each rung checks that they are still mastered.</p>
+<div class="w" id="w11"><svg></svg></div>
+
+<h2>What is real here and what is a toy</h2>
+<p>The formulas and their numbers come from the paper and from our training code. The moving pictures are small toys made for this page: one knee, one foot, simple numbers. They show how each rule behaves. They are not results of a training.</p>
+<p>The method is <b>Super Visual Mimic</b> (<a href="https://arxiv.org/abs/2612.23596">arXiv 2612.23596</a>). Parts 1 to 7 are theirs, parts 8 to 10 are what we added. Our results are on <a href="robot-stairs.html">Several steps</a>.</p>
+</div>
+<script>
+(()=>{
+const C=n=>`var(--${n})`,$=(r,s)=>r.querySelector(s),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),f1=v=>v.toFixed(1).replace('-','−'),rad=Math.PI/180;
+const line=(x1,y1,x2,y2,c,w=2,x='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C(c)}" stroke-width="${w}" stroke-linecap="round" ${x}/>`;
+const dot=(x,y,r,c,x2='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${C(c)}" ${x2}/>`;
+const txt=(x,y,s,a='start',k='',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${k}" ${c?`style="fill:${C(c)};font-weight:600"`:''}>${s}</text>`;
+const rect=(x,y,w,h,c,x2='')=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" fill="${C(c)}" ${x2}/>`;
+const pl=(p,c,w=2.5,x='')=>`<polyline points="${p.map(q=>q.map(v=>v.toFixed(1)).join()).join(' ')}" fill="none" stroke="${C(c)}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+const all=[];
+function widget(id,H,draw,name){const r=document.getElementById(id),svgs=[...r.querySelectorAll('svg')],say=$(r,'.say');
+ const v=k=>+$(r,`[data-i=${k}]`).value,out=(k,s)=>{$(r,`[data-o=${k}]`).textContent=s};
+ const go=()=>{svgs.forEach((s,i)=>{const W=Math.max(250,s.parentNode.clientWidth-(s.parentNode===r?28:0));s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('role','img');s.setAttribute('aria-label',name);s.innerHTML=draw({W,H,i,v,out,say:t=>{say.innerHTML=t}})})};
+ r.addEventListener('input',go);all.push(go);go();return{r,go,on:(b,fn)=>$(r,`[data-b=${b}]`).addEventListener('click',fn)}}
+
+// 1 one knee
+{let q=20,w=0,n=0,old=[20],last='Press <b>Next moment</b>.';
+const leg=(W,q,o)=>{const hx=W/2-30,hy=18,a=35*rad,L=88,kx=hx+L*Math.sin(a),ky=hy+L*Math.cos(a),b=a-q*rad,fx=kx+L*Math.sin(b),fy=ky+L*Math.cos(b),fa=b;
+ return `<g opacity="${o}">${line(hx,hy,kx,ky,'mut',13)}${line(kx,ky,fx,fy,'state',12)}${line(fx,fy,fx+26*Math.cos(fa),fy-26*Math.sin(fa),'state',9)}${dot(kx,ky,8,'net')}</g>`};
+const g=widget('w1',225,({W,v,out,say})=>{out('d',(v('d')>0?'+':'')+f1(v('d'))+'° per second');say(last);return old.slice(0,-1).map((p,i,a)=>leg(W,p,.08+.12*i/a.length)).join('')+leg(W,q,1)+txt(8,20,'moment '+n,'start','q')+txt(8,42,'knee '+f1(q)+'°')+txt(8,62,'speed '+f1(w)+'°/s')},'A leg with one moving knee');
+const step=()=>{const d=+$(g.r,'[data-i=d]').value,w0=w,q0=q;w+=d;q+=w*.02;if(q>115||q<0){q=cl(q,0,115);w=0}n++;old.push(q);if(old.length>14)old.shift();
+ last=`<span class="k-s">speed</span> ${f1(w0)} <b class="k-n">${d<0?'−':'+'} ${Math.abs(d)}</b> = <b>${f1(w0+d)}</b> °/s, &nbsp; <span class="k-s">angle</span> ${f1(q0)} + ${f1(w0+d)} · 0.02 = <b>${f1(q0+(w0+d)*.02)}°</b>`+(w===0&&d&&w0+d?' &nbsp;(end stop of the knee)':'')};
+g.on('one',()=>{step();g.go()});g.on('ten',()=>{let k=0;const t=setInterval(()=>{step();g.go();if(++k>9)clearInterval(t)},90)});g.on('re',()=>{q=20;w=0;n=0;old=[20];last='Press <b>Next moment</b>.';g.go()})}
+
+// 2 points on the leg
+widget('w2',300,({W,v,say})=>{const S=Math.min(430,W*.72),base=285,x0=W*.34,tr=.29*S,ri=.15*S; // S pixels = 1 m
+ const P=[[-50,base],[x0,base],[x0,base-ri],[x0+tr,base-ri],[x0+tr,base-2*ri],[x0+2*tr,base-2*ri],[x0+2*tr,base-3*ri],[W+50,base-3*ri]];
+ const fx=W*.1+v('x')/100*W*.55,fy=base-v('y')/100*.5*S; // heel
+ const L=.21*S,pts=[];for(let i=0;i<6;i++)pts.push([fx+L*i/5,fy]);for(let i=1;i<6;i++)pts.push([fx+.05*S+i*.012*S,fy-i*.068*S]);
+ const near=([x,y])=>{let b=[1e9];for(let i=0;i<P.length-1;i++){const[a,c]=P[i],[d,e]=P[i+1],t=cl(((x-a)*(d-a)+(y-c)*(e-c))/((d-a)**2+(e-c)**2),0,1),px=a+t*(d-a),py=c+t*(e-c),D=Math.hypot(x-px,y-py);if(D<b[0])b=[D,px,py]}
+  const top=x<x0?base:x<x0+tr?base-ri:x<x0+2*tr?base-2*ri:base-3*ri;if(y>top+.5)b[0]*=-1;return b};
+ const N=pts.map(near),m=N.reduce((a,b)=>b[0]<a[0]?b:a),d=m[0]/S*100,c=cl(d/25,-1,1);
+ say(`Closest point: <b>${f1(d)} cm</b> ${d<-.5?'<span class="k-r">inside the step</span>':d<1?'touching':'away'}, &nbsp;<i class="k-g">c</i> = <b>${c.toFixed(2).replace('-','−')}</b>`);
+ return `<polygon points="${P.map(p=>p.join()).join(' ')} ${W+50},400 -50,400" fill="${C('line')}"/>`+pl(P,'ground',3)
+ +line(fx,fy,fx+L,fy,'state',12,'opacity=".35"')+line(fx+.05*S,fy,fx+.11*S,fy-.36*S,'state',14,'opacity=".35"')
+ +pts.map((p,i)=>{const[D,px,py]=N[i],r=D/S/.25;return r<1?line(p[0],p[1],px,py,D<-1?'red':'ground',1.6,`opacity="${cl(1.15-r,.15,1)}"`):''}).join('')
+ +pts.map((p,i)=>{const r=N[i][0]/S/.25;return `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${C(N[i][0]<-1?'red':r<1?'ground':'bg')}" stroke="${C('fg')}" stroke-width="1.3"/>`}).join('')},'Points on a leg measure the distance to stairs');
+
+// 3 eight imagined moments
+widget('w3',250,({W,H,v,say})=>{const k=1-v('q')/100,sim=e=>{let q=0,w=0,o=[0];for(let i=0;i<8;i++){w+=(9+3*e)*(i<4?1:-.55)*(1+.55*e)-.12*(1-e)*w;q+=w*.16;o.push(q)}return o};
+ const R=sim(0),I=sim(k),l=40,mx=sim(1)[8]*1.08,X=i=>l+i*(W-l-16)/8,Y=q=>H-34-q/mx*(H-58),sum=R.reduce((s,q,i)=>s+((I[i]-q)/5.7)**2,0);
+ say(`All mistakes together (loss): <b>${sum.toFixed(1)}</b>${k<.03?' &nbsp;The imagined world is now as good as the simulator, in this toy.':''}`);
+ return line(l,H-34,W-10,H-34,'line',1.5)+[0,2,4,6,8].map(i=>txt(X(i),H-14,i,'middle','q')).join('')+txt(W-10,H-1,'moments ahead','end','q')+`<text class="q" transform="translate(14 ${H/2}) rotate(-90)" text-anchor="middle">knee angle</text>`
+ +R.map((q,i)=>line(X(i),Y(q),X(i),Y(I[i]),'red',3)).join('')+pl(R.map((q,i)=>[X(i),Y(q)]),'state',3)+pl(I.map((q,i)=>[X(i),Y(q)]),'net',3,'stroke-dasharray="7 6"')+R.map((q,i)=>dot(X(i),Y(q),4.5,'state')+dot(X(i),Y(I[i]),4.5,'net')).join('')
+ +line(l+12,18,l+36,18,'net',3,'stroke-dasharray="7 6"')+txt(l+44,22,'imagined')+line(l+12,40,l+36,40,'state',3)+txt(l+44,44,'real (simulator)')},'Imagined and real knee angle over eight moments');
+
+// 4 calculate backwards against random tries
+{const T=32,dt=.05,sig=14,goal=[...Array(T)].map((_,t)=>{const u=(t+1)/T;return u<.45?25*Math.sin(u/.45*Math.PI/2):u<.8?25-7*(1-Math.cos((u-.45)/.35*Math.PI))/2:18});
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},gau=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(6.28318*rnd());
+const roll=a=>{let x=0;return a.map(u=>{x+=u*dt;return x})},rew=x=>x.map((q,t)=>Math.exp(-(((q-goal[t])/sig)**2))),J=a=>rew(roll(a)).reduce((s,r)=>s+r,0);
+const grad=a=>{const x=roll(a),r=rew(x),g=[];let l=0;for(let t=T-1;t>=0;t--){l+=-2*(x[t]-goal[t])/sig**2*r[t];g[t]=dt*l}return g};
+const guess=a=>{const E=[],P=[];for(let i=0;i<16;i++){const e=a.map(()=>gau());E.push(e);P.push(J(a.map((u,t)=>u+12*e[t])))}const m=P.reduce((s,p)=>s+p,0)/16;return a.map((_,t)=>E.reduce((s,e,i)=>s+(P[i]-m)*e[t],0)/16/12)};
+const fresh=()=>({a:Array(T).fill(0),m:Array(T).fill(0),s:Array(T).fill(0)}),upd=(o,g,n)=>{g.forEach((q,t)=>{o.m[t]=.5*o.m[t]+.5*q;o.s[t]=.98*o.s[t]+.02*q*q;o.a[t]+=4*(o.m[t]/(1-.5**n))/(Math.sqrt(o.s[t]/(1-.98**n))+1e-9)})};
+let A=fresh(),B=fresh(),n=0;
+const g=widget('w4',275,({W,H,i,say})=>{const o=i?B:A,x=roll(o.a),F=H-60,S=(F-50)/34,X=t=>8+(t+1)/T*(W-20),Y=q=>F-26-q*S,ed=.52*T,gd=(c,w,f)=>`<path d="M0 ${Y(0)}H${X(ed)}V${Y(17.5)}H${W}${f?`V${F}H0Z`:''}" fill="${f?C('line'):'none'}" ${f?'':`stroke="${C(c)}" stroke-width="${w}"`}/>`;let s=gd('',0,1)+gd('ground',3)
+ +pl(goal.map((q,t)=>[X(t),Y(q)]),'mut',1.5,'stroke-dasharray="3 5"');
+ if(!i)for(let t=2;t<T;t+=4){const k=(goal[t]-x[t])*S*.75;if(Math.abs(k)>7){const y=Y(x[t]),e=y-k,d=Math.sign(k);s+=line(X(t),y,X(t),e,'state',2)+`<path d="M${X(t)-5} ${e+6*d}L${X(t)} ${e-d}L${X(t)+5} ${e+6*d}" fill="none" stroke="${C('state')}" stroke-width="2"/>`}}
+ s+=pl([[8,Y(0)],...x.map((q,t)=>[X(t),Y(cl(q,-3,36))])],'state',3.5)+txt(8,F-7,`${J(o.a).toFixed(1)} of 32 points`,'start','','state')+(i?'':txt(X(.3*T),Y(28.5),'goal','middle','q'));
+ const bw=(W-20)/T,m=F+32;s+=line(8,m,W-8,m,'line',1.5)+o.a.map((u,t)=>{const h=cl(u*.42,-26,26);return rect(X(t)-bw/2,h>0?m-h:m,bw-1.5,Math.abs(h),'act','rx="1"')}).join('')+txt(W-8,F+14,'pushes: up or down','end','q');
+ if(i)say(`Learning steps: <b>${n}</b>. &nbsp;This foot is an easy case. With 29 joints at once, random tries need far more attempts.`);return s},'Path of a foot over a step while it learns');
+const step=()=>{n++;upd(A,grad(A.a),n);upd(B,guess(B.a),n)};let tm;
+g.on('one',()=>{step();g.go()});g.on('run',()=>{clearInterval(tm);let k=0;tm=setInterval(()=>{step();g.go();if(++k>=30)clearInterval(tm)},70)});g.on('re',()=>{clearInterval(tm);A=fresh();B=fresh();n=0;seed=7;g.go()});window.__w4=()=>[J(A.a),J(B.a),n]}
+
+// 5 survival
+widget('w5',250,({W,H,v,out,say})=>{const e=v('e')/100;out('e',v('e')+' %');let S=1,sum=0,s='';const l=34,bw=(W-l-8)/32,Y=q=>H-62-q*(H-90);
+ for(let t=0;t<32;t++){const h=.99**t*S;s+=rect(l+t*bw+1,Y(1),bw-2,Y(0)-Y(1),'line','rx="2" opacity=".55"')+rect(l+t*bw+1,Y(h),bw-2,Y(0)-Y(h),'state','rx="2"');sum+=h;S*=1-1/(1+Math.exp(-(e*(t+1)/32-1)/.05))}
+ const rest=.99**32*S*100,tot=27.5+72.5,k=(W-l-8)/tot;
+ s+=txt(l,20,'how much each moment counts')+txt(l,H-45,'now','start','q')+txt(W-8,H-45,'32 moments later','end','q')+rect(l,H-34,sum*k,15,'state','rx="3"')+rect(l+sum*k+2,H-34,rest*k-2,15,'net','rx="3"')+txt(l,H-4,'these 32','start','q')+(rest>8?txt(W-8,H-4,'V: everything after that','end','q'):'');
+ say(`Chance to be standing after 32 moments: <b>${Math.round(S*100)} %</b>. &nbsp;Points: <b class="k-s">${sum.toFixed(1)}</b> + <b class="k-n">${rest.toFixed(1)}</b> = <b>${(sum+rest).toFixed(1)}</b> <span class="sub">(with 1 point per moment)</span>`);return s},'Later moments count less when the robot may fall');
+
+// 6 hills
+widget('w6',210,({W,H,v,out,say})=>{out('p',v('p')+' cm');out('r',v('r')+'°');const gap=26,w=(W-gap)/2,one=(x0,e,sig,max,c,n,u)=>{const X=q=>x0+6+q/max*(w-12),Y=p=>H-34-p*(H-74),P=[];for(let i=0;i<=60;i++){const q=max*i/60;P.push([X(q),Y(Math.exp(-((q/sig)**2)))])}const p=Math.exp(-((e/sig)**2));
+  return txt(x0+6,16,n)+line(x0+6,Y(0),x0+w-6,Y(0),'line',1.5)+pl(P,c,3)+line(X(e),Y(0),X(e),Y(p),'red',2,'stroke-dasharray="4 4"')+dot(X(e),Y(p),7,c)+txt(x0+6,H-14,'0','start','q')+txt(x0+w-6,H-14,max+u+' off','end','q')};
+ const a=Math.exp(-((v('p')/30)**2)),b=Math.exp(-((v('r')*rad/.4)**2));say(`Position: <b>${a.toFixed(2)}</b> of 1 point. &nbsp;Direction: <b>${b.toFixed(2)}</b> of 1 point.`);return one(0,v('p'),30,80,'state','position','&#8201;cm')+one(w+gap,v('r'),.4/rad,80,'state','direction','°')},'Two hill curves that give points');
+
+// 7 the shared language
+{const a=[],b=[];for(let i=0;i<32;i++){a.push(.85*Math.sin(i*1.7+.4)*Math.cos(i*.53));b.push(.8*Math.sin(i*2.9+2)*Math.cos(i*.91+1))}
+widget('w7',330,({W,H,v,say})=>{const k=v('q')/100,z=b.map((q,i)=>q+(a[i]-q)*k),bx=Math.min(132,W*.34),x0=bx+20,bw=(W-x0-6)/32;let s='';
+ const row=(y,z,c,n,d)=>`<rect x="1" y="${y-38}" width="${bx}" height="76" rx="9" fill="${C('bg')}" stroke="${C(c)}" stroke-width="2"/>`+txt(bx/2+1,y-4,n,'middle')+txt(bx/2+1,y+16,d,'middle','q')+line(bx+4,y,x0-3,y,c,2)+line(x0,y,W-6,y,'line',1.5)+z.map((q,i)=>rect(x0+i*bw+1,q>0?y-q*44:y,bw-2,Math.abs(q)*44,c,'rx="1.5"')).join('');
+ s=row(56,a,'state','example walk','reads the motion')+row(168,z,'ground','depth camera','sees the steps')+a.map((q,i)=>{const d=Math.abs(q-z[i]);return d>.03?rect(x0+i*bw+1,111-2,bw-2,4,'red',`opacity="${cl(d,.12,1)}"`):''}).join('');
+ const m=W/2;s+=line(m,218,m,246,'act',2.5)+`<path d="M${m-6} 239L${m} 248L${m+6} 239" fill="none" stroke="${C('act')}" stroke-width="2.5"/>`+`<rect x="${m-120}" y="252" width="240" height="60" rx="9" fill="${C('bg')}" stroke="${C('act')}" stroke-width="2"/>`+txt(m,278,'body network','middle')+txt(m,298,'32 numbers in, 29 joint angles out','middle','q');
+ say(`Difference between the two: <b>${(z.reduce((t,q,i)=>t+(q-a[i])**2,0)/32).toFixed(3)}</b>. &nbsp;Red marks: where they still disagree.`);return s},'Two networks share 32 numbers')}
+
+// 8 flat foot
+const sole=(x,y,ang,L,c='state')=>{const p=(u,w)=>[x+u*Math.cos(ang)+w*Math.sin(ang),y-u*Math.sin(ang)+w*Math.cos(ang)];const q=[[0,0],[L,0],[L*1.02,-9],[L*.5,-24],[L*.34,-62],[L*.08,-62],[L*.02,-20]].map(z=>p(...z));return `<polygon points="${q.map(z=>z.map(k=>k.toFixed(1)).join()).join(' ')}" fill="${C(c)}" opacity=".85"/>`};
+widget('w8',230,({W,H,v,out,say})=>{const a=v('a'),c=cl((Math.max(0,-a-5)+Math.max(0,a-20))/30,0,1);out('a',Math.abs(a)+'° '+(a<0?'toe down':a>0?'toe up':'flat'));
+ const L=Math.min(120,W*.3),fx=Math.max(14,W*.06),gy=185,w0=W*.5,X=q=>w0+(q+50)/110*(W-w0-8),Y=p=>185-p*120;let s=`<rect x="0" y="${gy}" width="${W*.45}" height="50" fill="${C('line')}"/>`+line(0,gy,W*.45,gy,'ground',3);
+ s+=a<0?sole(fx+L-L*Math.cos(a*rad),gy+L*Math.sin(a*rad),a*rad,L):sole(fx,gy,a*rad,L);
+ s+=rect(X(-5),Y(1),X(20)-X(-5),Y(0)-Y(1),'ground','opacity=".16"')+txt(X(7.5),Y(1)-8,'free','middle','q')+line(X(-50),Y(0),X(60),Y(0),'line',1.5)+pl([[-50,1],[-35,1],[-5,0],[20,0],[50,1],[60,1]].map(([q,p])=>[X(q),Y(p)]),'red',3)+dot(X(a),Y(c),8,'red')+txt(X(-50),205,'toe down','start','q')+txt(X(60),205,'toe up','end','q')+txt(X(-50),30,'cost');
+ say(`Cost: <b>${c.toFixed(2)}</b> ${c===0?'&nbsp;flat enough':c===1?'&nbsp;full price':''}`);return s},'Cost of a bent foot');
+
+// 9 the edge
+widget('w9',190,({W,H,v,say})=>{const S=Math.min(900,W*1.15),L=.2*S,ed=W*.52,gy=118,x=ed-L*1.15+v('x')/100*L*1.3;let s=`<path d="M${ed} ${gy}H${W}V${H}H0V${gy+44}H${ed}Z" fill="${C('line')}"/><path d="M0 ${gy+44}H${ed}V${gy}H${W}" fill="none" stroke="${C('ground')}" stroke-width="3"/>`+sole(x,gy-2,0,L),sum=0;
+ for(let i=0;i<12;i++){const px=x+L*(i+.5)/12,o=cl((ed-px)/S/.03,0,1);sum+=o;s+=dot(px,gy-2,5,o>0?'red':'ground',`opacity="${o>0?.35+.65*o:1}"`)}const m=sum/12,on=x+L>ed+2;
+ say(on?`Cost: <b>${m.toFixed(2)}</b> ${m<.01?'&nbsp;the whole sole is on the step':m>.5?'&nbsp;<span class="k-r">most of the foot hangs in the air</span>':''}`:'The foot is not on this step at all. The rule only counts for a foot that stands on a step.');return s+txt(W-8,H-10,'step','end','q')},'A foot hangs over the edge of a step');
+
+// 10 wrong joints
+widget('w10',265,({W,v,out,say})=>{const h=v('h'),k=v('k');out('h',h+'°');out('k',k+'°');const S=340,leg=(a,b,c,col,op)=>{const x=W*.42,y=16,T=.3*S,A=a*rad,B=(a-b)*rad,kx=x+T*Math.sin(A),ky=y+T*Math.cos(A),ax=kx+T*Math.sin(B),ay=ky+T*Math.cos(B),F=(a-b+c)*rad,L=.15*S;return[`<g opacity="${op}">`+line(x,y,kx,ky,col,10)+line(kx,ky,ax,ay,col,10)+line(ax-.3*L*Math.cos(F),ay+.3*L*Math.sin(F),ax+L*Math.cos(F),ay-L*Math.sin(F),col,8)+dot(x,y,6,'fg')+dot(kx,ky,5,'fg')+dot(ax,ay,5,'fg')+'</g>',ax+L*Math.cos(F),ay-L*Math.sin(F)]};
+ const R=leg(28,38,10,'state',.9),I=leg(28+h,38-h,10+k,'red',.6),d=Math.hypot(R[1]-I[1],R[2]-I[2])/S*100;
+ say(`The toe is <b>${f1(d)} cm</b> away from where the robot thinks it is.`);return R[0]+I[0]+rect(8,10,14,14,'state','rx="3"')+txt(28,22,'really')+rect(8,32,14,14,'red','rx="3" opacity=".55"')+txt(28,44,'what it thinks')},'True leg and the leg the robot believes in');
+
+widget('w11',250,({W,H})=>{const n=[['joints','wrong angles'],['camera','turned'],['tilt','wrong sense of up'],['flat feet','full rule']],w=(W-8)/4;let s='';n.forEach(([a,b],i)=>{const h=44+i*44,x=4+i*w,y=H-h;s+=rect(x,y,w,h,'ground',`opacity="${.2+.13*i}"`)+line(x,y,x+w,y,'ground',3);const q=b.split(' ');s+=txt(x+w/2,y+21,a,'middle')+(W>560?txt(x+w/2,y+38,b,'middle','q'):'');
+ if(i<3){s+=`<g transform="translate(${x+w*.72} ${y-22})"><circle r="13" fill="${C('bg')}" stroke="${C('ground')}" stroke-width="2"/><path d="M-5 0L-1 5L6 -5" fill="none" stroke="${C('ground')}" stroke-width="2.5"/></g>`+(i===0?txt(x+w*.72,y-44,'exam','middle','q'):'')}});return s+txt(8,20,'One error after the other','start')},'Ladder of errors with an exam on every rung');
+let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>all.forEach(g=>g()),120)});
+})();
+</script>
+</body></html>
